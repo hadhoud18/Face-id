@@ -1,25 +1,24 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#05070f">
 <title>Face ID</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#05070f;--ink:#f2f5ff;--mute:#8b93ad;--ok:#30d158;--bad:#ff453a;--tick:#2b3047;--glyph:#e9edf8}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
 body{background:radial-gradient(120% 80% at 50% 0%,#141a33 0%,var(--bg) 60%);color:var(--ink);
-  font:16px/1.5 Cairo,-apple-system,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
 #cam{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-events:none}
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
   padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);
   transition:opacity .45s ease,transform .45s ease}
 .screen.off{opacity:0;transform:scale(.97);pointer-events:none}
-h1{font-size:28px;font-weight:700;text-align:center}
-.msg{color:var(--mute);text-align:center;min-height:1.5em;font-size:17px;transition:color .2s}
+h1{font-size:26px;font-weight:600;text-align:center}
+.msg{color:var(--mute);text-align:center;min-height:1.45em;font-size:16px;transition:color .2s}
 .msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
 .ring{width:min(72vw,290px);aspect-ratio:1;position:relative}
 .ring svg{width:100%;height:100%;overflow:visible}
@@ -32,34 +31,86 @@ h1{font-size:28px;font-weight:700;text-align:center}
 @keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
 .check{stroke:var(--ok);stroke-width:6;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:120;stroke-dashoffset:120;transition:stroke-dashoffset .5s ease .1s}
 .done .check{stroke-dashoffset:0}.done .glyph{opacity:0}
-.btn{font:700 17px Cairo,system-ui,sans-serif;border:0;border-radius:16px;padding:14px 28px;min-height:52px;cursor:pointer;
+.btn{font:600 17px -apple-system,system-ui,sans-serif;border:0;border-radius:14px;padding:14px 28px;min-height:50px;cursor:pointer;
   background:#0a84ff;color:#fff;min-width:220px}
-.btn.ghost{background:transparent;color:#0a84ff;min-width:0}
-.btn.red{background:#2a1416;color:var(--bad)}
+.btn.ghost{background:transparent;color:#0a84ff;min-width:0;padding:10px 16px}
 .btn:focus-visible{outline:3px solid #64d2ff;outline-offset:3px}
-.clock{font-size:76px;font-weight:600;line-height:1;letter-spacing:-1px;direction:ltr}
-.date{color:var(--mute);margin-top:-12px;font-size:18px}
+.clock{font-size:80px;font-weight:600;line-height:1;letter-spacing:-2px}
+.date{color:#c9cfe4;margin-top:-14px;font-size:19px;font-weight:500}
 .lockicon{width:30px;height:30px}
 .lockicon path{stroke:var(--ink);stroke-width:2.4;fill:none;stroke-linecap:round;transition:transform .4s ease}
-.unlocked .shackle{transform:translate(-7px,-3px) rotate(-25deg);transform-origin:16px 12px}
-.mini{width:120px}
-.home .card{width:min(100%,420px);background:#11162b;border:1px solid #232a48;border-radius:22px;padding:22px;text-align:center}
-.card h2{font-size:26px;color:#64d2ff}.card p{color:var(--mute)}
-.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;width:min(100%,360px)}
-.app{aspect-ratio:1;border-radius:18px;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff}
-.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.unlocked .shackle{transform:translate(7px,-3px) rotate(25deg);transform-origin:16px 12px}
+.mini{width:110px}
 .small{font-size:13px;color:var(--mute);text-align:center;max-width:340px}
-.dots{display:flex;gap:16px;direction:ltr}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+
+/* Passcode */
+.dots{display:flex;gap:18px}
 .dots i{width:14px;height:14px;border-radius:50%;border:1.6px solid var(--ink);transition:background .15s}
 .dots i.on{background:var(--ink)}
-.pad{display:grid;grid-template-columns:repeat(3,78px);gap:16px 26px;direction:ltr}
+.pad{display:grid;grid-template-columns:repeat(3,78px);gap:16px 26px}
 .key{width:78px;height:78px;border-radius:50%;border:0;background:#ffffff1f;color:var(--ink);
-  font:400 32px -apple-system,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;line-height:1}
-.key small{display:block;font-size:10px;letter-spacing:2px;color:var(--ink);opacity:.8;margin-top:-4px}
+  font:300 34px -apple-system,system-ui,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.key small{font-size:10px;font-weight:600;letter-spacing:2px;opacity:.85;margin-top:2px}
 .key:active{background:#ffffff55}
-.key.txt{background:transparent;font:600 17px Cairo,system-ui,sans-serif}
+.key.txt{background:transparent;font:400 17px -apple-system,system-ui,sans-serif}
 .key:focus-visible{outline:3px solid #64d2ff}
-@media (max-height:700px){.pad{gap:10px 22px}.key{width:68px;height:68px;font-size:28px}.pad{grid-template-columns:repeat(3,68px)}}
+@media (max-height:700px){.pad{gap:10px 22px;grid-template-columns:repeat(3,68px)}.key{width:68px;height:68px;font-size:30px}}
+
+/* Home screen */
+#sHome{justify-content:flex-start;gap:0;padding:0;overflow:hidden;
+  background:linear-gradient(160deg,#1b2a6b 0%,#5b2a86 45%,#c2416b 80%,#f08a4b 100%)}
+#sHome.off{transform:scale(1.12)}
+.status{width:100%;display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:16px;
+  padding:calc(env(safe-area-inset-top) + 14px) 28px 0}
+.status button{background:#ffffff26;border:0;color:#fff;border-radius:20px;padding:6px 12px;font:600 14px -apple-system,system-ui,sans-serif;display:flex;gap:6px;align-items:center;cursor:pointer}
+.status svg{width:14px;height:14px}
+.widget{margin:22px 22px 6px;align-self:stretch;max-width:420px;margin-inline:auto;width:calc(100% - 44px);
+  background:#ffffff2e;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-radius:22px;padding:16px 18px}
+.widget b{font-size:20px;display:block}.widget span{font-size:14px;opacity:.85}
+.grid{display:grid;grid-template-columns:repeat(4,64px);justify-content:space-between;row-gap:22px;
+  width:min(100% - 44px,380px);margin:22px auto 0}
+.app{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;color:#fff;cursor:pointer;padding:0;font:inherit}
+.icon{width:62px;height:62px;border-radius:15px;display:grid;place-items:center;box-shadow:0 4px 12px #0003;transition:transform .15s}
+.app:active .icon{transform:scale(.9)}
+.icon svg{width:34px;height:34px}
+.app span{font-size:12px;text-shadow:0 1px 3px #0006;white-space:nowrap}
+.dock{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);max-width:420px;margin:0 auto;
+  background:#ffffff38;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-radius:30px;padding:14px 18px;
+  display:flex;justify-content:space-between}
+.dock .app span{display:none}
+.toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translate(-50%,-20px);opacity:0;
+  background:#000c;border-radius:16px;padding:10px 18px;font-size:15px;transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.sheet{position:absolute;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:.25s}
+.sheet.show{opacity:1;pointer-events:auto}
+.sheetbox{background:#1c1c1e;border-radius:22px 22px 0 0;width:100%;max-width:480px;padding:22px 22px calc(env(safe-area-inset-bottom) + 22px);
+  display:flex;flex-direction:column;gap:12px;text-align:center;transform:translateY(40px);transition:.25s}
+.sheet.show .sheetbox{transform:none}
+.sheetbox p{color:var(--mute);font-size:14px}
+.btn.red{background:#3a1416;color:var(--bad)}
+/* Tic-Tac-Toe app */
+.appview{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 0%,#1d2552,#0b1024 70%);display:flex;flex-direction:column;align-items:center;gap:18px;
+  padding:calc(env(safe-area-inset-top) + 12px) 20px calc(env(safe-area-inset-bottom) + 20px);
+  transform:scale(.2);opacity:0;pointer-events:none;transition:transform .35s cubic-bezier(.2,.9,.3,1),opacity .25s}
+.appview.open{transform:none;opacity:1;pointer-events:auto}
+.avbar{width:100%;max-width:420px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:17px}
+.avbar button{justify-self:end;background:none;border:0;color:#0a84ff;font:600 17px -apple-system,system-ui,sans-serif;padding:8px;cursor:pointer}
+.seg{display:flex;background:#ffffff1a;border-radius:10px;padding:3px}
+.seg button{border:0;background:none;color:var(--ink);font:600 14px -apple-system,system-ui,sans-serif;padding:8px 16px;border-radius:8px;cursor:pointer}
+.seg button.sel{background:#ffffff33}
+.score{display:flex;gap:28px;text-align:center}
+.score b{display:block;font-size:26px;font-variant-numeric:tabular-nums}.score span{font-size:12px;color:var(--mute)}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:10px;background:#ffffff14;border-radius:22px;width:min(86vw,330px);aspect-ratio:1}
+.cell{border:0;border-radius:14px;background:#1a2140;color:#fff;font:700 clamp(40px,12vw,58px) -apple-system,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;transition:background .2s}
+.cell.x{color:#4cc2ff}.cell.o{color:#ff6fa8}
+.cell.win{background:#30d15840}
+.cell:disabled{cursor:default}
+.cell span{animation:pop .25s ease-out}
+.tstatus{font-size:18px;font-weight:600;min-height:1.4em}
+.btn.green{background:#30d158;color:#04210d}
+.appear .app{animation:pop .5s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -70,18 +121,18 @@ h1{font-size:28px;font-weight:700;text-align:center}
 <section class="screen" id="sStart">
   <div class="ring mini"><svg viewBox="-60 -60 120 120"><g class="glyph" id="g0"></g></svg></div>
   <h1>Face ID</h1>
-  <p class="msg" id="startMsg">جاري التحضير…</p>
-  <button class="btn" id="startBtn" hidden>ابدأ</button>
-  <p class="small">كل شيء يعمل داخل جهازك. لا تُرسل أي صورة إلى أي خادم.</p>
+  <p class="msg" id="startMsg">Getting ready…</p>
+  <button class="btn" id="startBtn" hidden>Start</button>
+  <p class="small">Everything runs on your device. No image is ever sent to a server.</p>
 </section>
 
 <!-- Enrollment -->
 <section class="screen off" id="sEnroll">
-  <h1 id="enTitle">إعداد Face ID</h1>
+  <h1 id="enTitle">Set Up Face ID</h1>
   <div class="ring" id="enRing"><svg viewBox="-60 -60 120 120"><g id="ticks"></g><g class="glyph" id="g1"></g>
     <path class="check" d="M-20 2 L-6 16 L22 -14"/></svg></div>
-  <p class="msg" id="enMsg">ضع وجهك أمام الشاشة</p>
-  <button class="btn ghost" id="enCancel">إلغاء</button>
+  <p class="msg" id="enMsg">Position your face in front of the screen</p>
+  <button class="btn ghost" id="enCancel">Cancel</button>
 </section>
 
 <!-- Lock screen -->
@@ -91,29 +142,43 @@ h1{font-size:28px;font-weight:700;text-align:center}
   <div class="date" id="date"></div>
   <div class="ring mini" id="lkRing"><svg viewBox="-60 -60 120 120"><g class="glyph" id="g2"></g>
     <path class="check" d="M-20 2 L-6 16 L22 -14"/></svg></div>
-  <p class="msg" id="lkMsg">انظر إلى الشاشة لفتح القفل</p>
-  <button class="btn ghost" id="usePass">إدخال رمز الدخول</button>
+  <p class="msg" id="lkMsg">Look at the screen to unlock</p>
+  <button class="btn ghost" id="usePass">Enter Passcode</button>
 </section>
 
 <!-- Passcode -->
 <section class="screen off" id="sPass">
-  <h1 id="pTitle">أدخل رمز الدخول</h1>
+  <h1 id="pTitle">Enter Passcode</h1>
   <p class="msg" id="pMsg"></p>
   <div class="dots" id="dots"></div>
   <div class="pad" id="pad"></div>
-  <div class="row">
-    <button class="btn ghost" id="pBack">Face ID</button>
-  </div>
+  <div class="row"><button class="btn ghost" id="pBack">Use Face ID</button></div>
 </section>
 
-<!-- Secret home -->
-<section class="screen off home" id="sHome">
-  <div class="card"><h2>أهلاً بك!</h2><p id="homeMsg">هذا هو تطبيقك السري. تم فتحه بوجهك.</p></div>
-  <div class="apps" id="apps"></div>
-  <div class="row">
-    <button class="btn" id="lockBtn">قفل</button>
-    <button class="btn red" id="resetBtn">إعادة الضبط</button>
+<!-- Home screen -->
+<section class="screen off" id="sHome">
+  <div class="status">
+    <span id="hClock">--:--</span>
+    <button id="lockBtn" aria-label="Lock"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M10 14V10a6 6 0 0 1 12 0v4"/><path d="M7 14h18v13H7z"/></svg>Lock</button>
   </div>
+  <div class="widget"><b id="hello">Welcome back</b><span id="homeMsg">Unlocked with Face ID</span></div>
+  <div class="grid" id="grid"></div>
+  <div class="dock" id="dock"></div>
+  <div class="toast" id="toast"></div>
+  <div class="appview" id="ttt">
+    <div class="avbar"><span></span><b>Tic-Tac-Toe</b><button id="tttClose">Done</button></div>
+    <div class="seg" id="tttMode"><button data-m="cpu" class="sel">vs Computer</button><button data-m="2p">2 Players</button></div>
+    <div class="score"><div><b id="sX">0</b><span>X (You)</span></div><div><b id="sD">0</b><span>Draws</span></div><div><b id="sO">0</b><span id="oLabel">O (Computer)</span></div></div>
+    <div class="board" id="board"></div>
+    <p class="tstatus" id="tStatus">Your turn (X)</p>
+    <button class="btn green" id="tRestart">Play Again</button>
+  </div>
+  <div class="sheet" id="sheet"><div class="sheetbox">
+    <b>Face ID &amp; Passcode</b>
+    <p>Reset to set up your face and passcode again.</p>
+    <button class="btn red" id="resetYes">Reset Face ID &amp; Passcode</button>
+    <button class="btn ghost" id="resetNo">Cancel</button>
+  </div></div>
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js"></script>
@@ -121,21 +186,27 @@ h1{font-size:28px;font-weight:700;text-align:center}
 {
 const MODELS = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/';
 const KEY = 'faceid-samples-v2';
+const PASS_KEY = 'faceid-pass-v1', PASS_LEN = 6;
 const THRESHOLD = 0.48;       // max face distance accepted
 const NEED_MATCHES = 2;       // consecutive matching frames to unlock
 const TICKS = 48;
 const $ = id => document.getElementById(id);
 const cam = $('cam');
 let samples = [];             // enrolled face descriptors (Float32Array[])
-let mode = 'idle';            // idle | enroll | lock | home
+let mode = 'idle';            // idle | enroll | lock | pass | home
 let loopId = 0;
 
-/* ---------- Face ID glyph (drawn once, reused) ---------- */
+/* ---------- Helpers ---------- */
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+function avg(a) { return a.reduce((s, v) => s + v, 0) / a.length; }
+function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('off', s.id !== id); }
+function setMsg(el, text, cls) { el.textContent = text; el.className = 'msg' + (cls ? ' ' + cls : ''); }
+function shake(el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); try { navigator.vibrate && navigator.vibrate(120); } catch (e) {} }
+
+/* ---------- Face ID glyph + enrollment ticks ---------- */
 const GLYPH = '<path d="M-38 -18v-12a8 8 0 0 1 8-8h12M18 -38h12a8 8 0 0 1 8 8v12M38 18v12a8 8 0 0 1-8 8H18M-18 38h-12a8 8 0 0 1-8-8V18"/>' +
               '<path d="M-14 -14v6M14 -14v6M1 -12v16h-5M-13 14c8 7 18 7 26 0"/>';
-['g0','g1','g2'].forEach(id => $(id).innerHTML = GLYPH);
-
-/* ---------- Enrollment ring ticks ---------- */
+['g0', 'g1', 'g2'].forEach(id => $(id).innerHTML = GLYPH);
 const tickEls = [];
 {
   let html = '';
@@ -147,27 +218,18 @@ const tickEls = [];
   tickEls.push(...$('ticks').children);
 }
 
-/* ---------- Screens ---------- */
-function show(id) {
-  for (const s of document.querySelectorAll('.screen')) s.classList.toggle('off', s.id !== id);
-}
-function setMsg(el, text, cls) { el.textContent = text; el.className = 'msg' + (cls ? ' ' + cls : ''); }
-
 /* ---------- Clock ---------- */
 function tick() {
-  const d = new Date();
-  $('clock').textContent = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  $('date').textContent = d.toLocaleDateString('ar', { weekday: 'long', day: 'numeric', month: 'long' });
+  const d = new Date(), t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/i, '');
+  $('clock').textContent = t; $('hClock').textContent = t;
+  $('date').textContent = d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 }
 setInterval(tick, 10000); tick();
 
 /* ---------- Storage ---------- */
-function loadSamples() {
-  try { const raw = localStorage.getItem(KEY); if (raw) samples = JSON.parse(raw).map(a => new Float32Array(a)); } catch (e) {}
-}
-function saveSamples() {
-  try { localStorage.setItem(KEY, JSON.stringify(samples.map(d => Array.from(d)))); } catch (e) {}
-}
+function loadSamples() { try { const raw = localStorage.getItem(KEY); if (raw) samples = JSON.parse(raw).map(a => new Float32Array(a)); } catch (e) {} }
+function saveSamples() { try { localStorage.setItem(KEY, JSON.stringify(samples.map(d => Array.from(d)))); } catch (e) {} }
+function hasPass() { try { return !!localStorage.getItem(PASS_KEY); } catch (e) { return false; } }
 
 /* ---------- Face analysis ---------- */
 const detOpts = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
@@ -175,56 +237,48 @@ async function analyse() {
   if (cam.readyState < 2) return null;
   return faceapi.detectSingleFace(cam, detOpts).withFaceLandmarks(true).withFaceDescriptor();
 }
-// Rough head direction from landmarks: x>0 = turned to the user's right on screen, y>0 = looking down
+// Rough head direction from landmarks
 function headPose(lm) {
-  const p = lm.positions, avg = (a, b) => { let x = 0, y = 0; for (let i = a; i <= b; i++) { x += p[i].x; y += p[i].y; } const n = b - a + 1; return { x: x / n, y: y / n }; };
+  const p = lm.positions, mean = (a, b) => { let x = 0, y = 0; for (let i = a; i <= b; i++) { x += p[i].x; y += p[i].y; } const n = b - a + 1; return { x: x / n, y: y / n }; };
   const jawL = p[0], jawR = p[16], nose = p[30], chin = p[8];
-  const eyes = { x: (avg(36, 41).x + avg(42, 47).x) / 2, y: (avg(36, 41).y + avg(42, 47).y) / 2 };
-  const yaw = (nose.x - (jawL.x + jawR.x) / 2) / (jawR.x - jawL.x);
-  const pitch = (nose.y - eyes.y) / (chin.y - eyes.y);
-  return { yaw, pitch };
+  const eyeY = (mean(36, 41).y + mean(42, 47).y) / 2;
+  return { yaw: (nose.x - (jawL.x + jawR.x) / 2) / (jawR.x - jawL.x), pitch: (nose.y - eyeY) / (chin.y - eyeY) };
 }
-function bestDistance(desc) {
-  let best = 9; for (const s of samples) best = Math.min(best, faceapi.euclideanDistance(desc, s)); return best;
-}
+function bestDistance(desc) { let best = 9; for (const s of samples) best = Math.min(best, faceapi.euclideanDistance(desc, s)); return best; }
 
 /* ---------- Camera ---------- */
 async function startCamera() {
   if (cam.srcObject) return;
-  const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
-  cam.srcObject = stream;
+  cam.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
   await cam.play();
 }
 
-/* ---------- Enrollment (iPhone-style ring) ---------- */
+/* ---------- Enrollment ---------- */
 async function enroll() {
   mode = 'enroll'; const my = ++loopId;
   samples = []; tickEls.forEach(t => t.classList.remove('on'));
   $('enRing').classList.remove('done'); $('enRing').classList.add('scanning');
-  $('enTitle').textContent = 'إعداد Face ID';
-  setMsg($('enMsg'), 'ضع وجهك أمام الشاشة');
+  $('enTitle').textContent = 'Set Up Face ID';
+  setMsg($('enMsg'), 'Position your face in front of the screen');
   show('sEnroll');
   let base = null, calib = [], lastSampleAt = 0, lit = new Set();
 
   while (mode === 'enroll' && my === loopId) {
     const r = await analyse().catch(() => null);
     if (my !== loopId) return;
-    if (!r) { setMsg($('enMsg'), 'لا أرى وجهك. اقترب قليلاً'); await sleep(120); continue; }
+    if (!r) { setMsg($('enMsg'), 'Face not found. Move a little closer'); await sleep(120); continue; }
     const pose = headPose(r.landmarks);
-
-    if (!base) {                       // calibrate on a few straight frames
-      calib.push(pose); samples.length < 1 && samples.push(r.descriptor);
-      setMsg($('enMsg'), 'ثبّت رأسك لحظة…');
+    if (!base) {
+      calib.push(pose); if (!samples.length) samples.push(r.descriptor);
+      setMsg($('enMsg'), 'Hold still…');
       if (calib.length >= 4) {
         base = { yaw: avg(calib.map(c => c.yaw)), pitch: avg(calib.map(c => c.pitch)) };
-        setMsg($('enMsg'), 'حرّك رأسك ببطء لإكمال الدائرة');
+        setMsg($('enMsg'), 'Move your head slowly to complete the circle');
       }
       continue;
     }
-    const dx = -(pose.yaw - base.yaw) / 0.10;      // mirrored like a selfie
-    const dy = (pose.pitch - base.pitch) / 0.07;
-    const mag = Math.hypot(dx, dy);
-    if (mag > 0.55) {
+    const dx = -(pose.yaw - base.yaw) / 0.10, dy = (pose.pitch - base.pitch) / 0.07;
+    if (Math.hypot(dx, dy) > 0.55) {
       const ang = (Math.atan2(dy, dx) + Math.PI * 2) % (Math.PI * 2);
       const idx = Math.round(ang / (Math.PI * 2) * TICKS) % TICKS;
       for (let k = -3; k <= 3; k++) { const j = (idx + k + TICKS) % TICKS; lit.add(j); tickEls[j].classList.add('on'); }
@@ -234,20 +288,17 @@ async function enroll() {
     if (lit.size >= TICKS * 0.9) break;
   }
   if (my !== loopId) return;
-
   tickEls.forEach(t => t.classList.add('on'));
   $('enRing').classList.remove('scanning'); $('enRing').classList.add('done');
-  $('enTitle').textContent = 'تم إعداد Face ID';
-  setMsg($('enMsg'), 'يمكنك الآن فتح القفل بوجهك', 'ok');
+  $('enTitle').textContent = 'Face ID Is Now Set Up';
+  setMsg($('enMsg'), 'You can now unlock with your face', 'ok');
   saveSamples();
   await sleep(1600);
   if (hasPass()) lockScreen(); else passcode('create');
 }
 
-/* ---------- Passcode (iPhone-style keypad) ---------- */
-const PASS_KEY = 'faceid-pass-v1', PASS_LEN = 6;
+/* ---------- Passcode ---------- */
 let pMode = 'unlock', entry = '', firstEntry = '', wrongCount = 0;
-function hasPass() { try { return !!localStorage.getItem(PASS_KEY); } catch (e) { return false; } }
 async function hashCode(code) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('faceid:' + code));
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
@@ -255,18 +306,16 @@ async function hashCode(code) {
 {
   const letters = ['', 'ABC', 'DEF', 'GHI', 'JKL', 'MNO', 'PQRS', 'TUV', 'WXYZ'];
   let html = '';
-  for (let i = 1; i <= 9; i++) html += `<button class="key" data-k="${i}">${i}<small>${letters[i - 1]}</small></button>`;
-  html += '<span></span><button class="key" data-k="0">0</button><button class="key txt" data-k="del">حذف</button>';
+  for (let i = 1; i <= 9; i++) html += `<button class="key" data-k="${i}">${i}<small>${letters[i - 1] || '&nbsp;'}</small></button>`;
+  html += '<span></span><button class="key" data-k="0">0</button><button class="key txt" data-k="del">Delete</button>';
   $('pad').innerHTML = html;
   $('dots').innerHTML = '<i></i>'.repeat(PASS_LEN);
 }
 function drawDots() { [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i < entry.length)); }
-function shakeDots() { const d = $('dots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); try { navigator.vibrate && navigator.vibrate(150); } catch (e) {} }
-
 function passcode(m, note) {
   ++loopId; mode = 'pass'; pMode = m; entry = ''; drawDots();
-  $('pTitle').textContent = m === 'create' ? 'أنشئ رمز دخول' : m === 'confirm' ? 'أعد إدخال الرمز' : 'أدخل رمز الدخول';
-  setMsg($('pMsg'), note || (m === 'create' ? `اختر ${PASS_LEN} أرقام تتذكرها` : ''));
+  $('pTitle').textContent = m === 'create' ? 'Create a Passcode' : m === 'confirm' ? 'Confirm Passcode' : 'Enter Passcode';
+  setMsg($('pMsg'), note || (m === 'create' ? `Choose a ${PASS_LEN}-digit passcode` : ''));
   $('pBack').hidden = m !== 'unlock' || !samples.length || !cam.srcObject;
   show('sPass');
 }
@@ -281,18 +330,18 @@ async function submitCode() {
   const code = entry;
   if (pMode === 'create') { firstEntry = code; passcode('confirm'); return; }
   if (pMode === 'confirm') {
-    if (code !== firstEntry) { shakeDots(); passcode('create', 'الرمزان غير متطابقين. حاول مرة أخرى'); return; }
+    if (code !== firstEntry) { shake($('dots')); passcode('create', 'Passcodes did not match. Try again'); return; }
     try { localStorage.setItem(PASS_KEY, await hashCode(code)); } catch (e) {}
-    setMsg($('pMsg'), 'تم حفظ رمز الدخول', 'ok');
+    setMsg($('pMsg'), 'Passcode saved', 'ok');
     await sleep(700); lockScreen(); return;
   }
   let saved = null; try { saved = localStorage.getItem(PASS_KEY); } catch (e) {}
-  if (saved && saved === await hashCode(code)) { wrongCount = 0; openHome('تم فتحه برمز الدخول.'); return; }
-  wrongCount++; shakeDots(); entry = ''; drawDots();
-  setMsg($('pMsg'), 'رمز خاطئ', 'bad');
-  if (wrongCount >= 5) {                         // like iPhone: wait after too many tries
+  if (saved && saved === await hashCode(code)) { wrongCount = 0; openHome('Unlocked with passcode'); return; }
+  wrongCount++; shake($('dots')); entry = ''; drawDots();
+  setMsg($('pMsg'), 'Wrong passcode', 'bad');
+  if (wrongCount >= 5) {
     const pad = $('pad'); pad.style.pointerEvents = 'none'; pad.style.opacity = '.35';
-    for (let s = 30; s > 0; s--) { setMsg($('pMsg'), `حاول مرة أخرى بعد ${s} ثانية`, 'bad'); await sleep(1000); }
+    for (let s = 30; s > 0; s--) { setMsg($('pMsg'), `Try again in ${s} seconds`, 'bad'); await sleep(1000); }
     pad.style.pointerEvents = ''; pad.style.opacity = ''; wrongCount = 0; setMsg($('pMsg'), '');
   }
 }
@@ -304,29 +353,21 @@ async function lockScreen() {
   mode = 'lock'; const my = ++loopId;
   $('lkRing').classList.remove('done'); $('lkRing').classList.add('scanning');
   $('lockIcon').classList.remove('unlocked');
-  setMsg($('lkMsg'), 'انظر إلى الشاشة لفتح القفل');
+  setMsg($('lkMsg'), 'Look at the screen to unlock');
   $('usePass').hidden = !hasPass();
-  if (!cam.srcObject && hasPass()) return passcode('unlock');   // no camera: passcode only
+  if (!cam.srcObject && hasPass()) return passcode('unlock');
   show('sLock');
   let hits = 0, misses = 0;
-
   while (mode === 'lock' && my === loopId) {
     const r = await analyse().catch(() => null);
     if (my !== loopId) return;
-    if (!r) { hits = 0; setMsg($('lkMsg'), 'انظر إلى الشاشة لفتح القفل'); await sleep(150); continue; }
-    const d = bestDistance(r.descriptor);
-    if (d < THRESHOLD) {
+    if (!r) { hits = 0; setMsg($('lkMsg'), 'Look at the screen to unlock'); await sleep(150); continue; }
+    if (bestDistance(r.descriptor) < THRESHOLD) {
       if (++hits >= NEED_MATCHES) return unlock();
     } else {
       hits = 0;
-      if (++misses >= 18 && hasPass()) {        // Face ID failed several times: ask for the passcode
-        return passcode('unlock', 'لم يتم التعرّف على Face ID');
-      }
-      if (misses % 6 === 0) {                   // feedback after repeated unknown frames
-        setMsg($('lkMsg'), 'وجه غير معروف', 'bad');
-        const ring = $('lkRing'); ring.classList.remove('shake'); void ring.offsetWidth; ring.classList.add('shake');
-        try { navigator.vibrate && navigator.vibrate(120); } catch (e) {}
-      }
+      if (++misses >= 18 && hasPass()) return passcode('unlock', 'Face ID not recognized');
+      if (misses % 6 === 0) { setMsg($('lkMsg'), 'Face not recognized', 'bad'); shake($('lkRing')); }
     }
   }
 }
@@ -334,51 +375,156 @@ async function unlock() {
   mode = 'unlocking'; ++loopId;
   $('lkRing').classList.remove('scanning'); $('lkRing').classList.add('done');
   $('lockIcon').classList.add('unlocked');
-  setMsg($('lkMsg'), 'تم فتح القفل', 'ok');
-  await sleep(700);
-  openHome('تم فتحه بوجهك.');
+  setMsg($('lkMsg'), 'Unlocked', 'ok');
+  await sleep(650);
+  openHome('Unlocked with Face ID');
 }
+
+/* ---------- Home screen ---------- */
+const I = (bg, svg) => ({ bg, svg });
+const ICONS = {
+  Messages: I('linear-gradient(#5df07a,#20c241)', '<path d="M17 6C9.8 6 4 10.8 4 16.7c0 3.3 1.8 6.2 4.7 8.2L7.5 29l5-2.6c1.4.4 2.9.6 4.5.6 7.2 0 13-4.8 13-10.6S24.2 6 17 6z" fill="#fff"/>'),
+  Photos: I('#fff', [0,45,90,135,180,225,270,315].map((a,i)=>`<ellipse cx="17" cy="9.5" rx="4.2" ry="7.5" fill="${['#f9b233','#f5832a','#ec4c4c','#c452c9','#6a5cf0','#3ba3f2','#3fc87a','#b6d93b'][i]}" opacity=".85" transform="rotate(${a} 17 17)"/>`).join('')),
+  Camera: I('linear-gradient(#d9dce3,#9aa0ab)', '<rect x="4" y="10" width="26" height="18" rx="4" fill="#2b2e35"/><path d="M12 10l2-3h6l2 3" fill="#2b2e35"/><circle cx="17" cy="19" r="6" fill="#4a4f5a" stroke="#c5c9d2" stroke-width="2"/>'),
+  Weather: I('linear-gradient(#3ea0f5,#1d63d6)', '<circle cx="13" cy="13" r="5" fill="#ffd43b"/><path d="M12 26h13a5 5 0 0 0 0-10 7 7 0 0 0-13 2 4 4 0 0 0 0 8z" fill="#fff"/>'),
+  Calendar: I('#fff', '<text x="17" y="11" font-size="7" font-weight="700" fill="#ff3b30" text-anchor="middle" font-family="-apple-system,sans-serif" id="calDay">MON</text><text x="17" y="28" font-size="17" fill="#111" text-anchor="middle" font-family="-apple-system,sans-serif" id="calNum">1</text>'),
+  Clock: I('#111', '<circle cx="17" cy="17" r="13" fill="#fff"/><path d="M17 8v9l6 4" stroke="#111" stroke-width="2.4" stroke-linecap="round" fill="none"/>'),
+  Notes: I('#fff', '<rect x="0" y="0" width="34" height="9" fill="#ffd60a"/><path d="M6 15h22M6 20h22M6 25h14" stroke="#c9c9c9" stroke-width="1.6"/>'),
+  Wallet: I('#111', '<rect x="5" y="8" width="24" height="18" rx="3" fill="#2d7cf6"/><rect x="5" y="12" width="24" height="14" rx="3" fill="#f5a623"/><rect x="5" y="16" width="24" height="10" rx="3" fill="#34c759"/>'),
+  Files: I('#fff', '<path d="M5 10h9l3 3h12v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="#1a8cff"/>'),
+  Passwords: I('linear-gradient(#7b7bff,#4b3fd8)', '<circle cx="13" cy="15" r="6" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M17 19l9 9M23 25l3-3" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>'),
+  Maps: I('linear-gradient(135deg,#a8e6a1,#f0f3c9)', '<path d="M0 22L34 8" stroke="#fff" stroke-width="4"/><path d="M14 0v34" stroke="#ffd166" stroke-width="3"/><circle cx="22" cy="14" r="4" fill="#ff3b30"/>'),
+  Settings: I('linear-gradient(#a7acb6,#6e737c)', '<circle cx="17" cy="17" r="11" fill="none" stroke="#2d3036" stroke-width="4" stroke-dasharray="3.4 2.4"/><circle cx="17" cy="17" r="6" fill="#d9dce2" stroke="#2d3036" stroke-width="2"/>'),
+  Phone: I('linear-gradient(#5df07a,#20c241)', '<path d="M11 6l4 5-2.5 3c1.5 3 4 5.5 7 7l3-2.5 5 4-2 4c-9 0-19-10-19-19z" fill="#fff"/>'),
+  Safari: I('#fff', '<circle cx="17" cy="17" r="13" fill="#1e90ff"/><path d="M23 11l-4 8-8 4 4-8z" fill="#fff"/><path d="M23 11l-4 8-4-4z" fill="#ff3b30"/>'),
+  Mail: I('linear-gradient(#5bb8ff,#1a73e8)', '<rect x="5" y="9" width="24" height="16" rx="2.5" fill="#fff"/><path d="M5 11l12 8 12-8" fill="none" stroke="#1a73e8" stroke-width="2"/>'),
+  Music: I('linear-gradient(#ff6a88,#fc3c44)', '<path d="M14 24V10l12-3v14" fill="none" stroke="#fff" stroke-width="2.4"/><circle cx="11.5" cy="24" r="3" fill="#fff"/><circle cx="23.5" cy="21" r="3" fill="#fff"/>')
+};
+ICONS['Tic-Tac-Toe'] = I('linear-gradient(135deg,#3b2a8f,#141a3d)',
+  '<path d="M12 5v24M22 5v24M5 12h24M5 22h24" stroke="#ffffff55" stroke-width="2"/><path d="M6.5 6.5l3 3M9.5 6.5l-3 3" stroke="#4cc2ff" stroke-width="2.2" stroke-linecap="round"/><circle cx="17" cy="17" r="2.6" fill="none" stroke="#ff6fa8" stroke-width="2.2"/><path d="M24.5 24.5l3 3M27.5 24.5l-3 3" stroke="#4cc2ff" stroke-width="2.2" stroke-linecap="round"/>');
+const GRID = ['Tic-Tac-Toe','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
+const DOCK = ['Phone','Safari','Mail','Music'];
+const appHtml = n => `<button class="app" data-app="${n}"><div class="icon" style="background:${ICONS[n].bg}"><svg viewBox="0 0 34 34">${ICONS[n].svg}</svg></div><span>${n}</span></button>`;
+$('grid').innerHTML = GRID.map(appHtml).join('');
+$('dock').innerHTML = DOCK.map(appHtml).join('');
+let toastT;
+$('sHome').addEventListener('click', e => {
+  if (e.target.id === 'resetYes') {
+    samples = []; try { localStorage.removeItem(KEY); localStorage.removeItem(PASS_KEY); } catch (err) {}
+    $('sheet').classList.remove('show'); enroll(); return;
+  }
+  if (e.target.id === 'resetNo' || e.target.id === 'sheet') { $('sheet').classList.remove('show'); return; }
+  const a = e.target.closest('.app'); if (!a) return;
+  if (a.dataset.app === 'Settings') { $('sheet').classList.add('show'); return; }
+  if (a.dataset.app === 'Tic-Tac-Toe') { $('ttt').classList.add('open'); return; }
+  const t = $('toast'); t.textContent = a.dataset.app + ' opened'; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1200);
+});
+/* ---------- Tic-Tac-Toe ---------- */
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let board = Array(9).fill(''), turn = 'X', gameOver = false, vsCpu = true, score = { X: 0, O: 0, D: 0 };
+$('board').innerHTML = Array.from({ length: 9 }, (_, i) => `<button class="cell" data-i="${i}" aria-label="cell ${i + 1}"></button>`).join('');
+const cells = [...$('board').children];
+
+function winnerOf(b) {
+  for (const l of LINES) if (b[l[0]] && b[l[0]] === b[l[1]] && b[l[1]] === b[l[2]]) return { p: b[l[0]], line: l };
+  return b.every(Boolean) ? { p: 'D' } : null;
+}
+function setStatus() {
+  $('tStatus').textContent = vsCpu ? (turn === 'X' ? 'Your turn (X)' : 'Computer is thinking…') : `Player ${turn}'s turn`;
+}
+function place(i) {
+  board[i] = turn;
+  cells[i].innerHTML = `<span>${turn}</span>`; cells[i].classList.add(turn.toLowerCase()); cells[i].disabled = true;
+  const w = winnerOf(board);
+  if (w) {
+    gameOver = true; cells.forEach(c => c.disabled = true);
+    if (w.p === 'D') { score.D++; $('tStatus').textContent = "It's a draw!"; }
+    else {
+      score[w.p]++; w.line.forEach(k => cells[k].classList.add('win'));
+      $('tStatus').textContent = vsCpu ? (w.p === 'X' ? 'You win! 🎉' : 'Computer wins') : `Player ${w.p} wins! 🎉`;
+    }
+    $('sX').textContent = score.X; $('sO').textContent = score.O; $('sD').textContent = score.D;
+    return;
+  }
+  turn = turn === 'X' ? 'O' : 'X'; setStatus();
+}
+// Unbeatable computer: minimax search over all remaining moves
+function minimax(b, player) {
+  const w = winnerOf(b);
+  if (w) return { s: w.p === 'O' ? 10 : w.p === 'X' ? -10 : 0 };
+  let best = { s: player === 'O' ? -99 : 99 };
+  for (let i = 0; i < 9; i++) if (!b[i]) {
+    b[i] = player; const r = minimax(b, player === 'O' ? 'X' : 'O'); b[i] = '';
+    if (player === 'O' ? r.s > best.s : r.s < best.s) best = { s: r.s, i };
+  }
+  return best;
+}
+function cpuMove() {
+  if (gameOver || turn !== 'O') return;
+  const empty = board.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+  const i = Math.random() < 0.15 ? empty[Math.floor(Math.random() * empty.length)] : minimax(board.slice(), 'O').i;  // small chance of a mistake so you can win
+  place(i);
+}
+$('board').addEventListener('click', e => {
+  const c = e.target.closest('.cell'); if (!c || gameOver || board[c.dataset.i]) return;
+  if (vsCpu && turn !== 'X') return;
+  place(+c.dataset.i);
+  if (vsCpu && !gameOver) setTimeout(cpuMove, 450);
+});
+function restartGame() {
+  board.fill(''); turn = 'X'; gameOver = false;
+  cells.forEach(c => { c.textContent = ''; c.className = 'cell'; c.disabled = false; });
+  setStatus();
+}
+$('tRestart').addEventListener('click', restartGame);
+$('tttMode').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  [...$('tttMode').children].forEach(x => x.classList.toggle('sel', x === b));
+  vsCpu = b.dataset.m === 'cpu'; score = { X: 0, O: 0, D: 0 };
+  $('sX').textContent = $('sO').textContent = $('sD').textContent = '0';
+  $('oLabel').textContent = vsCpu ? 'O (Computer)' : 'O (Player 2)';
+  document.querySelector('.score div span').textContent = vsCpu ? 'X (You)' : 'X (Player 1)';
+  restartGame();
+});
+$('tttClose').addEventListener('click', () => $('ttt').classList.remove('open'));
+
 function openHome(how) {
   ++loopId; mode = 'home';
-  $('homeMsg').textContent = 'هذا هو تطبيقك السري. ' + how;
+  $('ttt').classList.remove('open');
+  const d = new Date(), h = d.getHours();
+  $('hello').textContent = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  $('homeMsg').textContent = how;
+  $('calDay').textContent = d.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
+  $('calNum').textContent = d.getDate();
+  const home = $('sHome'); home.classList.remove('appear'); void home.offsetWidth; home.classList.add('appear');
+  [...home.querySelectorAll('.app')].forEach((el, i) => el.style.animationDelay = (i * 25) + 'ms');
   show('sHome');
 }
-
-/* ---------- Home ---------- */
-const APPS = [['الملاحظات','#ff9f0a'],['الصور','#bf5af2'],['المحفظة','#1c1c1e'],['الرسائل','#30d158'],
-              ['الملفات','#0a84ff'],['كلمات السر','#5e5ce6'],['الإعدادات','#636366'],['الكاميرا','#3a3a3c']];
-$('apps').innerHTML = APPS.map(([n, c]) => `<div class="app" style="background:${c}">${n}</div>`).join('');
-
 $('lockBtn').addEventListener('click', lockScreen);
-$('resetBtn').addEventListener('click', () => {
-  samples = []; try { localStorage.removeItem(KEY); localStorage.removeItem(PASS_KEY); } catch (e) {}
-  enroll();
-});
+
 $('enCancel').addEventListener('click', () => {
   ++loopId; mode = 'idle'; loadSamples();
-  if (samples.length) lockScreen(); else { show('sStart'); setMsg($('startMsg'), 'اضغط لإعداد Face ID'); $('startBtn').textContent = 'إعداد Face ID'; $('startBtn').hidden = false; }
+  if (samples.length) lockScreen();
+  else { show('sStart'); setMsg($('startMsg'), 'Tap to set up Face ID'); $('startBtn').textContent = 'Set Up Face ID'; $('startBtn').hidden = false; }
 });
-
-/* ---------- Helpers ---------- */
-function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
-function avg(a) { return a.reduce((s, v) => s + v, 0) / a.length; }
 
 /* ---------- Boot ---------- */
 async function begin() {
   $('startBtn').hidden = true;
   if (!window.isSecureContext || !navigator.mediaDevices) {
-    setMsg($('startMsg'), 'الكاميرا تعمل فقط عندما تُفتح الصفحة من رابط https (مثل Vercel)، وليس كملف', 'bad');
+    setMsg($('startMsg'), 'The camera only works when this page is opened from an https link, not as a file', 'bad');
     return;
   }
   loadSamples();
   try { await startCamera(); }
   catch (e) {
-    if (hasPass()) return passcode('unlock', 'الكاميرا غير متاحة');
-    setMsg($('startMsg'), 'اسمح باستعمال الكاميرا ثم اضغط ابدأ', 'bad');
-    $('startBtn').textContent = 'ابدأ'; $('startBtn').hidden = false; return;
+    if (hasPass()) return passcode('unlock', 'Camera not available');
+    setMsg($('startMsg'), 'Allow camera access, then tap Start', 'bad');
+    $('startBtn').textContent = 'Start'; $('startBtn').hidden = false; return;
   }
   if (!samples.length) enroll();
-  else if (!hasPass()) passcode('create', 'أضف رمز دخول احتياطياً مثل الآيفون');
+  else if (!hasPass()) passcode('create', 'Add a passcode as a backup for Face ID');
   else lockScreen();
 }
 $('startBtn').addEventListener('click', begin);
@@ -393,10 +539,10 @@ $('startBtn').addEventListener('click', begin);
       faceapi.nets.faceRecognitionNet.loadFromUri(MODELS),
     ]);
   } catch (e) {
-    setMsg($('startMsg'), 'تعذّر تحميل النماذج. تحقق من الإنترنت', 'bad'); return;
+    setMsg($('startMsg'), 'Could not load the models. Check your internet connection', 'bad'); return;
   }
   setMsg($('startMsg'), '');
-  begin();   // tries the camera right away; falls back to the Start button if the browser needs a tap
+  begin();
 })();
 }
 </script>
