@@ -49,6 +49,17 @@ h1{font-size:28px;font-weight:700;text-align:center}
 .app{aspect-ratio:1;border-radius:18px;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .small{font-size:13px;color:var(--mute);text-align:center;max-width:340px}
+.dots{display:flex;gap:16px;direction:ltr}
+.dots i{width:14px;height:14px;border-radius:50%;border:1.6px solid var(--ink);transition:background .15s}
+.dots i.on{background:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(3,78px);gap:16px 26px;direction:ltr}
+.key{width:78px;height:78px;border-radius:50%;border:0;background:#ffffff1f;color:var(--ink);
+  font:400 32px -apple-system,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;line-height:1}
+.key small{display:block;font-size:10px;letter-spacing:2px;color:var(--ink);opacity:.8;margin-top:-4px}
+.key:active{background:#ffffff55}
+.key.txt{background:transparent;font:600 17px Cairo,system-ui,sans-serif}
+.key:focus-visible{outline:3px solid #64d2ff}
+@media (max-height:700px){.pad{gap:10px 22px}.key{width:68px;height:68px;font-size:28px}.pad{grid-template-columns:repeat(3,68px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -81,15 +92,27 @@ h1{font-size:28px;font-weight:700;text-align:center}
   <div class="ring mini" id="lkRing"><svg viewBox="-60 -60 120 120"><g class="glyph" id="g2"></g>
     <path class="check" d="M-20 2 L-6 16 L22 -14"/></svg></div>
   <p class="msg" id="lkMsg">انظر إلى الشاشة لفتح القفل</p>
+  <button class="btn ghost" id="usePass">إدخال رمز الدخول</button>
+</section>
+
+<!-- Passcode -->
+<section class="screen off" id="sPass">
+  <h1 id="pTitle">أدخل رمز الدخول</h1>
+  <p class="msg" id="pMsg"></p>
+  <div class="dots" id="dots"></div>
+  <div class="pad" id="pad"></div>
+  <div class="row">
+    <button class="btn ghost" id="pBack">Face ID</button>
+  </div>
 </section>
 
 <!-- Secret home -->
 <section class="screen off home" id="sHome">
-  <div class="card"><h2>أهلاً بك!</h2><p>هذا هو تطبيقك السري. تم فتحه بوجهك.</p></div>
+  <div class="card"><h2>أهلاً بك!</h2><p id="homeMsg">هذا هو تطبيقك السري. تم فتحه بوجهك.</p></div>
   <div class="apps" id="apps"></div>
   <div class="row">
     <button class="btn" id="lockBtn">قفل</button>
-    <button class="btn red" id="resetBtn">حذف Face ID</button>
+    <button class="btn red" id="resetBtn">إعادة الضبط</button>
   </div>
 </section>
 
@@ -218,8 +241,63 @@ async function enroll() {
   setMsg($('enMsg'), 'يمكنك الآن فتح القفل بوجهك', 'ok');
   saveSamples();
   await sleep(1600);
-  lockScreen();
+  if (hasPass()) lockScreen(); else passcode('create');
 }
+
+/* ---------- Passcode (iPhone-style keypad) ---------- */
+const PASS_KEY = 'faceid-pass-v1', PASS_LEN = 6;
+let pMode = 'unlock', entry = '', firstEntry = '', wrongCount = 0;
+function hasPass() { try { return !!localStorage.getItem(PASS_KEY); } catch (e) { return false; } }
+async function hashCode(code) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('faceid:' + code));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+{
+  const letters = ['', 'ABC', 'DEF', 'GHI', 'JKL', 'MNO', 'PQRS', 'TUV', 'WXYZ'];
+  let html = '';
+  for (let i = 1; i <= 9; i++) html += `<button class="key" data-k="${i}">${i}<small>${letters[i - 1]}</small></button>`;
+  html += '<span></span><button class="key" data-k="0">0</button><button class="key txt" data-k="del">حذف</button>';
+  $('pad').innerHTML = html;
+  $('dots').innerHTML = '<i></i>'.repeat(PASS_LEN);
+}
+function drawDots() { [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i < entry.length)); }
+function shakeDots() { const d = $('dots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); try { navigator.vibrate && navigator.vibrate(150); } catch (e) {} }
+
+function passcode(m, note) {
+  ++loopId; mode = 'pass'; pMode = m; entry = ''; drawDots();
+  $('pTitle').textContent = m === 'create' ? 'أنشئ رمز دخول' : m === 'confirm' ? 'أعد إدخال الرمز' : 'أدخل رمز الدخول';
+  setMsg($('pMsg'), note || (m === 'create' ? `اختر ${PASS_LEN} أرقام تتذكرها` : ''));
+  $('pBack').hidden = m !== 'unlock' || !samples.length || !cam.srcObject;
+  show('sPass');
+}
+$('pad').addEventListener('click', e => {
+  const k = e.target.closest('.key'); if (!k || mode !== 'pass') return;
+  if (k.dataset.k === 'del') entry = entry.slice(0, -1);
+  else if (entry.length < PASS_LEN) entry += k.dataset.k;
+  drawDots();
+  if (entry.length === PASS_LEN) setTimeout(submitCode, 120);
+});
+async function submitCode() {
+  const code = entry;
+  if (pMode === 'create') { firstEntry = code; passcode('confirm'); return; }
+  if (pMode === 'confirm') {
+    if (code !== firstEntry) { shakeDots(); passcode('create', 'الرمزان غير متطابقين. حاول مرة أخرى'); return; }
+    try { localStorage.setItem(PASS_KEY, await hashCode(code)); } catch (e) {}
+    setMsg($('pMsg'), 'تم حفظ رمز الدخول', 'ok');
+    await sleep(700); lockScreen(); return;
+  }
+  let saved = null; try { saved = localStorage.getItem(PASS_KEY); } catch (e) {}
+  if (saved && saved === await hashCode(code)) { wrongCount = 0; openHome('تم فتحه برمز الدخول.'); return; }
+  wrongCount++; shakeDots(); entry = ''; drawDots();
+  setMsg($('pMsg'), 'رمز خاطئ', 'bad');
+  if (wrongCount >= 5) {                         // like iPhone: wait after too many tries
+    const pad = $('pad'); pad.style.pointerEvents = 'none'; pad.style.opacity = '.35';
+    for (let s = 30; s > 0; s--) { setMsg($('pMsg'), `حاول مرة أخرى بعد ${s} ثانية`, 'bad'); await sleep(1000); }
+    pad.style.pointerEvents = ''; pad.style.opacity = ''; wrongCount = 0; setMsg($('pMsg'), '');
+  }
+}
+$('pBack').addEventListener('click', lockScreen);
+$('usePass').addEventListener('click', () => passcode('unlock'));
 
 /* ---------- Lock screen: unlock automatically ---------- */
 async function lockScreen() {
@@ -227,6 +305,8 @@ async function lockScreen() {
   $('lkRing').classList.remove('done'); $('lkRing').classList.add('scanning');
   $('lockIcon').classList.remove('unlocked');
   setMsg($('lkMsg'), 'انظر إلى الشاشة لفتح القفل');
+  $('usePass').hidden = !hasPass();
+  if (!cam.srcObject && hasPass()) return passcode('unlock');   // no camera: passcode only
   show('sLock');
   let hits = 0, misses = 0;
 
@@ -239,7 +319,10 @@ async function lockScreen() {
       if (++hits >= NEED_MATCHES) return unlock();
     } else {
       hits = 0;
-      if (++misses % 6 === 0) {                 // feedback after repeated unknown frames
+      if (++misses >= 18 && hasPass()) {        // Face ID failed several times: ask for the passcode
+        return passcode('unlock', 'لم يتم التعرّف على Face ID');
+      }
+      if (misses % 6 === 0) {                   // feedback after repeated unknown frames
         setMsg($('lkMsg'), 'وجه غير معروف', 'bad');
         const ring = $('lkRing'); ring.classList.remove('shake'); void ring.offsetWidth; ring.classList.add('shake');
         try { navigator.vibrate && navigator.vibrate(120); } catch (e) {}
@@ -253,7 +336,12 @@ async function unlock() {
   $('lockIcon').classList.add('unlocked');
   setMsg($('lkMsg'), 'تم فتح القفل', 'ok');
   await sleep(700);
-  mode = 'home'; show('sHome');
+  openHome('تم فتحه بوجهك.');
+}
+function openHome(how) {
+  ++loopId; mode = 'home';
+  $('homeMsg').textContent = 'هذا هو تطبيقك السري. ' + how;
+  show('sHome');
 }
 
 /* ---------- Home ---------- */
@@ -263,7 +351,7 @@ $('apps').innerHTML = APPS.map(([n, c]) => `<div class="app" style="background:$
 
 $('lockBtn').addEventListener('click', lockScreen);
 $('resetBtn').addEventListener('click', () => {
-  samples = []; try { localStorage.removeItem(KEY); } catch (e) {}
+  samples = []; try { localStorage.removeItem(KEY); localStorage.removeItem(PASS_KEY); } catch (e) {}
   enroll();
 });
 $('enCancel').addEventListener('click', () => {
@@ -282,13 +370,16 @@ async function begin() {
     setMsg($('startMsg'), 'الكاميرا تعمل فقط عندما تُفتح الصفحة من رابط https (مثل Vercel)، وليس كملف', 'bad');
     return;
   }
+  loadSamples();
   try { await startCamera(); }
   catch (e) {
+    if (hasPass()) return passcode('unlock', 'الكاميرا غير متاحة');
     setMsg($('startMsg'), 'اسمح باستعمال الكاميرا ثم اضغط ابدأ', 'bad');
     $('startBtn').textContent = 'ابدأ'; $('startBtn').hidden = false; return;
   }
-  loadSamples();
-  if (samples.length) lockScreen(); else enroll();
+  if (!samples.length) enroll();
+  else if (!hasPass()) passcode('create', 'أضف رمز دخول احتياطياً مثل الآيفون');
+  else lockScreen();
 }
 $('startBtn').addEventListener('click', begin);
 
