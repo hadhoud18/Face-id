@@ -135,20 +135,37 @@ h1{font-size:26px;font-weight:600;text-align:center}
 .keypad button[data-k="2"],.keypad button[data-k="4"],.keypad button[data-k="6"],.keypad button[data-k="8"]{background:#55607a}
 .keypad button[data-k="5"]{background:#30d158;color:#04210d}
 @media (max-height:700px){.keypad button{height:44px}.keypad{gap:8px 12px}}
-/* Fox Run platformer */
-.foxview{background:#10142a;gap:18px}
-.foxwrap{position:relative;width:min(96vw,520px);border-radius:14px;overflow:hidden;box-shadow:0 10px 30px #0008}
-#foxCanvas{display:block;width:100%;image-rendering:pixelated;touch-action:none}
-.foxmsg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;
-  background:#0a0d1fb0;font:700 20px -apple-system,system-ui,sans-serif;color:#fff;pointer-events:none;padding:12px}
-.foxmsg small{font-size:14px;font-weight:500;opacity:.85}
-.foxmsg:empty{display:none}
-.foxctl{width:min(96vw,520px);display:flex;justify-content:space-between;align-items:center;padding:0 10px}
-.dpad{display:flex;gap:14px}
-.foxctl button{touch-action:none;-webkit-touch-callout:none;border:0;cursor:pointer;color:#fff;font:700 26px -apple-system,system-ui,sans-serif;box-shadow:0 4px 0 #0007}
-.dpad button{width:76px;height:76px;border-radius:22px;background:#2f3a66}
-.jump{width:96px;height:96px;border-radius:50%;background:#ff7a3d;font-size:18px!important}
-.foxctl button.on{transform:translateY(3px);box-shadow:0 1px 0 #0007;filter:brightness(1.2)}
+/* Kart Rush 3D racer */
+.kartview{padding:0;background:#7ec8ff;gap:0}
+#kartStage,#kartStage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.khud{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.kbox{background:#0008;border-radius:12px;padding:6px 12px;min-width:84px}
+.kbox.r{text-align:right;margin-top:46px}
+.kbox small{display:block;font-size:10px;font-weight:700;letter-spacing:1px;opacity:.8}
+.kbox b{font:800 20px -apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.kpos{font:900 54px -apple-system,system-ui,sans-serif;color:#ffd23f;-webkit-text-stroke:2px #5a2a00;text-shadow:0 4px 0 #5a2a00;line-height:1}
+.kpos sup{font-size:22px}
+.kdone{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:12px;background:#0008;border:0;color:#fff;border-radius:12px;padding:8px 14px;font:600 15px -apple-system,system-ui,sans-serif;cursor:pointer}
+.kboost{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 150px);width:150px;height:8px;border-radius:8px;background:#0006;overflow:hidden;pointer-events:none}
+.kboost i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4cc2ff,#ffd23f,#ff5a1f)}
+.kspeed{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 162px);text-align:center;pointer-events:none;text-shadow:0 2px 4px #0008}
+.kspeed b{font:800 28px -apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums}.kspeed small{display:block;font-size:11px;margin-top:-4px}
+.kmsg{position:absolute;top:38%;left:0;right:0;text-align:center;font:900 64px -apple-system,system-ui,sans-serif;color:#fff;-webkit-text-stroke:2px #222;text-shadow:0 5px 0 #0006;pointer-events:none}
+.kmsg:empty{display:none}
+.kctl{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 20px);display:flex;justify-content:space-between;padding:0 16px;pointer-events:none}
+.kctl button{pointer-events:auto;touch-action:none;-webkit-touch-callout:none;border:0;color:#fff;cursor:pointer;font:800 28px -apple-system,system-ui,sans-serif;
+  border-radius:24px;background:#0007;box-shadow:inset 0 0 0 2px #ffffff40}
+.kleft,.kright{display:flex;gap:12px;align-items:flex-end}
+.kleft button{width:82px;height:82px}
+.kbrake{width:76px;height:60px;font-size:14px!important;background:#c0392bcc!important}
+.kdrift{width:100px;height:100px;border-radius:50%!important;font-size:17px!important;background:#ff7a1fdd!important}
+.kctl button.on{filter:brightness(1.4);transform:scale(.95)}
+.kres{position:absolute;inset:0;background:#000b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px}
+.kres[hidden]{display:none}
+.kres h2{font-size:30px}
+.kres ol{list-style:none;padding:0;width:min(100%,320px);display:flex;flex-direction:column;gap:8px}
+.kres li{display:flex;justify-content:space-between;background:#ffffff1a;border-radius:12px;padding:10px 14px;font-size:17px}
+.kres li.me{background:#ffd23f;color:#3a1d00;font-weight:700}
 .appear .app{animation:pop .5s cubic-bezier(.2,.9,.3,1.2) both}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -246,14 +263,23 @@ h1{font-size:26px;font-weight:600;text-align:center}
     </div>
     <p class="small">Hold 2 4 6 8 to move · hold 5 to fire · or drag on the screen</p>
   </div>
-  <div class="appview foxview" id="fox">
-    <div class="avbar"><span></span><b>Fox Run</b><button id="foxClose">Done</button></div>
-    <div class="foxwrap"><canvas id="foxCanvas"></canvas><div class="foxmsg" id="foxMsg"></div></div>
-    <div class="foxctl" id="foxCtl">
-      <div class="dpad"><button data-k="L" aria-label="Left">◀</button><button data-k="R" aria-label="Right">▶</button></div>
-      <button class="jump" data-k="J">JUMP</button>
+  <div class="appview kartview" id="kart">
+    <div id="kartStage"></div>
+    <div class="khud">
+      <div class="kbox"><small>LAP</small><b id="kLap">1/3</b></div>
+      <div class="kpos" id="kPos">1<sup>st</sup></div>
+      <div class="kbox r"><small>TIME</small><b id="kTime">0:00.0</b></div>
     </div>
-    <p class="small">◀ ▶ to run · JUMP to jump · land on slimes to defeat them</p>
+    <button class="kdone" id="kartClose">Done</button>
+    <div class="kboost"><i id="kCharge"></i></div>
+    <div class="kspeed"><b id="kSpeed">0</b><small>km/h</small></div>
+    <div class="kmsg" id="kMsg">Loading 3D…</div>
+    <div class="kctl" id="kCtl">
+      <div class="kleft"><button data-k="L">◀</button><button data-k="R">▶</button></div>
+      <div class="kright"><button data-k="B" class="kbrake">BRAKE</button><button data-k="D" class="kdrift">DRIFT</button></div>
+    </div>
+    <div class="kres" id="kRes" hidden><h2 id="kResTitle">Race Finished</h2><ol id="kResList"></ol>
+      <button class="btn" id="kAgain">Race Again</button><button class="btn ghost" id="kExit">Exit</button></div>
   </div>
   <div class="sheet" id="sheet"><div class="sheetbox">
     <b>Face ID &amp; Passcode</b>
@@ -490,9 +516,9 @@ ICONS['Snake'] = I('#c7f0d8',
   '<path d="M7 26h10v-6h-6v-6h14v6" fill="none" stroke="#43523d" stroke-width="3.4" stroke-linejoin="miter"/><rect x="23.3" y="18.3" width="3.4" height="3.4" fill="#43523d"/><rect x="25" y="8" width="3" height="3" fill="#43523d"/>');
 ICONS['Space Raid'] = I('#c7f0d8',
   '<path d="M5 14h3v-2h4v2h6l4 3-4 3h-6v2h-4v-2H5z" fill="#43523d"/><rect x="24" y="16" width="5" height="2" fill="#43523d"/><path d="M27 6h3v2h-3zM26 26h4v2h-4zM8 27h2v2H8z" fill="#43523d"/>');
-ICONS['Fox Run'] = I('linear-gradient(#7ec8ff,#bfe6ff)',
-  '<rect y="25" width="34" height="9" fill="#5a3a22"/><rect y="24" width="34" height="3" fill="#4cc25a"/><path d="M10 14l2-5 3 4h4l3-4 2 5v6a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3z" fill="#ff7a3d"/><path d="M13 19h8v2a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z" fill="#fff"/><circle cx="14.5" cy="16" r="1.2" fill="#222"/><circle cx="19.5" cy="16" r="1.2" fill="#222"/><path d="M27 8l3 3-3 3-3-3z" fill="#b65cff"/>');
-const GRID = ['Tic-Tac-Toe','Calculator','Snake','Space Raid','Fox Run','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
+ICONS['Kart Rush'] = I('linear-gradient(#ff9a3d,#ff4f1f)',
+  '<path d="M4 26l6-14h14l6 14z" fill="#3a3f4a"/><path d="M15 12h4l1 14h-6z" fill="#ffd23f"/><rect x="7" y="17" width="20" height="6" rx="2" fill="#2b6cff"/><rect x="11" y="13" width="12" height="5" rx="2" fill="#2b6cff"/><circle cx="17" cy="11" r="3" fill="#fff"/><rect x="5" y="21" width="5" height="6" rx="1.5" fill="#111"/><rect x="24" y="21" width="5" height="6" rx="1.5" fill="#111"/>');
+const GRID = ['Tic-Tac-Toe','Calculator','Snake','Space Raid','Kart Rush','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
 const DOCK = ['Phone','Safari','Mail','Music'];
 const appHtml = n => `<button class="app" data-app="${n}"><div class="icon" style="background:${ICONS[n].bg}"><svg viewBox="0 0 34 34">${ICONS[n].svg}</svg></div><span>${n}</span></button>`;
 $('grid').innerHTML = GRID.map(appHtml).join('');
@@ -510,7 +536,7 @@ $('sHome').addEventListener('click', e => {
   if (a.dataset.app === 'Calculator') { $('calc').classList.add('open'); return; }
   if (a.dataset.app === 'Snake') { $('snake').classList.add('open'); snakeOpen(); return; }
   if (a.dataset.app === 'Space Raid') { $('space').classList.add('open'); spOpen(); return; }
-  if (a.dataset.app === 'Fox Run') { $('fox').classList.add('open'); foxOpen(); return; }
+  if (a.dataset.app === 'Kart Rush') { kartOpen(); return; }
   const t = $('toast'); t.textContent = a.dataset.app + ' opened'; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1200);
 });
@@ -882,215 +908,299 @@ document.addEventListener('keyup', e => {
 });
 $('spaceClose').addEventListener('click', () => { spPause(); held.clear(); $('space').classList.remove('open'); });
 
-/* ---------- Fox Run (original platformer) ---------- */
-const T = 16, VW = 320, VH = 180;                 // tile size and view size in game pixels
-const fc = $('foxCanvas'), fx = fc.getContext('2d');
-fc.width = VW * 2; fc.height = VH * 2; fx.imageSmoothingEnabled = false;
-const LW = 124, LH = 12;
-let lvl, fox, slimes, gems, foxState = 'idle', foxRaf = 0, foxAcc = 0, foxPrev = 0, foxCam = 0, foxT = 0;
-const keys = { L: false, R: false, J: false };
-let jumpHeld = false, jumpBuffer = 0;
+/* ---------- Kart Rush (3D kart racer, three.js loaded on demand) ---------- */
+const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js';
+const LAPS = 3, ROAD_W = 16, NS = 700;            // laps, road width, track samples
+let K = null;                                     // all 3D state once loaded
+const kIn = { L: false, R: false, B: false, D: false };
 
-function buildLevel() {
-  const m = Array.from({ length: LH }, () => Array(LW).fill('.'));
-  const set = (x, y, c) => { if (x >= 0 && x < LW && y >= 0 && y < LH) m[y][x] = c; };
-  for (let x = 0; x < LW; x++) { set(x, 10, '#'); set(x, 11, '#'); }
-  [[18, 3], [41, 3], [70, 4], [96, 3]].forEach(([x, w]) => { for (let i = 0; i < w; i++) { set(x + i, 10, '.'); set(x + i, 11, '.'); } });
-  const plat = (x, y, w) => { for (let i = 0; i < w; i++) set(x + i, y, '='); };
-  plat(10, 7, 3); plat(17, 6, 5); plat(27, 5, 3); plat(39, 7, 6); plat(50, 6, 4); plat(57, 4, 3);
-  plat(68, 7, 7); plat(81, 6, 3); plat(86, 4, 3); plat(94, 7, 6);
-  for (let i = 0; i < 4; i++) for (let h = 0; h <= i; h++) set(104 + i, 9 - h, '=');
-  [33, 34, 63, 64, 79, 112].forEach(x => set(x, 9, '^'));
-  const g = [[11, 6], [12, 6], [18, 5], [20, 5], [28, 4], [24, 8], [40, 6], [42, 6], [44, 6], [51, 5], [52, 5], [58, 3],
-             [65, 7], [69, 6], [71, 6], [73, 6], [82, 5], [87, 3], [88, 3], [95, 6], [97, 6], [101, 8], [107, 5], [115, 8]];
-  return { m, gemList: g.map(([x, y]) => ({ x: x * T + 4, y: y * T + 4, got: false })),
-           slimeList: [15, 26, 47, 52, 77, 89, 99, 110].map(x => ({ x: x * T, y: 9 * T + 4, vx: -0.45, w: 14, h: 12, alive: true, squash: 0 })),
-           portal: { x: 118 * T, y: 7 * T } };
+function loadThree() {
+  if (window.THREE) return Promise.resolve();
+  return new Promise((ok, bad) => { const s = document.createElement('script'); s.src = THREE_URL; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
 }
-const solid = (tx, ty) => tx < 0 || (ty >= 0 && ty < LH && tx < LW && (lvl.m[ty][tx] === '#' || lvl.m[ty][tx] === '='));
-const tileAt = (px, py) => { const tx = Math.floor(px / T), ty = Math.floor(py / T); return ty >= 0 && ty < LH && tx >= 0 && tx < LW ? lvl.m[ty][tx] : '.'; };
+async function kartOpen() {
+  $('kart').classList.add('open');
+  if (!K) {
+    $('kMsg').textContent = 'Loading 3D…'; $('kMsg').style.fontSize = '28px';
+    try { await loadThree(); } catch (e) { $('kMsg').textContent = 'Could not load 3D. Check internet'; return; }
+    kartInit();
+  }
+  if (!$('kart').classList.contains('open')) return;
+  kartResize(); kartRace();
+}
+function kartClose() {
+  $('kart').classList.remove('open');
+  if (K) { K.running = false; cancelAnimationFrame(K.raf); }
+}
+$('kartClose').addEventListener('click', kartClose);
 
-function foxNew(keepScore) {
-  const L = buildLevel();
-  lvl = L; gems = L.gemList; slimes = L.slimeList;
-  fox = { x: 2 * T, y: 8 * T, w: 12, h: 14, vx: 0, vy: 0, onGround: false, face: 1, coyote: 0, inv: 0,
-          lives: keepScore ? fox.lives : 3, score: keepScore ? fox.score : 0, check: 2 * T };
-  foxCam = 0;
-}
-function moveBody(b, dx, dy) {                     // move with collision against solid tiles, one axis at a time
-  b.x += dx;
-  let x0 = Math.floor(b.x / T), x1 = Math.floor((b.x + b.w - 1) / T), y0 = Math.floor(b.y / T), y1 = Math.floor((b.y + b.h - 1) / T);
-  for (let ty = y0; ty <= y1; ty++) {
-    if (dx > 0 && solid(x1, ty)) { b.x = x1 * T - b.w; b.hitX = true; }
-    if (dx < 0 && solid(x0, ty)) { b.x = (x0 + 1) * T; b.hitX = true; }
-  }
-  b.y += dy; b.onGround = false;
-  x0 = Math.floor(b.x / T); x1 = Math.floor((b.x + b.w - 1) / T); y0 = Math.floor(b.y / T); y1 = Math.floor((b.y + b.h - 1) / T);
-  for (let tx = x0; tx <= x1; tx++) {
-    if (dy > 0 && solid(tx, y1)) { b.y = y1 * T - b.h; b.vy = 0; b.onGround = true; }
-    if (dy < 0 && solid(tx, y0)) { b.y = (y0 + 1) * T; b.vy = 0; }
-  }
-}
-function foxHurt() {
-  if (fox.inv > 0) return;
-  fox.lives--;
-  try { navigator.vibrate && navigator.vibrate(120); } catch (e) {}
-  if (fox.lives <= 0) { foxState = 'over'; showFoxMsg('Game Over', `Gems: ${fox.score} · Tap JUMP to try again`); return; }
-  fox.x = fox.check; fox.y = 6 * T; fox.vx = fox.vy = 0; fox.inv = 120;
-}
-function foxStep() {
-  foxT++;
-  const f = fox, ACC = 0.35, MAX = 2.2, FRICTION = 0.8, GRAV = 0.32, JUMP = 6.4;
-  if (keys.L) { f.vx = Math.max(-MAX, f.vx - ACC); f.face = -1; }
-  else if (keys.R) { f.vx = Math.min(MAX, f.vx + ACC); f.face = 1; }
-  else f.vx *= FRICTION;
-  if (Math.abs(f.vx) < 0.05) f.vx = 0;
-  // jump with a little forgiveness (coyote time + jump buffer)
-  f.coyote = f.onGround ? 6 : Math.max(0, f.coyote - 1);
-  if (jumpBuffer > 0) jumpBuffer--;
-  if (jumpBuffer > 0 && f.coyote > 0) { f.vy = -JUMP; f.coyote = 0; jumpBuffer = 0; }
-  if (!keys.J && f.vy < -2) f.vy = -2;             // short hop when the button is released early
-  f.vy = Math.min(7, f.vy + GRAV);
-  moveBody(f, f.vx, f.vy);
-  if (f.inv > 0) f.inv--;
-  if (f.x > f.check + T * 20 && f.onGround && ![-T, 0, T].some(o => tileAt(f.x + 6 + o, f.y + f.h - 2) === '^')) f.check = f.x;   // simple checkpoints as you progress
-  // hazards
-  if (f.y > LH * T) return foxHurt();
-  if (tileAt(f.x + 3, f.y + f.h - 2) === '^' || tileAt(f.x + f.w - 3, f.y + f.h - 2) === '^') return foxHurt();
-  // gems
-  for (const g of gems) if (!g.got && f.x < g.x + 8 && f.x + f.w > g.x && f.y < g.y + 8 && f.y + f.h > g.y) {
-    g.got = true; f.score++; try { navigator.vibrate && navigator.vibrate(15); } catch (e) {}
-  }
-  // slimes: walk, turn at walls and edges; stomp from above
-  for (const s of slimes) {
-    if (!s.alive) { if (s.squash > 0) s.squash--; continue; }
-    s.hitX = false; moveBody(s, s.vx, 0); s.vy = (s.vy || 0) + GRAV; moveBody(s, 0, s.vy);
-    const ahead = s.vx > 0 ? s.x + s.w + 1 : s.x - 1;
-    if (s.hitX || (s.onGround && !solid(Math.floor(ahead / T), Math.floor((s.y + s.h + 1) / T)))) s.vx = -s.vx;
-    if (f.x < s.x + s.w && f.x + f.w > s.x && f.y < s.y + s.h && f.y + f.h > s.y) {
-      if (f.vy > 0 && f.y + f.h - s.y < 9) { s.alive = false; s.squash = 30; f.vy = -4.5; f.score += 2; }
-      else foxHurt();
+function kartInit() {
+  const THREE = window.THREE;
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  $('kartStage').appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#8fd3ff'); scene.fog = new THREE.Fog('#8fd3ff', 120, 420);
+  const camera = new THREE.PerspectiveCamera(65, 1, 0.1, 800);
+  scene.add(new THREE.HemisphereLight('#ffffff', '#5a8f3a', 0.75));
+  const sun = new THREE.DirectionalLight('#fff4d6', 0.9); sun.position.set(60, 120, 40);
+  sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, far: 300 });
+  scene.add(sun, sun.target);
+
+  // --- Track: a closed spline with road, curbs, start line and boost pads ---
+  const pts = [[0,0],[70,0],[130,25],[150,85],[115,135],[50,120],[15,165],[-55,180],[-115,135],[-105,65],[-55,40]]
+    .map(([x, z]) => new THREE.Vector3(x * 1.35, 0, z * 1.35));
+  const curve = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.5);
+  const S = curve.getSpacedPoints(NS).slice(0, NS);
+  const TAN = S.map((p, i) => S[(i + 1) % NS].clone().sub(S[(i - 1 + NS) % NS]).normalize());
+  const NOR = TAN.map(t => new THREE.Vector3(t.z, 0, -t.x));     // points to the left of travel
+  const segLen = curve.getLength() / NS;
+
+  const ribbon = (inner, outer, y, colorFn) => {
+    const pos = [], col = [], idx = [];
+    for (let i = 0; i <= NS; i++) {
+      const k = i % NS, a = S[k].clone().addScaledVector(NOR[k], inner), b = S[k].clone().addScaledVector(NOR[k], outer);
+      pos.push(a.x, y, a.z, b.x, y, b.z);
+      const c = new THREE.Color(colorFn(i)); col.push(c.r, c.g, c.b, c.r, c.g, c.b);
+      if (i < NS) { const v = i * 2; idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); }
     }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    m.receiveShadow = true; scene.add(m); return m;
+  };
+  const H = ROAD_W / 2;
+  ribbon(H, -H, 0.0, i => (i % 2 ? '#5b5f6b' : '#555964'));                       // asphalt
+  ribbon(H, H + 1.6, 0.03, i => (Math.floor(i / 3) % 2 ? '#e8e8e8' : '#e3342f'));   // left curb
+  ribbon(-H, -H - 1.6, 0.03, i => (Math.floor(i / 3) % 2 ? '#e8e8e8' : '#e3342f')); // right curb
+  for (let i = 0; i < NS; i += 6) {                                                   // centre dashes
+    const a = S[i], d = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 3), new THREE.MeshBasicMaterial({ color: '#f5f5f5' }));
+    d.rotation.x = -Math.PI / 2; d.rotation.z = Math.atan2(TAN[i].x, TAN[i].z); d.position.set(a.x, 0.08, a.z); scene.add(d);
   }
-  // portal = level complete
-  const p = lvl.portal;
-  if (f.x + f.w > p.x + 4 && f.x < p.x + 28 && f.y + f.h > p.y) {
-    foxState = 'won'; showFoxMsg('Level Complete! 🎉', `Gems: ${fox.score} · Tap JUMP to play again`);
+  // checkered start line
+  const cv2 = document.createElement('canvas'); cv2.width = 128; cv2.height = 16; const g2 = cv2.getContext('2d');
+  for (let x = 0; x < 16; x++) for (let y = 0; y < 2; y++) { g2.fillStyle = (x + y) % 2 ? '#111' : '#fff'; g2.fillRect(x * 8, y * 8, 8, 8); }
+  const start = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv2) }));
+  start.rotation.x = -Math.PI / 2; start.rotation.z = Math.atan2(TAN[0].x, TAN[0].z) + Math.PI / 2;
+  start.position.set(S[0].x, 0.1, S[0].z); scene.add(start);
+  // boost pads with arrows
+  const cv3 = document.createElement('canvas'); cv3.width = 64; cv3.height = 128; const g3 = cv3.getContext('2d');
+  g3.fillStyle = '#ff8a00'; g3.fillRect(0, 0, 64, 128); g3.fillStyle = '#ffe14d';
+  for (const y of [10, 50, 90]) { g3.beginPath(); g3.moveTo(32, y); g3.lineTo(58, y + 26); g3.lineTo(44, y + 26); g3.lineTo(32, y + 14); g3.lineTo(20, y + 26); g3.lineTo(6, y + 26); g3.fill(); }
+  const padTex = new THREE.CanvasTexture(cv3);
+  const PADS = [95, 250, 410, 560];
+  PADS.forEach(i => {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(5, 9), new THREE.MeshBasicMaterial({ map: padTex }));
+    p.rotation.x = -Math.PI / 2; p.rotation.z = Math.atan2(TAN[i].x, TAN[i].z) + Math.PI;
+    p.position.set(S[i].x, 0.12, S[i].z); scene.add(p);
+  });
+  // ground, trees, hills
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshLambertMaterial({ color: '#6cc24a' }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.4; ground.receiveShadow = true; scene.add(ground);
+  const nearTrack = (x, z, r) => { for (let i = 0; i < NS; i += 4) { const dx = S[i].x - x, dz = S[i].z - z; if (dx * dx + dz * dz < r * r) return true; } return false; };
+  const trunkM = new THREE.MeshLambertMaterial({ color: '#7a4a2a' }), leafM = [new THREE.MeshLambertMaterial({ color: '#2f8f3a' }), new THREE.MeshLambertMaterial({ color: '#3fae4a' })];
+  const trunkG = new THREE.CylinderGeometry(0.5, 0.7, 3, 6), leafG = new THREE.ConeGeometry(3, 7, 7);
+  for (let n = 0, tries = 0; n < 140 && tries < 2000; tries++) {
+    const x = (Math.random() - 0.4) * 520, z = (Math.random() - 0.35) * 520;
+    if (nearTrack(x, z, H + 8)) continue;
+    const t = new THREE.Group(), tr = new THREE.Mesh(trunkG, trunkM), lf = new THREE.Mesh(leafG, leafM[n % 2]);
+    tr.position.y = 1.5; lf.position.y = 6.5; lf.castShadow = true; t.add(tr, lf);
+    const sc = 0.8 + Math.random() * 0.8; t.scale.set(sc, sc, sc); t.position.set(x, 0, z); scene.add(t); n++;
   }
-  foxCam += (Math.max(0, Math.min(LW * T - VW, f.x - VW * 0.4)) - foxCam) * 0.15;
+  const hillM = new THREE.MeshLambertMaterial({ color: '#4f9a3a' });
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * Math.PI * 2, h = new THREE.Mesh(new THREE.SphereGeometry(60 + Math.random() * 40, 12, 8), hillM);
+    h.position.set(20 + Math.cos(a) * 380, -25, 110 + Math.sin(a) * 380); scene.add(h);
+  }
+
+  // --- Karts ---
+  function makeKart(color, helmet) {
+    const k = new THREE.Group(), body = new THREE.Group(); k.add(body);
+    const m = c => new THREE.MeshLambertMaterial({ color: c });
+    const box = (w, h, d, c, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m(c)); b.position.set(x, y, z); b.castShadow = true; body.add(b); return b; };
+    box(2.2, 0.5, 3.4, color, 0, 0.6, 0);            // chassis
+    box(1.6, 0.45, 1.2, color, 0, 0.75, 1.6);        // nose
+    box(2.6, 0.15, 0.6, '#222', 0, 1.25, -1.6);      // rear wing
+    box(0.15, 0.5, 0.15, '#222', 0.8, 1.0, -1.6); box(0.15, 0.5, 0.15, '#222', -0.8, 1.0, -1.6);
+    box(1.0, 0.7, 0.9, '#333', 0, 1.1, -0.5);        // seat + driver body
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), m(helmet)); head.position.set(0, 1.85, -0.4); head.castShadow = true; body.add(head);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.25, 0.2), m('#1a1a2e')); visor.position.set(0, 1.9, 0.05); body.add(visor);
+    const wheelG = new THREE.CylinderGeometry(0.55, 0.55, 0.5, 14); wheelG.rotateZ(Math.PI / 2);
+    const wm = m('#151515'), wheels = [];
+    [[1.3, 1.2], [-1.3, 1.2], [1.35, -1.2], [-1.35, -1.2]].forEach(([x, z]) => { const w = new THREE.Mesh(wheelG, wm); w.position.set(x, 0.55, z); w.castShadow = true; body.add(w); wheels.push(w); });
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.6, 8), new THREE.MeshBasicMaterial({ color: '#ff8a00', transparent: true, opacity: 0.9 }));
+    flame.rotation.x = -Math.PI / 2; flame.position.set(0, 0.7, -2.4); flame.visible = false; body.add(flame);
+    const sparks = new THREE.Mesh(new THREE.SphereGeometry(0.3, 6, 6), new THREE.MeshBasicMaterial({ color: '#4cc2ff' }));
+    sparks.position.set(0, 0.3, -1.9); sparks.visible = false; body.add(sparks);
+    scene.add(k);
+    return { obj: k, body, wheels, flame, sparks };
+  }
+  const RIVALS = [['Blaze', '#e3342f', '#ffd23f', 0.97], ['Turbo', '#38c172', '#ffffff', 0.93], ['Nova', '#9561e2', '#ff8ad8', 0.9]];
+  K = { THREE, renderer, scene, camera, S, TAN, NOR, segLen, PADS, running: false, raf: 0,
+        me: makeKart('#2b6cff', '#ffffff'),
+        ai: RIVALS.map(([name, c, h, skill]) => ({ name, skill, m: makeKart(c, h) })) };
+  addEventListener('resize', kartResize);
 }
-function foxDraw() {
-  const c = fx; c.save(); c.scale(2, 2);
-  const sky = c.createLinearGradient(0, 0, 0, VH); sky.addColorStop(0, '#6ec1ff'); sky.addColorStop(1, '#cfeeff');
-  c.fillStyle = sky; c.fillRect(0, 0, VW, VH);
-  // parallax hills and clouds
-  c.fillStyle = '#9fd8a8';
-  for (let i = -1; i < 6; i++) { const hx = i * 110 - (foxCam * 0.3) % 110; c.beginPath(); c.ellipse(hx + 55, 160, 70, 55, 0, Math.PI, 0); c.fill(); }
-  c.fillStyle = '#ffffffd9';
-  for (let i = -1; i < 5; i++) { const cx0 = i * 140 - (foxCam * 0.15) % 140 + 30; c.fillRect(cx0, 28 + (i % 2) * 18, 34, 8); c.fillRect(cx0 + 8, 22 + (i % 2) * 18, 18, 6); }
-  c.translate(-Math.round(foxCam), 0);
-  const tx0 = Math.floor(foxCam / T), tx1 = tx0 + Math.ceil(VW / T) + 1;
-  for (let ty = 0; ty < LH; ty++) for (let tx = tx0; tx <= tx1 && tx < LW; tx++) {
-    const t = lvl.m[ty][tx], X = tx * T, Y = ty * T;
-    if (t === '#') {
-      c.fillStyle = '#8a5a34'; c.fillRect(X, Y, T, T);
-      c.fillStyle = '#7a4c2a'; c.fillRect(X + 3, Y + 8, 3, 3); c.fillRect(X + 10, Y + 12, 3, 2);
-      if (ty === 0 || lvl.m[ty - 1][tx] !== '#') { c.fillStyle = '#4cc25a'; c.fillRect(X, Y, T, 5); c.fillStyle = '#3aa648'; c.fillRect(X, Y + 5, T, 1); }
-    } else if (t === '=') {
-      c.fillStyle = '#7d86b8'; c.fillRect(X, Y, T, T); c.fillStyle = '#9aa3d4'; c.fillRect(X, Y, T, 3);
-      c.fillStyle = '#5f6896'; c.fillRect(X, Y + T - 2, T, 2); c.fillRect(X + 7, Y + 3, 2, T - 5);
-    } else if (t === '^') {
-      c.fillStyle = '#c9ced8';
-      for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(X + k * 5 + 1, Y + T); c.lineTo(X + k * 5 + 3.5, Y + 6); c.lineTo(X + k * 5 + 6, Y + T); c.fill(); }
+function kartResize() {
+  if (!K) return;
+  const w = $('kart').clientWidth, h = $('kart').clientHeight;
+  K.renderer.setSize(w, h, false); K.camera.aspect = w / h;
+  K.camera.fov = w < h ? 75 : 60; K.camera.updateProjectionMatrix();
+}
+function kartRace() {
+  const { S, TAN, NOR } = K;
+  const place = (o, idx, lat) => { const p = S[idx].clone().addScaledVector(NOR[idx], lat); o.obj.position.copy(p); o.obj.rotation.y = Math.atan2(TAN[idx].x, TAN[idx].z); };
+  // starting grid behind the line
+  const grid = [[NS - 6, -3.5], [NS - 6, 3.5], [NS - 14, -3.5], [NS - 14, 3.5]];
+  const me = K.me; me.idx = grid[3][0]; me.prog = me.idx - NS; me.speed = 0; me.boost = 0; me.charge = 0; me.drift = 0; me.slip = 0;
+  place(me, me.idx, grid[3][1]); me.heading = me.obj.rotation.y; me.pos = me.obj.position.clone(); me.done = false; me.finishT = 0;
+  K.ai.forEach((a, i) => { a.idx = grid[i][0]; a.t = a.idx; a.prog = a.idx - NS; a.lat = grid[i][1]; a.speed = 0; a.done = false; a.finishT = 0; a.wob = Math.random() * 6; place(a.m, a.idx, a.lat); });
+  K.time = 0; K.count = 3.5; K.over = false; K.running = true; K.last = 0;
+  $('kRes').hidden = true; $('kMsg').style.fontSize = '';
+  cancelAnimationFrame(K.raf); K.raf = requestAnimationFrame(kartLoop);
+}
+function nearestIdx(p, guess) {
+  const { S } = K; let best = guess, bd = 1e9;
+  for (let o = -25; o <= 25; o++) { const i = (guess + o + NS) % NS, dx = S[i].x - p.x, dz = S[i].z - p.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; best = i; } }
+  return best;
+}
+const ord = n => n + (['th', 'st', 'nd', 'rd'][n] || 'th');
+function kartLoop(ts) {
+  if (!K.running) return;
+  const dt = Math.min(0.05, K.last ? (ts - K.last) / 1000 : 0.016); K.last = ts;
+  kartStep(dt); K.renderer.render(K.scene, K.camera);
+  K.raf = requestAnimationFrame(kartLoop);
+}
+function kartStep(dt) {
+  const { S, TAN, NOR, THREE } = K, me = K.me, H = ROAD_W / 2;
+  // countdown
+  if (K.count > 0) {
+    K.count -= dt; const n = Math.ceil(K.count - 0.5);
+    $('kMsg').textContent = n > 0 ? n : 'GO!';
+    if (K.count <= 0) setTimeout(() => { if ($('kMsg').textContent === 'GO!') $('kMsg').textContent = ''; }, 700);
+  }
+  const racing = K.count <= 0.5 && !me.done;
+  if (racing) K.time += dt;
+
+  // ----- player physics (arcade) -----
+  const fwd = new THREE.Vector3(Math.sin(me.heading), 0, Math.cos(me.heading));
+  const lat = new THREE.Vector3().subVectors(me.pos, S[me.idx]).dot(NOR[me.idx]);
+  const offRoad = Math.abs(lat) > H + 1.6;
+  let top = offRoad ? 16 : 34; if (me.boost > 0) top += 16;
+  const steer = (kIn.L ? 1 : 0) - (kIn.R ? 1 : 0);
+  if (racing || me.done) {
+    if (me.done) me.speed *= 0.98;
+    else if (kIn.B) me.speed = Math.max(-6, me.speed - 40 * dt);
+    else me.speed += (me.speed < top ? 18 : -25) * dt;
+    if (me.boost > 0) { me.boost -= dt; me.speed = Math.max(me.speed, top - 2); }
+    // drift: hold DRIFT while turning to slide and charge a turbo
+    if (kIn.D && steer && me.speed > 14 && !me.drift) me.drift = steer;
+    if (me.drift && (!kIn.D || me.speed < 8)) {
+      if (me.charge > 1.4) me.boost = 1.8; else if (me.charge > 0.6) me.boost = 1.0;
+      me.drift = 0; me.charge = 0;
     }
+    const grip = Math.min(1, Math.abs(me.speed) / 12) * Math.sign(me.speed || 1);
+    if (me.drift) { me.heading += me.drift * (1.25 + 0.75 * steer * me.drift) * dt * grip; me.charge += dt; }
+    else me.heading += steer * 1.9 * dt * grip;
+    me.pos.addScaledVector(fwd, me.speed * dt);
   }
-  // gems (spinning diamonds)
-  for (const g of gems) if (!g.got) {
-    const w = 4 * Math.abs(Math.cos(foxT / 12)) + 1, gy = g.y + Math.sin(foxT / 15 + g.x) * 1.5;
-    c.fillStyle = '#b65cff'; c.beginPath(); c.moveTo(g.x + 4, gy); c.lineTo(g.x + 4 + w, gy + 4); c.lineTo(g.x + 4, gy + 8); c.lineTo(g.x + 4 - w, gy + 4); c.fill();
-    c.fillStyle = '#e6c2ff'; c.fillRect(g.x + 3, gy + 2, 1, 2);
-  }
-  // portal
-  const p = lvl.portal;
-  for (let r = 0; r < 3; r++) { c.strokeStyle = ['#7a3cff', '#b65cff', '#e6c2ff'][r]; c.lineWidth = 3; c.beginPath();
-    c.ellipse(p.x + 16, p.y + 24, 12 - r * 3 + Math.sin(foxT / 8 + r) , 22 - r * 4, 0, 0, Math.PI * 2); c.stroke(); }
-  // slimes
-  for (const s of slimes) {
-    if (!s.alive && s.squash <= 0) continue;
-    const sq = s.alive ? Math.sin(foxT / 6 + s.x) * 1.2 : 0, h = s.alive ? s.h + sq : 4;
-    c.fillStyle = '#4caf50'; c.beginPath(); c.ellipse(s.x + s.w / 2, s.y + s.h - h / 2, s.w / 2 + (s.alive ? -sq / 2 : 3), h / 2, 0, 0, Math.PI * 2); c.fill();
-    if (s.alive) { c.fillStyle = '#fff'; c.fillRect(s.x + 3, s.y + 3, 3, 3); c.fillRect(s.x + 8, s.y + 3, 3, 3);
-      c.fillStyle = '#123'; c.fillRect(s.x + (s.vx > 0 ? 5 : 3), s.y + 4, 1, 2); c.fillRect(s.x + (s.vx > 0 ? 10 : 8), s.y + 4, 1, 2); }
-  }
-  // the fox (blinks while invincible)
-  const f = fox;
-  if (!(f.inv > 0 && foxT % 8 < 4)) {
-    c.save(); c.translate(Math.round(f.x + f.w / 2), Math.round(f.y)); c.scale(f.face, 1);
-    const run = f.onGround && Math.abs(f.vx) > 0.3 ? Math.sin(foxT / 3) * 2 : 0;
-    c.fillStyle = '#ff7a3d';
-    c.fillRect(-11, 5, 6, 4); c.fillStyle = '#fff'; c.fillRect(-12, 5, 2, 3);        // tail
-    c.fillStyle = '#ff7a3d'; c.fillRect(-6, 2, 12, 9);                               // body + head
-    c.fillRect(-5, -2, 3, 4); c.fillRect(2, -2, 3, 4);                               // ears
-    c.fillStyle = '#fff'; c.fillRect(-2, 6, 8, 5);                                   // face / chest
-    c.fillStyle = '#222'; c.fillRect(1, 4, 2, 2); c.fillRect(6, 7, 2, 2);           // eye + nose
-    c.fillStyle = '#5a3a22'; c.fillRect(-5, 11, 3, 3 + run); c.fillRect(2, 11, 3, 3 - run);  // legs
-    c.restore();
-  }
-  c.restore();
-  // HUD
-  c.save(); c.scale(2, 2);
-  c.fillStyle = '#0006'; c.fillRect(6, 6, 96, 16); c.fillStyle = '#fff'; c.font = 'bold 10px -apple-system,system-ui,sans-serif';
-  c.fillText('♥'.repeat(Math.max(0, fox.lives)), 11, 17); c.fillStyle = '#e6c2ff'; c.fillText('◆ ' + fox.score, 56, 17);
-  c.restore();
-}
-function showFoxMsg(title, sub) { $('foxMsg').innerHTML = ''; const b = document.createElement('div'); b.textContent = title; const s = document.createElement('small'); s.textContent = sub; $('foxMsg').append(b, s); }
-function foxLoop(ts) {
-  if (!$('fox').classList.contains('open')) return;
-  if (!foxPrev) foxPrev = ts;
-  foxAcc += Math.min(100, ts - foxPrev); foxPrev = ts;
-  while (foxAcc >= 1000 / 60) { if (foxState === 'running') foxStep(); else foxT++; foxAcc -= 1000 / 60; }
-  foxDraw();
-  foxRaf = requestAnimationFrame(foxLoop);
-}
-function foxOpen() {
-  if (!lvl) { foxNew(false); foxState = 'idle'; showFoxMsg('Fox Run', 'Collect gems, avoid spikes, reach the portal · Tap JUMP to start'); }
-  else if (foxState === 'running') { foxState = 'paused'; showFoxMsg('Paused', 'Tap JUMP to continue'); }
-  cancelAnimationFrame(foxRaf); foxPrev = 0; foxRaf = requestAnimationFrame(foxLoop);
-}
-function foxPress(k) {
-  if (k === 'J') {
-    if (foxState !== 'running') {
-      if (foxState === 'over' || foxState === 'won') foxNew(false);
-      foxState = 'running'; $('foxMsg').innerHTML = ''; return;
+  me.idx = nearestIdx(me.pos, me.idx);
+  // invisible wall far from the road
+  const lat2 = new THREE.Vector3().subVectors(me.pos, S[me.idx]).dot(NOR[me.idx]);
+  if (Math.abs(lat2) > H + 14) { me.pos.addScaledVector(NOR[me.idx], (Math.sign(lat2) * (H + 14)) - lat2); me.speed *= 0.6; }
+  // boost pads
+  if (K.PADS.some(p => Math.abs(((me.idx - p + NS + NS / 2) % NS) - NS / 2) < 4) && Math.abs(lat2) < 3) me.boost = Math.max(me.boost, 1.2);
+  // progress & laps (unwrapped)
+  let d = me.idx - ((me.prog % NS) + NS) % NS; if (d < -NS / 2) d += NS; if (d > NS / 2) d -= NS; me.prog += d;
+
+  // ----- rivals follow the track -----
+  K.ai.forEach(a => {
+    if (racing || a.done || K.count <= 0.5) {
+      const ahead = a.prog - me.prog;                         // rubber band keeps the race close
+      const target = (31 + 6 * a.skill) * (ahead > 60 ? 0.9 : ahead < -60 ? 1.12 : 1) * (a.done ? 0.4 : 1);
+      if (K.count <= 0.5) a.speed += Math.sign(target - a.speed) * Math.min(Math.abs(target - a.speed), 14 * dt);
+      a.t = (a.t + a.speed * dt / K.segLen) % NS; a.prog += a.speed * dt / K.segLen;
+      a.wob += dt * 0.6; a.idx = Math.floor(a.t);
+      const off = a.lat * 0.6 + Math.sin(a.wob) * 3;
+      const i0 = a.idx, i1 = (i0 + 1) % NS, f = a.t - i0;
+      const p = S[i0].clone().lerp(S[i1], f).addScaledVector(NOR[i0], off);
+      a.m.obj.position.copy(p); a.m.obj.rotation.y = Math.atan2(TAN[i0].x, TAN[i0].z);
+      a.m.wheels.forEach(w => w.rotation.x += a.speed * dt / 0.55);
+      if (!a.done && a.prog >= LAPS * NS) { a.done = true; a.finishT = K.time; }
     }
-    jumpBuffer = 8;
+    // bump into rivals
+    const dx = me.pos.x - a.m.obj.position.x, dz = me.pos.z - a.m.obj.position.z, dist = Math.hypot(dx, dz);
+    if (dist < 2.6 && dist > 0) { me.pos.x += dx / dist * (2.6 - dist); me.pos.z += dz / dist * (2.6 - dist); me.speed *= 0.85; }
+  });
+
+  // ----- player model -----
+  me.obj.position.copy(me.pos);
+  me.slip += ((me.drift ? me.drift * 0.45 : 0) - me.slip) * Math.min(1, dt * 8);
+  me.obj.rotation.y = me.heading + me.slip;
+  me.body.rotation.z = -steer * 0.05 * Math.min(1, me.speed / 20);
+  me.body.position.y = offRoad ? Math.sin(K.time * 40) * 0.05 : 0;
+  me.wheels.forEach(w => w.rotation.x += me.speed * dt / 0.55);
+  me.flame.visible = me.boost > 0; me.flame.scale.setScalar(0.8 + Math.random() * 0.5);
+  me.sparks.visible = !!me.drift; me.sparks.material.color.set(me.charge > 1.4 ? '#ff7a1f' : me.charge > 0.6 ? '#ffd23f' : '#4cc2ff');
+  // chase camera
+  const back = new THREE.Vector3(Math.sin(me.heading), 0, Math.cos(me.heading));
+  const camT = me.pos.clone().addScaledVector(back, -9).add(new THREE.Vector3(0, 4.2, 0));
+  K.camera.position.lerp(camT, Math.min(1, dt * 6));
+  K.camera.lookAt(me.pos.clone().addScaledVector(back, 5).add(new THREE.Vector3(0, 1.2, 0)));
+  K.camera.fov += ((me.boost > 0 ? 82 : (innerWidth < innerHeight ? 75 : 60)) - K.camera.fov) * Math.min(1, dt * 4); K.camera.updateProjectionMatrix();
+  K.scene.children.find(o => o.isDirectionalLight).position.set(me.pos.x + 60, 120, me.pos.z + 40);
+  K.scene.children.find(o => o.isDirectionalLight).target.position.copy(me.pos);
+
+  // ----- HUD -----
+  const lap = Math.min(LAPS, Math.max(1, Math.floor(me.prog / NS) + 1));
+  $('kLap').textContent = `${lap}/${LAPS}`;
+  const rank = 1 + K.ai.filter(a => a.prog > me.prog).length;
+  $('kPos').innerHTML = `${rank}<sup>${ord(rank).replace(/\d+/, '')}</sup>`;
+  const tt = K.time; $('kTime').textContent = `${Math.floor(tt / 60)}:${(tt % 60).toFixed(1).padStart(4, '0')}`;
+  $('kSpeed').textContent = Math.round(Math.abs(me.speed) * 3.6);
+  $('kCharge').style.width = me.drift ? Math.min(100, me.charge / 1.4 * 100) + '%' : (me.boost > 0 ? '100%' : '0%');
+  if (!me.done && me.prog >= LAPS * NS) {
+    me.done = true; me.finishT = K.time; me.drift = 0; me.boost = 0;
+    $('kMsg').textContent = rank === 1 ? 'WINNER!' : 'FINISH!';
+    setTimeout(kartResults, 2500);
   }
-  keys[k] = true;
 }
-const foxFingers = new Map();
-$('foxCtl').addEventListener('pointerdown', e => {
+function kartResults() {
+  if (!K.running) return;
+  const me = K.me;
+  const all = [{ name: 'You', prog: me.prog, t: me.finishT, me: true }, ...K.ai.map(a => ({ name: a.name, prog: a.prog, t: a.done ? a.finishT : 0 }))];
+  all.sort((a, b) => b.prog - a.prog);
+  const fmt = t => t ? `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}` : '—';
+  $('kResList').innerHTML = all.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span>${ord(i + 1)} · ${r.name}</span><span>${r.me ? fmt(r.t) : ''}</span></li>`).join('');
+  const myRank = all.findIndex(r => r.me) + 1;
+  $('kResTitle').textContent = myRank === 1 ? '🏆 You Won!' : `You finished ${ord(myRank)}`;
+  $('kMsg').textContent = ''; $('kRes').hidden = false;
+}
+$('kAgain').addEventListener('click', kartRace);
+$('kExit').addEventListener('click', kartClose);
+// touch controls (several fingers at once)
+const kFingers = new Map();
+$('kCtl').addEventListener('pointerdown', e => {
   const b = e.target.closest('button'); if (!b) return; e.preventDefault();
   try { b.releasePointerCapture(e.pointerId); } catch (err) {}
-  foxFingers.set(e.pointerId, b); b.classList.add('on'); foxPress(b.dataset.k);
+  kFingers.set(e.pointerId, b); b.classList.add('on'); kIn[b.dataset.k] = true;
 });
 ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, e => {
-  const b = foxFingers.get(e.pointerId); if (!b) return;
-  foxFingers.delete(e.pointerId); b.classList.remove('on'); keys[b.dataset.k] = false;
+  const b = kFingers.get(e.pointerId); if (!b) return; kFingers.delete(e.pointerId);
+  if (![...kFingers.values()].includes(b)) { b.classList.remove('on'); kIn[b.dataset.k] = false; }
 }));
-$('foxCtl').addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('keydown', e => {
-  if (!$('fox').classList.contains('open') || e.repeat) return;
-  const k = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'J', ' ': 'J' }[e.key]; if (!k) return;
-  e.preventDefault(); foxPress(k);
-});
-document.addEventListener('keyup', e => { const k = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'J', ' ': 'J' }[e.key]; if (k) keys[k] = false; });
-function foxPause() { if (foxState === 'running') { foxState = 'paused'; showFoxMsg('Paused', 'Tap JUMP to continue'); } }
-$('foxClose').addEventListener('click', () => { foxPause(); $('fox').classList.remove('open'); cancelAnimationFrame(foxRaf); });
+$('kCtl').addEventListener('contextmenu', e => e.preventDefault());
+const KMAP = { ArrowLeft: 'L', ArrowRight: 'R', ArrowDown: 'B', ' ': 'D', Shift: 'D' };
+document.addEventListener('keydown', e => { if ($('kart').classList.contains('open') && KMAP[e.key]) { e.preventDefault(); kIn[KMAP[e.key]] = true; } });
+document.addEventListener('keyup', e => { if (KMAP[e.key]) kIn[KMAP[e.key]] = false; });
 
 function openHome(how) {
   ++loopId; mode = 'home';
-  snakePause(); spPause(); foxPause();
-  $('fox').classList.remove('open'); cancelAnimationFrame(foxRaf);
+  snakePause(); spPause(); kartClose();
   $('space').classList.remove('open');
   $('ttt').classList.remove('open'); $('calc').classList.remove('open'); $('snake').classList.remove('open');
   const d = new Date(), h = d.getHours();
