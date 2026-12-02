@@ -121,6 +121,20 @@ h1{font-size:26px;font-weight:600;text-align:center}
 .ck.op{background:#ff9f0a;font-size:40px}
 .ck.op.on{background:#fff;color:#ff9f0a}
 .ck.zero{grid-column:span 2;aspect-ratio:auto;border-radius:999px;text-align:left;padding-left:30px}
+/* Snake app (classic monochrome LCD look) */
+.snakeview{background:linear-gradient(#2a3140,#14181f);gap:16px}
+.lcd{width:min(88vw,360px);background:#c7f0d8;border-radius:14px;padding:10px;box-shadow:inset 0 0 0 4px #9fbfa9,0 10px 30px #0006;position:relative}
+.lcdbar{display:flex;justify-content:space-between;color:#43523d;font:700 15px ui-monospace,Menlo,monospace;padding:0 2px 6px;border-bottom:2px solid #43523d;margin-bottom:6px}
+#snCanvas{display:block;width:100%;image-rendering:pixelated;touch-action:none}
+.lcdmsg{position:absolute;left:0;right:0;top:55%;text-align:center;color:#43523d;font:700 16px ui-monospace,Menlo,monospace;pointer-events:none}
+.keypad{display:grid;grid-template-columns:repeat(3,84px);gap:10px 14px}
+.keypad button{height:52px;border-radius:26px;border:0;background:#3b4352;color:#e8ecf3;font:600 22px -apple-system,system-ui,sans-serif;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;box-shadow:0 3px 0 #1e232c}
+.keypad button:active{transform:translateY(2px);box-shadow:0 1px 0 #1e232c}
+.keypad small{font-size:10px;opacity:.7;margin-top:2px}
+.keypad button[data-k="2"],.keypad button[data-k="4"],.keypad button[data-k="6"],.keypad button[data-k="8"]{background:#55607a}
+.keypad button[data-k="5"]{background:#30d158;color:#04210d}
+@media (max-height:700px){.keypad button{height:44px}.keypad{gap:8px 12px}}
 .appear .app{animation:pop .5s cubic-bezier(.2,.9,.3,1.2) both}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -189,6 +203,20 @@ h1{font-size:26px;font-weight:600;text-align:center}
     <div class="avbar"><span></span><b></b><button id="calcClose">Done</button></div>
     <div class="cdisp" id="cDisp">0</div>
     <div class="ckeys" id="cKeys"></div>
+  </div>
+  <div class="appview snakeview" id="snake">
+    <div class="avbar"><span></span><b>Snake</b><button id="snakeClose">Done</button></div>
+    <div class="lcd">
+      <div class="lcdbar"><span id="snScore">0000</span><span id="snBest">HI 0000</span></div>
+      <canvas id="snCanvas"></canvas>
+      <div class="lcdmsg" id="snMsg">Press 5 to start</div>
+    </div>
+    <div class="keypad" id="snPad">
+      <button data-k="1">1</button><button data-k="2">2<small>▲</small></button><button data-k="3">3</button>
+      <button data-k="4">4<small>◀</small></button><button data-k="5">5<small>▶❚❚</small></button><button data-k="6">6<small>▶</small></button>
+      <button data-k="7">7</button><button data-k="8">8<small>▼</small></button><button data-k="9">9</button>
+    </div>
+    <p class="small">Swipe on the screen or use 2 4 6 8 · 5 = start / pause</p>
   </div>
   <div class="sheet" id="sheet"><div class="sheetbox">
     <b>Face ID &amp; Passcode</b>
@@ -421,7 +449,9 @@ ICONS['Tic-Tac-Toe'] = I('linear-gradient(135deg,#3b2a8f,#141a3d)',
   '<path d="M12 5v24M22 5v24M5 12h24M5 22h24" stroke="#ffffff55" stroke-width="2"/><path d="M6.5 6.5l3 3M9.5 6.5l-3 3" stroke="#4cc2ff" stroke-width="2.2" stroke-linecap="round"/><circle cx="17" cy="17" r="2.6" fill="none" stroke="#ff6fa8" stroke-width="2.2"/><path d="M24.5 24.5l3 3M27.5 24.5l-3 3" stroke="#4cc2ff" stroke-width="2.2" stroke-linecap="round"/>');
 ICONS['Calculator'] = I('#1c1c1e',
   '<circle cx="11" cy="11" r="5" fill="#a5a5a5"/><circle cx="23" cy="11" r="5" fill="#ff9f0a"/><circle cx="11" cy="23" r="5" fill="#505050"/><circle cx="23" cy="23" r="5" fill="#ff9f0a"/><path d="M21 11h4M23 9v4M21 22h4M21 24.2h4" stroke="#fff" stroke-width="1.3"/>');
-const GRID = ['Tic-Tac-Toe','Calculator','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
+ICONS['Snake'] = I('#c7f0d8',
+  '<path d="M7 26h10v-6h-6v-6h14v6" fill="none" stroke="#43523d" stroke-width="3.4" stroke-linejoin="miter"/><rect x="23.3" y="18.3" width="3.4" height="3.4" fill="#43523d"/><rect x="25" y="8" width="3" height="3" fill="#43523d"/>');
+const GRID = ['Tic-Tac-Toe','Calculator','Snake','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
 const DOCK = ['Phone','Safari','Mail','Music'];
 const appHtml = n => `<button class="app" data-app="${n}"><div class="icon" style="background:${ICONS[n].bg}"><svg viewBox="0 0 34 34">${ICONS[n].svg}</svg></div><span>${n}</span></button>`;
 $('grid').innerHTML = GRID.map(appHtml).join('');
@@ -437,6 +467,7 @@ $('sHome').addEventListener('click', e => {
   if (a.dataset.app === 'Settings') { $('sheet').classList.add('show'); return; }
   if (a.dataset.app === 'Tic-Tac-Toe') { $('ttt').classList.add('open'); return; }
   if (a.dataset.app === 'Calculator') { $('calc').classList.add('open'); return; }
+  if (a.dataset.app === 'Snake') { $('snake').classList.add('open'); snakeOpen(); return; }
   const t = $('toast'); t.textContent = a.dataset.app + ' opened'; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1200);
 });
@@ -586,9 +617,95 @@ $('tttClose').addEventListener('click', () => $('ttt').classList.remove('open'))
 }
 $('calcClose').addEventListener('click', () => $('calc').classList.remove('open'));
 
+/* ---------- Snake (classic phone game) ---------- */
+const COLS = 21, ROWS = 15, CELL = 12;          // grid size and pixels per cell on the canvas
+const cv = $('snCanvas'), cx = cv.getContext('2d');
+cv.width = COLS * CELL; cv.height = ROWS * CELL;
+const INK = '#43523d', LCD = '#c7f0d8';
+let snake, dir, nextDir, food, snScore, snState = 'idle', snTimer = null, snSpeed;
+let snBest = 0; try { snBest = +localStorage.getItem('snake-best') || 0; } catch (e) {}
+const pad4 = n => String(n).padStart(4, '0');
+$('snBest').textContent = 'HI ' + pad4(snBest);
+
+function snReset() {
+  snake = [{ x: 8, y: 7 }, { x: 7, y: 7 }, { x: 6, y: 7 }, { x: 5, y: 7 }];
+  dir = { x: 1, y: 0 }; nextDir = dir; snScore = 0; snSpeed = 160;
+  $('snScore').textContent = pad4(0); placeFood(); drawSnake();
+}
+function placeFood() {
+  do { food = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS) }; }
+  while (snake.some(s => s.x === food.x && s.y === food.y));
+}
+function block(x, y, inset) { cx.fillRect(x * CELL + inset, y * CELL + inset, CELL - inset * 2, CELL - inset * 2); }
+function drawSnake() {
+  cx.fillStyle = LCD; cx.fillRect(0, 0, cv.width, cv.height);
+  cx.fillStyle = INK;
+  snake.forEach((s, i) => block(s.x, s.y, i === 0 ? 0 : 1));
+  // food drawn as a small diamond
+  const fx = food.x * CELL + CELL / 2, fy = food.y * CELL + CELL / 2;
+  cx.beginPath(); cx.moveTo(fx, fy - 5); cx.lineTo(fx + 5, fy); cx.lineTo(fx, fy + 5); cx.lineTo(fx - 5, fy); cx.fill();
+}
+function step() {
+  dir = nextDir;
+  // walls wrap around, like the classic mode
+  const head = { x: (snake[0].x + dir.x + COLS) % COLS, y: (snake[0].y + dir.y + ROWS) % ROWS };
+  if (snake.slice(0, -1).some(s => s.x === head.x && s.y === head.y)) return gameOverSnake();
+  snake.unshift(head);
+  if (head.x === food.x && head.y === food.y) {
+    snScore += 9; $('snScore').textContent = pad4(snScore);
+    try { navigator.vibrate && navigator.vibrate(30); } catch (e) {}
+    placeFood();
+    if (snSpeed > 70) { snSpeed -= 5; clearInterval(snTimer); snTimer = setInterval(step, snSpeed); }
+  } else snake.pop();
+  drawSnake();
+}
+function gameOverSnake() {
+  clearInterval(snTimer); snState = 'over';
+  if (snScore > snBest) { snBest = snScore; try { localStorage.setItem('snake-best', snBest); } catch (e) {} $('snBest').textContent = 'HI ' + pad4(snBest); }
+  try { navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch (e) {}
+  let n = 0; const blink = setInterval(() => {      // classic blink when you crash
+    if (n++ >= 5) { clearInterval(blink); drawSnake(); $('snMsg').textContent = `Game over · ${snScore} · Press 5`; return; }
+    if (n % 2) { cx.fillStyle = LCD; cx.fillRect(0, 0, cv.width, cv.height); } else drawSnake();
+  }, 180);
+}
+function snToggle() {
+  if (snState === 'running') { clearInterval(snTimer); snState = 'paused'; $('snMsg').textContent = 'Paused · Press 5'; return; }
+  if (snState === 'over' || snState === 'idle') snReset();
+  $('snMsg').textContent = ''; snState = 'running';
+  clearInterval(snTimer); snTimer = setInterval(step, snSpeed);
+}
+function snTurn(nx, ny) {
+  if (snState !== 'running') return;
+  if (nx === -dir.x && ny === -dir.y) return;      // can't reverse into yourself
+  nextDir = { x: nx, y: ny };
+}
+const KEYMAP = { '2': [0, -1], '8': [0, 1], '4': [-1, 0], '6': [1, 0] };
+$('snPad').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const k = b.dataset.k;
+  if (k === '5') snToggle(); else if (KEYMAP[k]) snTurn(...KEYMAP[k]);
+});
+document.addEventListener('keydown', e => {
+  if (!$('snake').classList.contains('open')) return;
+  const m = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+  if (m) { e.preventDefault(); snTurn(...m); } else if (e.key === ' ') { e.preventDefault(); snToggle(); }
+});
+let touch0 = null;
+cv.addEventListener('touchstart', e => { touch0 = e.touches[0]; }, { passive: true });
+cv.addEventListener('touchend', e => {
+  if (!touch0) return;
+  const t = e.changedTouches[0], dx = t.clientX - touch0.clientX, dy = t.clientY - touch0.clientY; touch0 = null;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) { snToggle(); return; }    // tap = start / pause
+  if (Math.abs(dx) > Math.abs(dy)) snTurn(Math.sign(dx), 0); else snTurn(0, Math.sign(dy));
+});
+function snakeOpen() { if (snState === 'idle') { snReset(); $('snMsg').textContent = 'Press 5 to start'; } }
+function snakePause() { if (snState === 'running') snToggle(); }
+$('snakeClose').addEventListener('click', () => { snakePause(); $('snake').classList.remove('open'); });
+
 function openHome(how) {
   ++loopId; mode = 'home';
-  $('ttt').classList.remove('open'); $('calc').classList.remove('open');
+  snakePause();
+  $('ttt').classList.remove('open'); $('calc').classList.remove('open'); $('snake').classList.remove('open');
   const d = new Date(), h = d.getHours();
   $('hello').textContent = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   $('homeMsg').textContent = how;
