@@ -109,6 +109,18 @@ h1{font-size:26px;font-weight:600;text-align:center}
 .cell span{animation:pop .25s ease-out}
 .tstatus{font-size:18px;font-weight:600;min-height:1.4em}
 .btn.green{background:#30d158;color:#04210d}
+/* Calculator app */
+.calcview{background:#000;justify-content:flex-end;gap:14px}
+.calcview .avbar{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:20px;right:20px;width:auto;max-width:none}
+.cdisp{width:min(100%,360px);text-align:right;font:300 88px -apple-system,system-ui,sans-serif;line-height:1;padding:0 8px;
+  white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+.ckeys{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;width:min(100%,360px)}
+.ck{aspect-ratio:1;border-radius:50%;border:0;font:400 34px -apple-system,system-ui,sans-serif;cursor:pointer;color:#fff;background:#333;transition:filter .1s,background .2s,color .2s}
+.ck:active{filter:brightness(1.6)}
+.ck.fn{background:#a5a5a5;color:#000;font-size:28px}
+.ck.op{background:#ff9f0a;font-size:40px}
+.ck.op.on{background:#fff;color:#ff9f0a}
+.ck.zero{grid-column:span 2;aspect-ratio:auto;border-radius:999px;text-align:left;padding-left:30px}
 .appear .app{animation:pop .5s cubic-bezier(.2,.9,.3,1.2) both}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -172,6 +184,11 @@ h1{font-size:26px;font-weight:600;text-align:center}
     <div class="board" id="board"></div>
     <p class="tstatus" id="tStatus">Your turn (X)</p>
     <button class="btn green" id="tRestart">Play Again</button>
+  </div>
+  <div class="appview calcview" id="calc">
+    <div class="avbar"><span></span><b></b><button id="calcClose">Done</button></div>
+    <div class="cdisp" id="cDisp">0</div>
+    <div class="ckeys" id="cKeys"></div>
   </div>
   <div class="sheet" id="sheet"><div class="sheetbox">
     <b>Face ID &amp; Passcode</b>
@@ -402,7 +419,9 @@ const ICONS = {
 };
 ICONS['Tic-Tac-Toe'] = I('linear-gradient(135deg,#3b2a8f,#141a3d)',
   '<path d="M12 5v24M22 5v24M5 12h24M5 22h24" stroke="#ffffff55" stroke-width="2"/><path d="M6.5 6.5l3 3M9.5 6.5l-3 3" stroke="#4cc2ff" stroke-width="2.2" stroke-linecap="round"/><circle cx="17" cy="17" r="2.6" fill="none" stroke="#ff6fa8" stroke-width="2.2"/><path d="M24.5 24.5l3 3M27.5 24.5l-3 3" stroke="#4cc2ff" stroke-width="2.2" stroke-linecap="round"/>');
-const GRID = ['Tic-Tac-Toe','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
+ICONS['Calculator'] = I('#1c1c1e',
+  '<circle cx="11" cy="11" r="5" fill="#a5a5a5"/><circle cx="23" cy="11" r="5" fill="#ff9f0a"/><circle cx="11" cy="23" r="5" fill="#505050"/><circle cx="23" cy="23" r="5" fill="#ff9f0a"/><path d="M21 11h4M23 9v4M21 22h4M21 24.2h4" stroke="#fff" stroke-width="1.3"/>');
+const GRID = ['Tic-Tac-Toe','Calculator','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
 const DOCK = ['Phone','Safari','Mail','Music'];
 const appHtml = n => `<button class="app" data-app="${n}"><div class="icon" style="background:${ICONS[n].bg}"><svg viewBox="0 0 34 34">${ICONS[n].svg}</svg></div><span>${n}</span></button>`;
 $('grid').innerHTML = GRID.map(appHtml).join('');
@@ -417,6 +436,7 @@ $('sHome').addEventListener('click', e => {
   const a = e.target.closest('.app'); if (!a) return;
   if (a.dataset.app === 'Settings') { $('sheet').classList.add('show'); return; }
   if (a.dataset.app === 'Tic-Tac-Toe') { $('ttt').classList.add('open'); return; }
+  if (a.dataset.app === 'Calculator') { $('calc').classList.add('open'); return; }
   const t = $('toast'); t.textContent = a.dataset.app + ' opened'; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1200);
 });
@@ -489,9 +509,86 @@ $('tttMode').addEventListener('click', e => {
 });
 $('tttClose').addEventListener('click', () => $('ttt').classList.remove('open'));
 
+/* ---------- Calculator (immediate execution, like a pocket calculator) ---------- */
+{
+  const KEYS = [['AC','fn','clear'],['±','fn','neg'],['%','fn','pct'],['÷','op','/'],
+                ['7','',''],['8','',''],['9','',''],['×','op','*'],
+                ['4','',''],['5','',''],['6','',''],['−','op','-'],
+                ['1','',''],['2','',''],['3','',''],['+','op','+'],
+                ['0','zero',''],['.','',''],['=','op','=']];
+  $('cKeys').innerHTML = KEYS.map(([t, c, a]) => `<button class="ck ${c}" data-t="${t}" data-a="${a}">${t}</button>`).join('');
+  let cur = '0', exprs = [], fresh = true;   // exprs: committed numbers and operators; fresh = next digit starts a new number
+  const disp = $('cDisp'), acBtn = $('cKeys').firstElementChild;
+  const isOp = x => typeof x === 'string';
+  // Evaluate with the usual priority: × and ÷ before + and −
+  function evaluate(list) {
+    const t = list.slice(); if (isOp(t[t.length - 1])) t.pop();
+    const lo = [t[0]];
+    for (let i = 1; i < t.length; i += 2) {
+      const o = t[i], n = t[i + 1];
+      if (o === '*') lo[lo.length - 1] *= n;
+      else if (o === '/') lo[lo.length - 1] = n === 0 ? NaN : lo[lo.length - 1] / n;
+      else lo.push(o, n);
+    }
+    let r = lo[0];
+    for (let i = 1; i < lo.length; i += 2) r = lo[i] === '+' ? r + lo[i + 1] : r - lo[i + 1];
+    return r;
+  }
+  function lastTerm(list) {               // value of the trailing × ÷ chain, shown while typing
+    let i = list.length - 1; if (isOp(list[i])) i--;
+    let j = i; while (j >= 2 && (list[j - 1] === '*' || list[j - 1] === '/')) j -= 2;
+    return evaluate(list.slice(j, i + 1));
+  }
+  function fmt(n) {
+    if (!isFinite(n)) return 'Error';
+    return Math.abs(n) >= 1e9 || (Math.abs(n) < 1e-6 && n !== 0) ? n.toExponential(4) : String(+n.toPrecision(10));
+  }
+  function render() {
+    const text = cur.includes('e') || cur === 'Error' ? cur : (() => {
+      const [i, d] = cur.split('.'); const neg = i.startsWith('-');
+      const g = Number(neg ? i.slice(1) : i).toLocaleString('en-US');
+      return (neg ? '-' : '') + g + (d !== undefined ? '.' + d : '');
+    })();
+    disp.textContent = text;
+    disp.style.fontSize = text.length > 9 ? Math.max(40, 88 - (text.length - 9) * 7) + 'px' : '';
+    acBtn.textContent = cur !== '0' && !fresh ? 'C' : 'AC';
+    const pending = fresh && isOp(exprs[exprs.length - 1]) ? exprs[exprs.length - 1] : null;
+    for (const b of $('cKeys').querySelectorAll('.op')) b.classList.toggle('on', b.dataset.a === pending);
+  }
+  $('cKeys').addEventListener('click', e => {
+    const b = e.target.closest('.ck'); if (!b) return;
+    const t = b.dataset.t, a = b.dataset.a;
+    if (cur === 'Error' && t !== 'AC') { cur = '0'; exprs = []; fresh = true; }
+    if (/^[0-9]$/.test(t)) {
+      if (fresh) { cur = t; fresh = false; }
+      else if (cur.replace(/[-.]/g, '').length < 9) cur = cur === '0' ? t : cur === '-0' ? '-' + t : cur + t;
+    } else if (t === '.') {
+      if (fresh) { cur = '0.'; fresh = false; } else if (!cur.includes('.')) cur += '.';
+    } else if (a === 'clear') {
+      if (acBtn.textContent === 'C') { cur = '0'; fresh = true; } else { cur = '0'; exprs = []; fresh = true; }
+    } else if (a === 'neg') {
+      cur = cur.startsWith('-') ? cur.slice(1) : '-' + cur; if (cur === '-0') fresh = false;
+    } else if (a === 'pct') {
+      cur = fmt(parseFloat(cur) / 100); fresh = false;
+    } else if (a === '=') {
+      if (!fresh || isOp(exprs[exprs.length - 1])) exprs.push(parseFloat(cur));
+      if (exprs.length) cur = fmt(evaluate(exprs));
+      exprs = []; fresh = true;
+    } else {                                  // + − × ÷
+      if (fresh && isOp(exprs[exprs.length - 1])) exprs[exprs.length - 1] = a;   // change operator
+      else { exprs.push(parseFloat(cur)); exprs.push(a); }
+      cur = fmt(a === '*' || a === '/' ? lastTerm(exprs) : evaluate(exprs));
+      fresh = true;
+    }
+    render();
+  });
+  render();
+}
+$('calcClose').addEventListener('click', () => $('calc').classList.remove('open'));
+
 function openHome(how) {
   ++loopId; mode = 'home';
-  $('ttt').classList.remove('open');
+  $('ttt').classList.remove('open'); $('calc').classList.remove('open');
   const d = new Date(), h = d.getHours();
   $('hello').textContent = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   $('homeMsg').textContent = how;
