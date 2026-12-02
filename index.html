@@ -125,10 +125,10 @@ h1{font-size:26px;font-weight:600;text-align:center}
 .snakeview{background:linear-gradient(#2a3140,#14181f);gap:16px}
 .lcd{width:min(88vw,360px);background:#c7f0d8;border-radius:14px;padding:10px;box-shadow:inset 0 0 0 4px #9fbfa9,0 10px 30px #0006;position:relative}
 .lcdbar{display:flex;justify-content:space-between;color:#43523d;font:700 15px ui-monospace,Menlo,monospace;padding:0 2px 6px;border-bottom:2px solid #43523d;margin-bottom:6px}
-#snCanvas{display:block;width:100%;image-rendering:pixelated;touch-action:none}
+#snCanvas,#spCanvas{display:block;width:100%;image-rendering:pixelated;touch-action:none}
 .lcdmsg{position:absolute;left:0;right:0;top:55%;text-align:center;color:#43523d;font:700 16px ui-monospace,Menlo,monospace;pointer-events:none}
 .keypad{display:grid;grid-template-columns:repeat(3,84px);gap:10px 14px}
-.keypad button{height:52px;border-radius:26px;border:0;background:#3b4352;color:#e8ecf3;font:600 22px -apple-system,system-ui,sans-serif;cursor:pointer;
+.keypad button{touch-action:manipulation;-webkit-touch-callout:none;height:52px;border-radius:26px;border:0;background:#3b4352;color:#e8ecf3;font:600 22px -apple-system,system-ui,sans-serif;cursor:pointer;
   display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;box-shadow:0 3px 0 #1e232c}
 .keypad button:active{transform:translateY(2px);box-shadow:0 1px 0 #1e232c}
 .keypad small{font-size:10px;opacity:.7;margin-top:2px}
@@ -217,6 +217,20 @@ h1{font-size:26px;font-weight:600;text-align:center}
       <button data-k="7">7</button><button data-k="8">8<small>▼</small></button><button data-k="9">9</button>
     </div>
     <p class="small">Swipe on the screen or use 2 4 6 8 · 5 = start / pause</p>
+  </div>
+  <div class="appview snakeview" id="space">
+    <div class="avbar"><span></span><b>Space Raid</b><button id="spaceClose">Done</button></div>
+    <div class="lcd">
+      <div class="lcdbar"><span id="spLives">♥♥♥</span><span id="spScore">00000</span></div>
+      <canvas id="spCanvas"></canvas>
+      <div class="lcdmsg" id="spMsg">Press 5 to start</div>
+    </div>
+    <div class="keypad" id="spPad">
+      <button data-k="1">1</button><button data-k="2">2<small>▲</small></button><button data-k="3">3</button>
+      <button data-k="4">4<small>◀</small></button><button data-k="5">5<small>FIRE</small></button><button data-k="6">6<small>▶</small></button>
+      <button data-k="7">7</button><button data-k="8">8<small>▼</small></button><button data-k="9">9</button>
+    </div>
+    <p class="small">Hold 2 4 6 8 to move · hold 5 to fire · or drag on the screen</p>
   </div>
   <div class="sheet" id="sheet"><div class="sheetbox">
     <b>Face ID &amp; Passcode</b>
@@ -451,7 +465,9 @@ ICONS['Calculator'] = I('#1c1c1e',
   '<circle cx="11" cy="11" r="5" fill="#a5a5a5"/><circle cx="23" cy="11" r="5" fill="#ff9f0a"/><circle cx="11" cy="23" r="5" fill="#505050"/><circle cx="23" cy="23" r="5" fill="#ff9f0a"/><path d="M21 11h4M23 9v4M21 22h4M21 24.2h4" stroke="#fff" stroke-width="1.3"/>');
 ICONS['Snake'] = I('#c7f0d8',
   '<path d="M7 26h10v-6h-6v-6h14v6" fill="none" stroke="#43523d" stroke-width="3.4" stroke-linejoin="miter"/><rect x="23.3" y="18.3" width="3.4" height="3.4" fill="#43523d"/><rect x="25" y="8" width="3" height="3" fill="#43523d"/>');
-const GRID = ['Tic-Tac-Toe','Calculator','Snake','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
+ICONS['Space Raid'] = I('#c7f0d8',
+  '<path d="M5 14h3v-2h4v2h6l4 3-4 3h-6v2h-4v-2H5z" fill="#43523d"/><rect x="24" y="16" width="5" height="2" fill="#43523d"/><path d="M27 6h3v2h-3zM26 26h4v2h-4zM8 27h2v2H8z" fill="#43523d"/>');
+const GRID = ['Tic-Tac-Toe','Calculator','Snake','Space Raid','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
 const DOCK = ['Phone','Safari','Mail','Music'];
 const appHtml = n => `<button class="app" data-app="${n}"><div class="icon" style="background:${ICONS[n].bg}"><svg viewBox="0 0 34 34">${ICONS[n].svg}</svg></div><span>${n}</span></button>`;
 $('grid').innerHTML = GRID.map(appHtml).join('');
@@ -468,6 +484,7 @@ $('sHome').addEventListener('click', e => {
   if (a.dataset.app === 'Tic-Tac-Toe') { $('ttt').classList.add('open'); return; }
   if (a.dataset.app === 'Calculator') { $('calc').classList.add('open'); return; }
   if (a.dataset.app === 'Snake') { $('snake').classList.add('open'); snakeOpen(); return; }
+  if (a.dataset.app === 'Space Raid') { $('space').classList.add('open'); spOpen(); return; }
   const t = $('toast'); t.textContent = a.dataset.app + ' opened'; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1200);
 });
@@ -702,9 +719,147 @@ function snakeOpen() { if (snState === 'idle') { snReset(); $('snMsg').textConte
 function snakePause() { if (snState === 'running') snToggle(); }
 $('snakeClose').addEventListener('click', () => { snakePause(); $('snake').classList.remove('open'); });
 
+/* ---------- Space Raid (side-scrolling shooter on the LCD) ---------- */
+const SW = 84, SH = 48, SP = 4;                  // classic 84×48 screen, drawn 4× larger
+const sc = $('spCanvas'), sx = sc.getContext('2d');
+sc.width = SW * SP; sc.height = SH * SP;
+const spr = rows => rows.map(r => [...r].map(c => c === '#'));
+const SHIP = spr(['.##.....', '######..', '########', '######..', '.##.....']);
+const EN_A = spr(['..##..', '.####.', '##..##', '.####.', '..##..']);
+const EN_B = spr(['#.....#', '.#####.', '##.#.##', '.#####.', '#.....#']);
+const BOOM = spr(['#...#', '.#.#.', '..#..', '.#.#.', '#...#']);
+let sp = null, spState = 'idle', spRaf = 0, spLast = 0, spBest = 0;
+try { spBest = +localStorage.getItem('space-best') || 0; } catch (e) {}
+const held = new Set();                           // keys currently held down
+let dragTo = null;                                // touch target position on the screen
+
+function spNew() {
+  sp = { x: 4, y: 21, bullets: [], enemies: [], shots: [], booms: [], stars: [],
+         score: 0, lives: 3, level: 1, inv: 0, spawn: 0, cool: 0, t: 0 };
+  for (let i = 0; i < 14; i++) sp.stars.push({ x: Math.random() * SW, y: Math.random() * SH, v: .3 + Math.random() * .6 });
+  spHud(); spDraw();
+}
+function spHud() {
+  $('spLives').textContent = '♥'.repeat(Math.max(0, sp.lives)) || '–';
+  $('spScore').textContent = String(sp.score).padStart(5, '0');
+}
+function drawSpr(s, x, y) {
+  for (let r = 0; r < s.length; r++) for (let c = 0; c < s[r].length; c++)
+    if (s[r][c]) sx.fillRect(Math.round(x + c) * SP, Math.round(y + r) * SP, SP, SP);
+}
+const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+function spTick() {
+  const s = sp; s.t++;
+  // move the ship
+  const v = 1;
+  if (held.has('2')) s.y -= v; if (held.has('8')) s.y += v;
+  if (held.has('4')) s.x -= v; if (held.has('6')) s.x += v;
+  if (dragTo) { s.x += Math.sign(dragTo.x - s.x) * Math.min(1.5, Math.abs(dragTo.x - s.x)); s.y += Math.sign(dragTo.y - s.y) * Math.min(1.5, Math.abs(dragTo.y - s.y)); }
+  s.x = Math.max(0, Math.min(SW - 30, s.x)); s.y = Math.max(0, Math.min(SH - 5, s.y));
+  // fire
+  if (s.cool > 0) s.cool--;
+  if ((held.has('5') || dragTo) && s.cool === 0) { s.bullets.push({ x: s.x + 8, y: s.y + 2, w: 3, h: 1 }); s.cool = 6; }
+  s.bullets.forEach(b => b.x += 2.5); s.bullets = s.bullets.filter(b => b.x < SW);
+  // stars
+  s.stars.forEach(st => { st.x -= st.v; if (st.x < 0) { st.x = SW; st.y = Math.random() * SH; } });
+  // spawn enemies (faster each level)
+  if (--s.spawn <= 0) {
+    const big = Math.random() < .3;
+    s.enemies.push({ x: SW, y: 2 + Math.random() * (SH - 9), base: 0, ph: Math.random() * 6, big,
+                     w: big ? 7 : 6, h: 5, hp: big ? 2 : 1, v: .45 + s.level * .08 + Math.random() * .2 });
+    s.spawn = Math.max(14, 46 - s.level * 4) + Math.random() * 20;
+  }
+  s.enemies.forEach(e => {
+    e.x -= e.v; e.ph += .08; e.y += Math.sin(e.ph) * .35;
+    if (Math.random() < .006 + s.level * .002) s.shots.push({ x: e.x - 2, y: e.y + 2, w: 2, h: 1 });
+  });
+  s.shots.forEach(b => b.x -= 1.4);
+  // bullets hit enemies
+  for (const b of s.bullets) for (const e of s.enemies) if (!b.dead && e.hp > 0 && hit(b, e)) {
+    b.dead = true; if (--e.hp <= 0) { s.score += e.big ? 20 : 10; s.booms.push({ x: e.x, y: e.y, t: 8 }); }
+  }
+  s.bullets = s.bullets.filter(b => !b.dead);
+  s.enemies = s.enemies.filter(e => e.hp > 0 && e.x > -8);
+  s.shots = s.shots.filter(b => b.x > -2);
+  s.booms.forEach(b => b.t--); s.booms = s.booms.filter(b => b.t > 0);
+  // ship gets hit
+  const me = { x: s.x, y: s.y, w: 8, h: 5 };
+  if (s.inv > 0) s.inv--;
+  else if (s.enemies.some(e => hit(me, e)) || s.shots.some(b => hit(me, b))) {
+    s.lives--; s.inv = 60; s.booms.push({ x: s.x + 1, y: s.y, t: 10 });
+    s.shots = s.shots.filter(b => !hit(me, b)); s.enemies = s.enemies.filter(e => !hit(me, e));
+    try { navigator.vibrate && navigator.vibrate(120); } catch (e) {}
+    if (s.lives <= 0) return spOver();
+  }
+  const lvl = 1 + Math.floor(s.score / 200);
+  if (lvl !== s.level) { s.level = lvl; $('spMsg').textContent = 'Level ' + lvl; setTimeout(() => { if (spState === 'running') $('spMsg').textContent = ''; }, 1200); }
+  spHud(); spDraw();
+}
+function spDraw() {
+  const s = sp;
+  sx.fillStyle = LCD; sx.fillRect(0, 0, sc.width, sc.height);
+  sx.fillStyle = INK;
+  s.stars.forEach(st => sx.fillRect(Math.round(st.x) * SP, Math.round(st.y) * SP, SP, SP));
+  if (!(s.inv > 0 && s.t % 6 < 3)) drawSpr(SHIP, s.x, s.y);          // ship blinks after a hit
+  s.enemies.forEach(e => drawSpr(e.big ? EN_B : EN_A, e.x, e.y));
+  s.bullets.forEach(b => sx.fillRect(Math.round(b.x) * SP, Math.round(b.y) * SP, 3 * SP, SP));
+  s.shots.forEach(b => sx.fillRect(Math.round(b.x) * SP, Math.round(b.y) * SP, 2 * SP, SP));
+  s.booms.forEach(b => drawSpr(BOOM, b.x, b.y));
+}
+function spLoop(ts) {
+  if (spState !== 'running') return;
+  if (ts - spLast >= 33) { spLast = ts; spTick(); }   // about 30 frames per second
+  spRaf = requestAnimationFrame(spLoop);
+}
+function spOver() {
+  spState = 'over'; cancelAnimationFrame(spRaf); spDraw();
+  if (sp.score > spBest) { spBest = sp.score; try { localStorage.setItem('space-best', spBest); } catch (e) {} }
+  $('spMsg').textContent = `Game over · ${sp.score} · Best ${spBest}`;
+  try { navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch (e) {}
+}
+function spStart() {
+  if (spState === 'running') return;
+  if (spState !== 'paused') spNew();
+  spState = 'running'; $('spMsg').textContent = '';
+  spLast = 0; spRaf = requestAnimationFrame(spLoop);
+}
+function spPause() { if (spState === 'running') { spState = 'paused'; cancelAnimationFrame(spRaf); $('spMsg').textContent = 'Paused · Press 5'; } }
+function spOpen() { if (!sp) { spNew(); $('spMsg').textContent = `Press 5 to start · Best ${spBest}`; } }
+
+// Keypad: hold to move / fire. 5 also starts the game.
+$('spPad').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  e.preventDefault();
+  if (b.dataset.k === '5' && spState !== 'running') { spStart(); return; }
+  held.add(b.dataset.k); fingers.set(e.pointerId, b.dataset.k);
+  try { b.releasePointerCapture(e.pointerId); } catch (err) {}
+});
+const fingers = new Map();                        // which key each finger is holding (move + fire together)
+['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, e => {
+  const k = fingers.get(e.pointerId); if (k) { held.delete(k); fingers.delete(e.pointerId); }
+}));
+$('spPad').addEventListener('contextmenu', e => e.preventDefault());
+// Drag on the screen: the ship follows your finger and fires automatically
+function toLcd(t) { const r = sc.getBoundingClientRect(); return { x: (t.clientX - r.left) / r.width * SW - 4, y: (t.clientY - r.top) / r.height * SH - 2 }; }
+sc.addEventListener('touchstart', e => { if (spState !== 'running') { spStart(); return; } dragTo = toLcd(e.touches[0]); }, { passive: true });
+sc.addEventListener('touchmove', e => { if (spState === 'running') dragTo = toLcd(e.touches[0]); }, { passive: true });
+sc.addEventListener('touchend', () => { dragTo = null; });
+document.addEventListener('keydown', e => {
+  if (!$('space').classList.contains('open')) return;
+  const k = { ArrowUp: '2', ArrowDown: '8', ArrowLeft: '4', ArrowRight: '6', ' ': '5' }[e.key];
+  if (!k) return; e.preventDefault();
+  if (k === '5' && spState !== 'running') spStart(); else held.add(k);
+});
+document.addEventListener('keyup', e => {
+  const k = { ArrowUp: '2', ArrowDown: '8', ArrowLeft: '4', ArrowRight: '6', ' ': '5' }[e.key]; if (k) held.delete(k);
+});
+$('spaceClose').addEventListener('click', () => { spPause(); held.clear(); $('space').classList.remove('open'); });
+
 function openHome(how) {
   ++loopId; mode = 'home';
-  snakePause();
+  snakePause(); spPause();
+  $('space').classList.remove('open');
   $('ttt').classList.remove('open'); $('calc').classList.remove('open'); $('snake').classList.remove('open');
   const d = new Date(), h = d.getHours();
   $('hello').textContent = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
