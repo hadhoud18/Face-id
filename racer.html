@@ -336,6 +336,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const $ = id => document.getElementById(id);
 const loadStep = (pct, txt) => { $('loadBar').style.width = pct + '%'; $('loadTxt').textContent = txt; };
@@ -2538,6 +2540,207 @@ function bark(who, kind) {
   C.barkT = 2.5; speak(who, pick(BARKS[kind]), 'en-US', () => { subtitle(''); duckMusic(false); });
 }
 
+// ---------- realistic humans: rigged glTF people with motion-capture animation ----------
+// male: Ready Player Me avatar (mouth + smile blend shapes, eye bones) · female: Michelle (Mixamo)
+// animation: Xbot motion capture (idle, walk, run, nod, head shake) + Samba dance, shared through the Mixamo skeleton
+const MODEL_BASE = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@0e5031993fafa522200cfee7dc6a177009c96198/examples/models/gltf/', MODEL_BACKUP = 'https://threejs.org/examples/models/gltf/';
+const HUMANS = { state: 'idle', male: null, female: null, maleH: 1.8, femaleH: 1.7, clips: {}, gray: new Map() };
+function loadHumans() {
+  if (HUMANS.state !== 'idle') return; HUMANS.state = 'loading';
+  const L = new GLTFLoader(), get = f => new Promise((res, rej) => L.load(MODEL_BASE + f, res, undefined, () => L.load(MODEL_BACKUP + f, res, undefined, rej)));
+  Promise.all([get('readyplayer.me.glb'), get('Michelle.glb'), get('Xbot.glb')]).then(([m, f, x]) => {
+    const find = (g, n) => g.animations.find(a => a.name === n);
+    for (const kind of ['male', 'female']) {
+      const scene = kind === 'male' ? m.scene : f.scene, pre = kind === 'male' ? '' : 'mixamorig', C = {};
+      scene.position.set(0, 0, 0); scene.updateMatrixWorld(true);
+      for (const n of ['idle', 'walk', 'run', 'agree', 'headShake']) C[n] = retargetClip(find(x, n), x.scene, 'mixamorig', scene, pre);
+      C.dance = retargetClip(find(f, 'SambaDance'), f.scene, 'mixamorig', scene, pre);
+      C.agree = THREE.AnimationUtils.makeClipAdditive(C.agree); C.headShake = THREE.AnimationUtils.makeClipAdditive(C.headShake);
+      HUMANS.clips[kind] = C;
+      scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; } });
+      scene.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(scene); HUMANS[kind + 'H'] = Math.max(0.5, box.max.y - box.min.y);
+      HUMANS[kind] = scene;
+    }
+    HUMANS.state = 'ready'; onHumansReady();
+  }).catch(e => { console.warn('realistic people unavailable, keeping built-in bodies', e); HUMANS.state = 'failed'; });
+}
+// motion retargeting: replay a clip recorded on one skeleton onto another whose rest pose differs.
+// hips copy the change in world orientation; every other bone is swung to point where the source bone points.
+const RT_SKIP = /Hand(Thumb|Index|Middle|Ring|Pinky)|_End$|Eye$/, RT_CHILD = { Hips: 'Spine', Spine2: 'Neck', LeftHand: 'LeftHandMiddle1', RightHand: 'RightHandMiddle1', LeftUpLeg: 'LeftLeg', RightUpLeg: 'RightLeg' };
+function retargetClip(clip, src, srcPre, dst, dstPre) {
+  const S = {}, D = []; src.traverse(o => { if (o.isBone) S[o.name.slice(srcPre.length)] = o; });
+  dst.traverse(o => { if (o.isBone) D.push(o); });
+  const key = b => b.name.slice(dstPre.length), bones = D.filter(b => S[key(b)] && !RT_SKIP.test(key(b)));
+  const kid = (b, pre, map) => { const want = RT_CHILD[b.name.slice(pre.length)]; return (want && map(want)) || b.children.find(c => c.isBone); };
+  const srcKid = b => kid(b, srcPre, n => S[n]), dstKid = b => kid(b, dstPre, n => dst.getObjectByName(dstPre + n));
+  const wq = o => o.getWorldQuaternion(new THREE.Quaternion());
+  const dir = (b, c) => c ? new THREE.Vector3().setFromMatrixPosition(c.matrixWorld).sub(new THREE.Vector3().setFromMatrixPosition(b.matrixWorld)).normalize() : null;
+  const srcSave = new Map(), dstSave = new Map();
+  src.traverse(o => srcSave.set(o, o.quaternion.clone())); dst.traverse(o => dstSave.set(o, o.quaternion.clone()));
+  src.updateMatrixWorld(true); dst.updateMatrixWorld(true);
+  const rest = bones.map(b => { const s = S[key(b)]; return { b, s, sk: srcKid(s), sW: wq(s), dW: wq(b), dDir: dir(b, dstKid(b)) }; });
+  const mixer = new THREE.AnimationMixer(src), act = mixer.clipAction(clip); act.play();
+  const fps = 30, n = Math.max(2, Math.ceil(clip.duration * fps) + 1), times = new Float32Array(n), vals = rest.map(() => new Float32Array(n * 4));
+  const W = new THREE.Quaternion(), P = new THREE.Quaternion(), Q = new THREE.Quaternion();
+  for (let i = 0; i < n; i++) {
+    const t = Math.min(clip.duration, i / fps); times[i] = t; mixer.setTime(t); src.updateMatrixWorld(true);
+    rest.forEach((r, k) => {
+      const sW = wq(r.s), sDir = dir(r.s, r.sk);
+      if (key(r.b) === 'Hips' || !sDir || !r.dDir) W.copy(sW).multiply(Q.copy(r.sW).invert()).multiply(r.dW);
+      else W.setFromUnitVectors(r.dDir, sDir).multiply(r.dW);
+      r.b.parent.getWorldQuaternion(P); r.b.quaternion.copy(P.invert().multiply(W)); r.b.updateWorldMatrix(false, false);
+      vals[k].set([r.b.quaternion.x, r.b.quaternion.y, r.b.quaternion.z, r.b.quaternion.w], i * 4);
+    });
+  }
+  mixer.stopAllAction(); mixer.uncacheRoot(src);
+  srcSave.forEach((q, o) => o.quaternion.copy(q)); dstSave.forEach((q, o) => o.quaternion.copy(q));
+  src.updateMatrixWorld(true); dst.updateMatrixWorld(true);
+  return new THREE.AnimationClip(clip.name, clip.duration, rest.map((r, k) => new THREE.QuaternionKeyframeTrack(r.b.name + '.quaternion', times, vals[k])));
+}
+// grey copy of a clothing texture, so one outfit can be dyed any colour while keeping its folds and seams
+function grayTex(tex) {
+  if (!tex || !tex.image) return tex;
+  if (HUMANS.gray.has(tex)) return HUMANS.gray.get(tex);
+  let out = tex;
+  try {
+    const img = tex.image, w = img.width, h = img.height, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, w, h), a = d.data;
+    let sum = 0; for (let i = 0; i < a.length; i += 4) sum += 0.3 * a[i] + 0.59 * a[i + 1] + 0.11 * a[i + 2];
+    const k = 205 / Math.max(20, sum / (a.length / 4));
+    for (let i = 0; i < a.length; i += 4) { const v = Math.min(255, (0.3 * a[i] + 0.59 * a[i + 1] + 0.11 * a[i + 2]) * k); a[i] = a[i + 1] = a[i + 2] = v; }
+    g.putImageData(d, 0, 0);
+    out = new THREE.CanvasTexture(c); out.flipY = tex.flipY; out.colorSpace = tex.colorSpace; out.wrapS = tex.wrapS; out.wrapT = tex.wrapT; out.anisotropy = 4;
+  } catch (e) { }
+  HUMANS.gray.set(tex, out); return out;
+}
+function makeHuman(kind, look) {
+  const root = SkeletonUtils.clone(HUMANS[kind]), g = new THREE.Group(); g.add(root);
+  const meshes = {}, morph = [];
+  root.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); meshes[o.name] = o; if (o.morphTargetDictionary && o.morphTargetDictionary.mouthOpen !== undefined) morph.push(o); } });
+  const B = n => root.getObjectByName(kind === 'male' ? n : 'mixamorig' + n);
+  const bones = {}; for (const n of ['Hips', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftEye', 'RightEye', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot']) bones[n] = B(n);
+  const eyeRest = [bones.LeftEye, bones.RightEye].map(b => b ? b.quaternion.clone() : null);
+  const mixer = new THREE.AnimationMixer(root), C = HUMANS.clips[kind], A = {};
+  for (const n of ['idle', 'walk', 'run', 'dance']) { A[n] = mixer.clipAction(C[n]); A[n].play(); A[n].setEffectiveWeight(n === 'idle' ? 1 : 0); }
+  for (const n of ['agree', 'headShake']) { A[n] = mixer.clipAction(C[n]); A[n].blendMode = THREE.AdditiveAnimationBlendMode; A[n].setLoop(THREE.LoopOnce, 1); }
+  A.idle.time = Math.random() * C.idle.duration; A.dance.time = Math.random() * C.dance.duration;
+  const h = { isHuman: true, obj: g, root, kind, look, mixer, A, C, bones, eyeRest, meshes, morph, w: { idle: 1, walk: 0, run: 0, dance: 0 }, lookY: 0, gestT: 1, eyeT: 0, eyeX: 0, eyeY: 0, last: performance.now(), body: root };
+  h.paint = l => paintHuman(h, l); h.paint(look);
+  h.update = (dt, p) => updateHuman(h, dt, p);
+  h.apply = p => { const now = performance.now(), dt = Math.min(0.1, (now - h.last) / 1000); h.last = now; updateHuman(h, dt, p); };
+  return h;
+}
+const _hc = new THREE.Color(), _hw = new THREE.Color('#ffffff');
+function paintHuman(h, look) {
+  h.look = look;
+  const H = (look.s || 1) * (h.kind === 'male' ? 1.78 : 1.67) / HUMANS[h.kind + 'H'], wq = 0.94 + ((look.w || 1) - 0.92) * 0.45;
+  h.root.scale.set(H * wq, H, H * wq);
+  const M = h.meshes, tint = (mesh, col, gray) => { if (!mesh) return; const m = mesh.material; if (gray && m.map) m.map = grayTex(m.map); m.color.set(col); };
+  if (h.kind === 'male') {
+    const top = look.top === 'jacket' ? look.jacket : look.shirt;
+    tint(M.Wolf3D_Outfit_Top, top, true); tint(M.Wolf3D_Outfit_Bottom, look.pants, true); tint(M.Wolf3D_Outfit_Footwear, look.shoes, true);
+    const skin = _hc.set(look.skin).lerp(_hw, 0.3).getStyle();
+    tint(M.Wolf3D_Head, skin); tint(M.Wolf3D_Body, skin);
+    const hair = _hc.set(look.hair).lerp(_hw, 0.25).getStyle();
+    if (M.Wolf3D_Beard) { tint(M.Wolf3D_Beard, hair, true); M.Wolf3D_Beard.visible = look.facial !== 'none'; }
+    if (M.Mesh) tint(M.Mesh, hair, true);
+  } else {
+    for (const k in M) { const m = M[k].material; m.color.copy(_hw).lerp(_hc.set(look.skin), 0.12); }
+  }
+}
+// rotate a bone so it points along a direction given in the character's own space (+z forward, +x left)
+const _ha = new THREE.Vector3(), _hb = new THREE.Vector3(), _hd = new THREE.Vector3(), _hq1 = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _hq3 = new THREE.Quaternion(), _hup = new THREE.Vector3(0, 1, 0), _hfw = new THREE.Vector3();
+function aimBone(h, bone, child, dir, k) {
+  if (!bone || !child || k <= 0) return;
+  child.updateWorldMatrix(true, false);
+  _ha.setFromMatrixPosition(child.matrixWorld).sub(_hb.setFromMatrixPosition(bone.matrixWorld)).normalize();
+  _hd.copy(dir).normalize().applyQuaternion(h.obj.getWorldQuaternion(_hq3));
+  _hq1.setFromUnitVectors(_ha, _hd);
+  bone.getWorldQuaternion(_hq2).premultiply(_hq1);
+  bone.parent.getWorldQuaternion(_hq3).invert(); _hq2.premultiply(_hq3);
+  bone.quaternion.slerp(_hq2, k);
+}
+function turnBone(h, bone, axisWorld, ang) {
+  if (!bone || !ang) return;
+  bone.updateWorldMatrix(true, false);
+  _hq1.setFromAxisAngle(axisWorld, ang);
+  bone.getWorldQuaternion(_hq2).premultiply(_hq1);
+  bone.parent.getWorldQuaternion(_hq3).invert(); _hq2.premultiply(_hq3);
+  bone.quaternion.copy(_hq2);
+}
+const _V = (x, y, z) => new THREE.Vector3(x, y, z);
+function updateHuman(h, dt, p) {
+  const sp = p.speed || 0, st = p.state || 'walk', A = h.A, w = h.w, b = h.bones, T = performance.now() / 1000;
+  // 1) motion capture: blend idle / walk / run by speed, crossfade into special moves
+  let tI = 0, tW = 0, tR = 0, tD = 0;
+  if (st === 'dance') tD = 1;
+  else if (st !== 'walk' && st !== 'talk') tI = 1;
+  else if (sp < 0.15) tI = 1;
+  else if (sp < 1.5) { const k = sp / 1.5; tI = 1 - k; tW = k; }
+  else if (sp < 4.2) { const k = (sp - 1.5) / 2.7; tW = 1 - k; tR = k; }
+  else tR = 1;
+  const f = Math.min(1, dt * 7);
+  w.idle += (tI - w.idle) * f; w.walk += (tW - w.walk) * f; w.run += (tR - w.run) * f; w.dance += (tD - w.dance) * f;
+  A.idle.setEffectiveWeight(w.idle); A.walk.setEffectiveWeight(w.walk); A.run.setEffectiveWeight(w.run); A.dance.setEffectiveWeight(w.dance);
+  A.walk.timeScale = sp > 0.1 ? THREE.MathUtils.clamp(sp / 1.4, 0.55, 1.7) : 1;
+  A.run.timeScale = THREE.MathUtils.clamp(sp / 4.6, 0.75, 1.45);
+  if (w.walk > 0.02 && w.run > 0.02) A.run.time = (A.walk.time / h.C.walk.duration) * h.C.run.duration;   // keep the feet in step while blending
+  // nods and head shakes while speaking (additive on top of the body motion)
+  if (p.talk > 0) { if ((h.gestT -= dt) < 0) { const g = Math.random() < 0.6 ? A.agree : A.headShake; g.reset(); g.setEffectiveWeight(0.7); g.play(); h.gestT = 2.2 + Math.random() * 2.5; } }
+  else h.gestT = Math.min(h.gestT, 0.6);
+  h.mixer.update(dt);
+  // 2) procedural layers on top: look at people, lean into turns, wave, phone, gestures, riding
+  h.obj.updateMatrixWorld(true);
+  const fw = _hfw.set(0, 0, 1).applyQuaternion(h.obj.quaternion);
+  const target = p.look !== undefined ? p.look : (sp < 0.3 && st === 'walk' ? Math.sin(T * 0.31 + h.look.voice.seed) * 0.5 : 0);
+  h.lookY += (THREE.MathUtils.clamp(target, -1.1, 1.1) - h.lookY) * Math.min(1, dt * 4);
+  turnBone(h, b.Neck, _hup, h.lookY * 0.4); turnBone(h, b.Head, _hup, h.lookY * 0.55);
+  if (p.roll) turnBone(h, b.Spine1, fw, p.roll * 0.8);
+  if (st === 'wave') {
+    aimBone(h, b.RightArm, b.RightForeArm, _V(-0.55, 0.8, 0.15), 1);
+    aimBone(h, b.RightForeArm, b.RightHand, _V(-0.15 + Math.sin(T * 9) * 0.35, 1, 0.1), 1);
+  } else if (st === 'phone') {
+    aimBone(h, b.RightArm, b.RightForeArm, _V(-0.25, -0.75, 0.45), 1);
+    aimBone(h, b.RightForeArm, b.RightHand, _V(0.35, 0.8, 0.45), 1);
+    turnBone(h, b.Head, _V(1, 0, 0).applyQuaternion(h.obj.quaternion), 0.3);
+  } else if (st === 'talk' && p.talk > 0) {
+    aimBone(h, b.RightForeArm, b.RightHand, _V(-0.1 + Math.sin(T * 2.4) * 0.15, -0.15 + Math.sin(T * 3.1) * 0.2, 1), 0.65);
+    aimBone(h, b.LeftForeArm, b.LeftHand, _V(0.15, -0.35 + Math.sin(T * 2.7 + 1) * 0.15, 1), 0.4);
+  } else if (st === 'sit') {
+    for (const [s, up, lo, ft] of [[1, b.LeftUpLeg, b.LeftLeg, b.LeftFoot], [-1, b.RightUpLeg, b.RightLeg, b.RightFoot]]) { aimBone(h, up, lo, _V(s * 0.12, -0.2, 1), 1); aimBone(h, lo, ft, _V(0, -1, 0.3), 1); }
+    for (const [s, up, lo, hd] of [[1, b.LeftArm, b.LeftForeArm, b.LeftHand], [-1, b.RightArm, b.RightForeArm, b.RightHand]]) { aimBone(h, up, lo, _V(s * 0.25, -0.45, 0.85), 1); aimBone(h, lo, hd, _V(s * 0.05, -0.15, 1), 1); }
+  }
+  h.root.rotation.x = st === 'down' ? -Math.PI / 2 : 0; h.root.position.set(0, st === 'down' ? 0.14 : st === 'sit' ? -0.45 : 0, st === 'down' ? -0.9 : 0);
+  // 3) face: mouth moves with speech, soft smile, eyes dart around
+  const smile = p.smile !== undefined ? p.smile : 0.15;
+  for (const m of h.morph) { const d = m.morphTargetDictionary; m.morphTargetInfluences[d.mouthOpen] = (p.talk || 0) * 0.75; if (d.mouthSmile !== undefined) m.morphTargetInfluences[d.mouthSmile] = smile; }
+  if ((h.eyeT -= dt) < 0) { h.eyeT = 0.6 + Math.random() * 2.2; h.eyeX = (Math.random() - 0.5) * 0.35; h.eyeY = (Math.random() - 0.5) * 0.15; }
+  [b.LeftEye, b.RightEye].forEach((e, i) => { if (!e || !h.eyeRest[i]) return; e.quaternion.copy(h.eyeRest[i]); e.rotateY(h.eyeX + h.lookY * 0.3); e.rotateX(h.eyeY); });
+}
+// pedestrians: the closest ones get a realistic body (level of detail); far ones keep the light instanced body
+function setupHumansForCity() {
+  const C = CITYS; if (!C.built || HUMANS.state !== 'ready' || C.humanPool) return;
+  C.humanPool = [];
+  for (let i = 0; i < 12; i++) { const kind = i % 2 ? 'female' : 'male', h = makeHuman(kind, randomLook()); h.obj.visible = false; h.owner = null; C.group.add(h.obj); C.humanPool.push(h); }
+  C.poolT = 0;
+  C.chars.forEach(c => {
+    if (c.p.isHuman) return;
+    const h = makeHuman(c.look.female ? 'female' : 'male', c.look);
+    h.obj.position.copy(c.p.obj.position); h.obj.rotation.copy(c.p.obj.rotation); h.obj.visible = c.p.obj.visible;
+    C.group.remove(c.p.obj); C.group.add(h.obj); c.p = h;
+  });
+}
+function onHumansReady() { if (CITYS.built) { setupHumansForCity(); if (G.mode === 'city') flashNotice('Realistic people loaded'); } }
+function assignHumans(C, focus) {
+  const near = C.peds.filter(p => p.pos.distanceToSquared(focus) < 48 * 48).sort((a, b) => a.pos.distanceToSquared(focus) - b.pos.distanceToSquared(focus));
+  const want = { male: [], female: [] }, cap = { male: C.humanPool.filter(h => h.kind === 'male').length, female: C.humanPool.filter(h => h.kind === 'female').length };
+  for (const p of near) { const k = p.look.female ? 'female' : 'male'; if (want[k].length < cap[k]) want[k].push(p); }
+  const keep = new Set(want.male.concat(want.female));
+  C.humanPool.forEach(h => { if (h.owner && !keep.has(h.owner)) { h.owner.human = null; h.owner = null; h.obj.visible = false; } });
+  keep.forEach(p => { if (p.human) return; const h = C.humanPool.find(x => !x.owner && x.kind === (p.look.female ? 'female' : 'male')); if (!h) return; h.owner = p; p.human = h; h.paint(p.look); h.obj.visible = true; h.last = performance.now(); });
+}
+
 // ---------- motorbike ----------
 function makeBike(color) {
   const car = new THREE.Group(), body = new THREE.Group(); car.add(body); car.rotation.order = 'YXZ';
@@ -2696,7 +2899,9 @@ function buildCity() {
   // the two playable heroes (SWAP between them)
   C.chars = HEROES.map(h => { const c = { p: makePerson(Object.assign({}, h, { voice: Object.assign({}, h.voice) })), pos: new THREE.Vector3(), heading: 0, phase: 0, speed: 0, roll: 0, step: false, speaking: false }; c.look = c.p.look; grp.add(c.p.obj); return c; });
   C.char = C.chars[C.ci]; C.other = C.chars[1 - C.ci];
+  C.humanPool = null;
   C.built = true;
+  setupHumansForCity();
 }
 function addCityVehicle(m, pf, x, z, heading, engine) {
   const v = { m, pf, engine, bike: !!m.bike, pos: new THREE.Vector3(x, 0, z), heading, vel: new THREE.Vector3(), steer: 0, rpm: 900, gear: 1, nitro: 1, damage: 0, rev: false, slip: 0, home: [x, z, heading] };
@@ -2760,6 +2965,7 @@ function pedPos(p, out) {
 const _zero = new THREE.Matrix4().makeScale(0, 0, 0), _rx = new THREE.Matrix4(), _ty = new THREE.Matrix4(), _out = new THREE.Matrix4(), _pm = new THREE.Matrix4(), _pp = new THREE.Matrix4(), _pq = new THREE.Quaternion(), _pe = new THREE.Euler(), _pv = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1);
 function stepPeds(dt) {
   const C = CITYS, focus = C.driving ? C.driving.pos : C.char.pos, threat = C.driving, tv = threat ? threat.vel.length() : 0;
+  if (C.humanPool && (C.poolT -= dt) < 0) { C.poolT = 0.4; assignHumans(C, focus); }
   C.peds.forEach((p, k) => {
     p.bumpT = Math.max(0, p.bumpT - dt);
     if (p.state === 'walk' || p.state === 'flee') {
@@ -2772,8 +2978,8 @@ function stepPeds(dt) {
       p.phase += dt * Math.PI * 2 * sp / ((p.state === 'flee' ? 2.3 : 1.35) * p.look.s);
       if (p.state === 'flee' && !p.free && (p.t -= dt) < 0) p.state = 'walk';
       p.off = Math.max(0, p.off - dt * 0.4);
-      if (p.state === 'walk' && !p.free && (p.nextStop -= dt) < 0) { p.state = Math.random() < 0.5 ? 'phone' : 'idle'; p.t = 3 + Math.random() * 6; p.nextStop = 14 + Math.random() * 30; }
-    } else if (p.state === 'idle' || p.state === 'phone') { if ((p.t -= dt) < 0) p.state = 'walk'; }
+      if (p.state === 'walk' && !p.free && (p.nextStop -= dt) < 0) { const r = Math.random(); p.state = r < 0.1 ? 'dance' : r < 0.55 ? 'phone' : 'idle'; p.t = 3 + Math.random() * 6; p.nextStop = 14 + Math.random() * 30; }
+    } else if (p.state === 'idle' || p.state === 'phone' || p.state === 'dance') { if ((p.t -= dt) < 0) p.state = 'walk'; }
     else if (p.state === 'down') { if ((p.t -= dt) < 0) { p.state = 'walk'; } }
     else if (p.state === 'talk') { let dh = Math.atan2(C.char.pos.x - p.pos.x, C.char.pos.z - p.pos.z) - p.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); p.heading += dh * Math.min(1, dt * 6); if ((p.t -= dt) < 0) p.state = 'walk'; }
     // react to the car you drive: dodge, or get knocked over (and get back up)
@@ -2785,6 +2991,13 @@ function stepPeds(dt) {
     // draw: every body part from the shared rig
     const visible = p.pos.distanceToSquared(focus) < 160 * 160;
     if (!visible) { C.pedMeshes.forEach(m => m.setMatrixAt(k, _zero)); return; }
+    if (p.human) {                                                      // close by: realistic animated body
+      for (let pi = 0; pi < C.pedMeshes.length; pi++) C.pedMeshes[pi].setMatrixAt(k, _zero);
+      const hm = p.human; hm.obj.position.set(p.pos.x, 0.16, p.pos.z); hm.obj.rotation.set(0, p.heading, 0);
+      const hs = p.state === 'down' ? 'down' : p.state === 'phone' ? 'phone' : p.state === 'dance' ? 'dance' : p.speaking ? 'talk' : 'walk';
+      hm.update(dt, { speed: p.state === 'flee' ? 4.6 : p.state === 'walk' ? p.speed : 0, state: hs, talk: p.speaking ? mouthOpen() : 0, look: p.state === 'talk' ? 0 : undefined, smile: p.state === 'talk' ? 0.45 : 0.1 });
+      return;
+    }
     const amp = p.state === 'flee' ? 0.9 : p.state === 'walk' ? Math.min(1, p.speed / 2.6) * 0.75 : 0;
     const ps = p.state === 'down' ? 'down' : p.state === 'phone' ? 'phone' : p.speaking ? 'talk' : 'walk';
     rigPose(p.look, pose(p.phase, amp, ps, { run: p.state === 'flee' ? 1 : 0, talk: p.speaking ? mouthOpen() : 0, look: p.state === 'talk' ? 0 : undefined }), p.mats);
@@ -2986,14 +3199,14 @@ function stepCharacter(dt) {
   const amp = Math.min(1, ch.speed / 2.6) * 0.78;
   const state = C.waveT > 0 ? 'wave' : ch.speaking ? 'talk' : 'walk';
   if (C.waveT > 0) C.waveT -= dt;
-  ch.p.apply(pose(ch.phase, amp, state, { run: runB, roll: ch.roll, look, talk: ch.speaking ? mouthOpen() : 0 }));
+  ch.p.apply(pose(ch.phase, amp, state, { run: runB, roll: ch.roll, look, talk: ch.speaking ? mouthOpen() : 0, speed: ch.speed, smile: C.convo ? 0.4 : 0.12 }));
   // auto-follow camera when walking forward
   if (mag > 0.1 && !C.camDrag) { let d = ch.heading - C.camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); C.camYaw += d * Math.min(1, dt * 1.2) * Math.max(0, my); }
 }
 function stepOtherHero(dt) {                                         // the hero you are not playing waits where you left them
   const o = CITYS.other; if (!o) return;
   o.p.obj.position.set(o.pos.x, sidewalkY(o.pos), o.pos.z); o.p.obj.rotation.y = o.heading;
-  o.p.apply(pose(0, 0, 'walk', { talk: o.speaking ? mouthOpen() : 0 }));
+  o.p.apply(pose(0, 0, 'walk', { talk: o.speaking ? mouthOpen() : 0, speed: 0 }));
 }
 function swapHero() {
   const C = CITYS; if (!C.chars || C.driving || G.mode !== 'city') return;
@@ -3008,7 +3221,7 @@ function clearCity() {
   scene.remove(C.group);
   C.group.traverse(o => { if (o.geometry && !RIG.GEOS.has(o.geometry)) o.geometry.dispose(); });
   NIGHT.windows = NIGHT.windows.filter(m => !C.nightMats.includes(m)); NIGHT.neon = NIGHT.neon.filter(n => !C.nightNeon.includes(n));
-  Object.assign(C, { built: false, group: null, rects: [], vehicles: [], traffic: [], peds: [], driving: null, char: null, chars: null, other: null, met: 0, sea: null });
+  Object.assign(C, { built: false, group: null, rects: [], vehicles: [], traffic: [], peds: [], driving: null, char: null, chars: null, other: null, met: 0, sea: null, humanPool: null });
 }
 let cityPickInGame = false;
 function openCityPick(inGame) {
@@ -3031,6 +3244,7 @@ function sidewalkY(p) {                                             // stand on 
 
 // ---------- enter / leave city mode ----------
 function enterCity() {
+  loadHumans();
   if (!CITYS.built) { flashNotice('Building the city…'); buildCity(); }
   const C = CITYS; C.group.visible = true;
   TRACK_OBJS.forEach(o => o.visible = false);
@@ -3149,7 +3363,7 @@ loadStep(90, 'Warming up tyres…');
 renderer.compile(scene, camera);
 loadStep(100, 'Ready');
 setTimeout(() => { show('loading', false); toMenu(); requestAnimationFrame(loop); }, 250);
-window.__G = { chooseCity, swapHero, VOICE, CITY_THEMES, CITYS, enterVehicle, exitVehicle, talk, GAR, CONTROLS, buildPlayer, G, player, rivals, police, traffic, input, S, NS, applyTime };
+window.__G = { HUMANS, chooseCity, swapHero, VOICE, CITY_THEMES, CITYS, enterVehicle, exitVehicle, talk, GAR, CONTROLS, buildPlayer, G, player, rivals, police, traffic, input, S, NS, applyTime };
 </script>
 </body>
 </html>
