@@ -131,7 +131,10 @@ body:not(.embedded) .embed{display:none}
 .mbtn.city{border-color:#b04dff;background:linear-gradient(90deg,#1c1330,#251a40)}
 .joy{position:absolute;left:18px;bottom:calc(env(safe-area-inset-bottom) + 22px);width:140px;height:140px;border-radius:50%;background:#0b0d1499;box-shadow:inset 0 0 0 2px #ffffff40;pointer-events:auto;touch-action:none}
 .joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:#ffffff55;box-shadow:0 2px 8px #0006}
-.footctl{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom) + 22px);display:flex;gap:10px;align-items:flex-end;pointer-events:none}
+.footctl{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom) + 22px);display:flex;flex-direction:column;gap:10px;align-items:flex-end;pointer-events:none}
+.frow{display:flex;gap:10px;align-items:flex-end;justify-content:flex-end}
+#greetBtn{width:58px;height:58px;background:#1f64c8d9;font-size:13px;visibility:hidden}
+#sitBtn{width:58px;height:58px;background:#6b3f22e0;font-size:12px;visibility:hidden}
 .footctl button{pointer-events:auto;touch-action:none;border-radius:50%;font-weight:900;color:#fff;box-shadow:inset 0 0 0 2px #ffffff40}
 #talkBtn{width:68px;height:68px;background:#6a2bd1cc;font-size:13px;visibility:hidden}
 #runBtn{width:74px;height:74px;background:#0b0d14b3;font-size:13px}
@@ -140,7 +143,11 @@ body:not(.embedded) .embed{display:none}
 .subs{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 28px);max-width:44%;text-align:center;font:600 15px/1.35 -apple-system,system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 10px #000c;opacity:0;transition:opacity .25s;pointer-events:none}
 .subs.show{opacity:1}.subs b{color:#ffd23f;font-weight:800}
 #swapBtn{width:58px;height:58px;background:#c77800d9;font-size:12px}
-#cityPick{background:radial-gradient(circle at 50% 30%,#1d2135,#07080d);z-index:30}
+#cityPick{background:radial-gradient(circle at 50% 30%,#1d2135,#07080d);z-index:30;overflow-y:auto;justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + 18px);padding-bottom:30px}
+#cgridHost{width:min(940px,94vw)}
+.creg{font-size:13px;font-weight:800;color:var(--mute);margin:14px 2px 8px;letter-spacing:1px;text-transform:uppercase}
+#cgridHost .cgrid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+.ccard.tn{height:78px;font-size:15px}.ccard.tn small{font-size:14px;font-weight:700}
 .cpTitle{font-size:26px;font-weight:900;letter-spacing:1px;text-align:center}.cpTitle small{display:block;font-size:12px;font-weight:600;color:var(--mute);letter-spacing:0;margin-top:4px}
 .cgrid{display:grid;grid-template-columns:repeat(2,minmax(140px,210px));gap:12px}
 @media (orientation:landscape){.cgrid{grid-template-columns:repeat(4,minmax(130px,185px))}}
@@ -195,7 +202,7 @@ body:not(.embedded) .embed{display:none}
       <button class="mbtn" data-mode="pursuit">Police Pursuit <small>escape the cops</small></button>
       <button class="mbtn" data-mode="trial">Time Trial <small>beat your best lap</small></button>
       <button class="mbtn" data-mode="free">Free Drive <small>open road · traffic</small></button>
-      <button class="mbtn city" id="cityBtn">City Free Roam <small>4 cities · walk · any car · bikes · people</small></button>
+      <button class="mbtn city" id="cityBtn">City Free Roam <small>Tunisia · 24 governorates · walk · cars · people</small></button>
     </div>
     <div class="opts">
       <label class="chip">🌗 <select id="tod"><option value="day">Day</option><option value="night">Night</option></select></label>
@@ -210,13 +217,8 @@ body:not(.embedded) .embed{display:none}
 </section>
 
 <section class="screen off" id="cityPick">
-  <div class="cpTitle">CHOOSE YOUR CITY<small>you can change it later from the pause menu</small></div>
-  <div class="cgrid">
-    <button class="ccard" data-city="downtown" style="--a:#1c2740;--b:#c2185b">Downtown<small>skyscrapers · neon · busy streets</small></button>
-    <button class="ccard" data-city="palmbay" style="--a:#ff8a80;--b:#00b8d4">Palm Bay<small>beach · pastel buildings · palm trees</small></button>
-    <button class="ccard" data-city="oldtown" style="--a:#7b3b26;--b:#d7b98e">Old Town<small>brick houses · tiled roofs · cobblestones</small></button>
-    <button class="ccard" data-city="desert" style="--a:#c9803f;--b:#5f8a3c">Sun Valley<small>desert town · adobe · cactus</small></button>
-  </div>
+  <div class="cpTitle">CHOOSE YOUR CITY — TUNISIA 🇹🇳<small>24 governorates · change it later from the pause menu</small></div>
+  <div id="cgridHost"></div>
   <button class="chip" id="cityBack">Back</button>
 </section>
 <section class="screen off" id="garage">
@@ -291,7 +293,7 @@ body:not(.embedded) .embed{display:none}
   </div>
   <div class="joy" id="joy" style="display:none"><i id="joyKnob"></i></div>
   <div class="subs" id="subs"></div>
-  <div class="footctl" id="footCtl" style="display:none"><button id="swapBtn">SWAP</button><button id="talkBtn">TALK</button><button id="runBtn">RUN</button><button id="enterBtn">ENTER</button></div>
+  <div class="footctl" id="footCtl" style="display:none"><div class="frow"><button id="sitBtn">SIT</button><button id="greetBtn">HI</button><button id="swapBtn">SWAP</button></div><div class="frow"><button id="talkBtn">TALK</button><button id="runBtn">RUN</button><button id="enterBtn">ENTER</button></div></div>
   <button class="exitbtn" id="exitBtn" style="display:none">EXIT</button>
   <div class="steerzone" id="steerZone"><i id="steerKnob"></i><span>slide to steer</span></div>
   <div class="ctl" id="ctl">
@@ -1583,7 +1585,7 @@ function applyTime(night) {
   sun.intensity = night ? 0.4 : 2.6; sun.color.set(night ? '#9fb4ff' : '#fff0d8');
   NIGHT.lampMat.emissiveIntensity = night ? 3 : 1.2; NIGHT.pools.visible = night; if (NIGHT.cityPools) NIGHT.cityPools.visible = night; if (NIGHT.cityRoad) NIGHT.cityRoad.roughness = night ? 0.55 : 0.9;
   NIGHT.windows.forEach(m => m.emissiveIntensity = night ? 0.65 : 0);
-  NIGHT.neon.forEach(n => n.material.emissiveIntensity = night ? 3.5 : 0.3);
+  NIGHT.neon.forEach(n => n.material.emissiveIntensity = n.material.emissiveMap ? (night ? 0.8 : 0.05) : (night ? 3.5 : 0.3));
   CARS.mats.head.emissiveIntensity = night ? 6 : 2.2; CARS.mats.tail.emissiveIntensity = night ? 4 : 1.4; CARS.mats.drl.emissiveIntensity = night ? 4 : 2.6; TAIL_BASE = night ? 3 : 1.4;
   headSpot.intensity = night ? 420 : 0;
   renderer.toneMappingExposure = night ? 0.95 : 0.8;
@@ -1901,7 +1903,7 @@ function startMode(mode) {
   resetRace(); show('menu', false); show('results', false); show('pause', false); show('hud', true); show('pbars', mode === 'pursuit');
   G.state = 'count'; camera.position.copy(player.pos).add(new THREE.Vector3(0, 3, 0));
   previewing = false; music.start(1.5); musicLabel(); tiltZero = null;
-  if (mode === 'city') { enterCity(); G.state = 'race'; G.count = 0; flash((CITY_THEMES[CITYS.theme] || CITY_THEMES.downtown).name.toUpperCase(), 'TALK to people · SWAP hero · ENTER any car or bike', 2.5); }
+  if (mode === 'city') { enterCity(); G.state = 'race'; G.count = 0; { const th = cityTheme(CITYS.theme); flash(th.name.toUpperCase() + (th.ar ? ' · ' + th.ar : ''), th.tn ? 'HI to greet · TALK in Tunisian · SIT at a café · ENTER any car' : 'TALK to people · SWAP hero · ENTER any car or bike', 2.5); } }
   else cityControls();
 }
 function endPursuit(escaped) {
@@ -2013,7 +2015,7 @@ addEventListener('keydown', e => {
   if (KEYS[e.code]) { input[KEYS[e.code]] = true; e.preventDefault(); }
   if (e.code === 'KeyC' && !e.repeat) G.cam = (G.cam + 1) % 3;
   if (e.code === 'KeyR' && !e.repeat) toggleReverse();
-  if (G.mode === 'city' && G.state === 'race' && !e.repeat) { if (e.code === 'KeyE' || e.code === 'KeyF') { CITYS.driving ? exitVehicle() : enterVehicle(); } if (e.code === 'KeyT') talk(); if (e.code === 'KeyQ') swapHero(); }
+  if (G.mode === 'city' && G.state === 'race' && !e.repeat) { if (e.code === 'KeyE' || e.code === 'KeyF') { CITYS.driving ? exitVehicle() : enterVehicle(); } if (e.code === 'KeyT') talk(); if (e.code === 'KeyQ') swapHero(); if (e.code === 'KeyG') greet(); if (e.code === 'KeyX') toggleSit(); }
   if (e.code === 'Escape') setPause(G.state !== 'paused');
 });
 addEventListener('keyup', e => { if (KEYS[e.code]) input[KEYS[e.code]] = false; });
@@ -2211,7 +2213,7 @@ function toggleReverse() { if (G.state !== 'race') return; if (G.mode === 'city'
 const CITYS = {
   built: false, group: null, ox: CX + 2600, oz: CZ + 2600, N: 6, SP: 80, RW: 8, SW: 4,
   rects: [], vehicles: [], traffic: [], peds: [], driving: null, char: null, chars: null, other: null, ci: 0, met: 0, camYaw: 0, convo: null, barkT: 0, pools: null,
-  theme: store.get('sf-city', 'downtown'), nightMats: [], nightNeon: []
+  theme: store.get('sf-city', 'tunis'), nightMats: [], nightNeon: [], flags: [], seats: []
 };
 const CITY_THEMES = {
   downtown: { name: 'Downtown', road: '#3a3d43', walk: '#a9aaa6', grass: '#4c8a2c', ground: '#55594f', lineY: '#e8b923', bld: ['#d8d3c8', '#8c96a3', '#b4794f', '#e9e9ea', '#5f6b7a', '#c2b59b'], hMin: 10, hMax: 80, hSmall: 48, tree: 'round', neon: 0.55, roof: 'flat', winDark: '#3b4250', glass: '#9fc4e8', park: 7, peds: 'city' },
@@ -2220,8 +2222,8 @@ const CITY_THEMES = {
   desert: { name: 'Sun Valley', road: '#4c4844', walk: '#d8bf94', grass: '#c9a46a', ground: '#d4b07a', lineY: '#e8b923', bld: ['#d9a46c', '#e6c08f', '#c47f4f', '#f1dcb5', '#b8693f', '#e9cfa2'], hMin: 5, hMax: 14, hSmall: 10, tree: 'cactus', neon: 0.3, roof: 'flat', winDark: '#3a2c22', glass: '#a9c7d6', park: 4, peds: 'desert' }
 };
 const HEROES = [
-  { name: 'Marco', female: false, s: 1.03, w: 1.1, skin: '#c68a5c', shirt: '#f4f4f4', jacket: '#4b5a3a', top: 'jacket', pants: '#2c3e5c', bottom: 'jeans', hair: '#141414', hairStyle: 'fade', facial: 'beard', shoes: '#f2f2f2', sole: '#f2f2f2', bag: '#2b2f36', glasses: false, watch: true, backpack: false, voice: { seed: 3, pitch: 0.86, rate: 1.0 } },
-  { name: 'Nina', female: true, s: 0.98, w: 1.0, skin: '#e0ac82', shirt: '#14a39b', jacket: '#151515', top: 'tank', pants: '#1d2a44', bottom: 'jeans', hair: '#2b1d12', hairStyle: 'ponytail', facial: 'none', shoes: '#151515', sole: '#f2f2f2', bag: '#2b2f36', glasses: true, watch: true, backpack: false, voice: { seed: 5, pitch: 1.18, rate: 1.03 } }
+  { name: 'Amine', female: false, s: 1.03, w: 1.1, skin: '#c68a5c', shirt: '#f4f4f4', jacket: '#4b5a3a', top: 'jacket', pants: '#2c3e5c', bottom: 'jeans', hair: '#141414', hairStyle: 'fade', facial: 'beard', shoes: '#f2f2f2', sole: '#f2f2f2', bag: '#2b2f36', glasses: false, watch: true, backpack: false, voice: { seed: 3, pitch: 0.86, rate: 1.0 } },
+  { name: 'Yasmine', female: true, s: 0.98, w: 1.0, skin: '#e0ac82', shirt: '#14a39b', jacket: '#151515', top: 'tank', pants: '#1d2a44', bottom: 'jeans', hair: '#2b1d12', hairStyle: 'ponytail', facial: 'none', shoes: '#151515', sole: '#f2f2f2', bag: '#2b2f36', glasses: true, watch: true, backpack: false, voice: { seed: 5, pitch: 1.18, rate: 1.03 } }
 ];
 function treeGeos(kind) {
   const M = l => mergeGeometries(l, false);
@@ -2232,6 +2234,14 @@ function treeGeos(kind) {
     const leaves = []; for (let k = 0; k < 9; k++) leaves.push(new THREE.BoxGeometry(0.6, 0.05, 3.1).translate(0, 0, 1.55).rotateX(0.38 + (k % 3) * 0.16).rotateY(k * Math.PI * 2 / 9).translate(0.59, 7, 0));
     leaves.push(new THREE.SphereGeometry(0.38, 10, 8).translate(0.59, 6.85, 0));
     return { trunk, crown: M(leaves), tc: '#8a6a45', cc: '#3f8f3a' };
+  }
+  if (kind === 'olive') {
+    const cr = new THREE.IcosahedronGeometry(1.5, 1), cp = cr.attributes.position; for (let i = 0; i < cp.count; i++) { const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i), n = 1 + 0.18 * Math.sin(x * 5 + z * 3); cp.setXYZ(i, x * 1.25 * n, y * 0.75 * n, z * 1.25 * n); }
+    return { trunk: M([new THREE.CylinderGeometry(0.16, 0.3, 1.9, 6).rotateZ(0.12).translate(0.1, 0.95, 0), new THREE.CylinderGeometry(0.1, 0.14, 1, 5).rotateZ(-0.6).translate(0.35, 1.8, 0)]), crown: cr.translate(0.2, 2.6, 0), tc: '#6b5a43', cc: '#7d8f5a', flat: true };
+  }
+  if (kind === 'pear') {
+    const pads = []; for (let k = 0; k < 9; k++) { const a = k * 2.4, h = 0.4 + (k % 3) * 0.45; pads.push(new THREE.SphereGeometry(0.42, 10, 8).scale(1, 1.25, 0.28).rotateY(a).rotateZ((k % 2 ? 0.3 : -0.3)).translate(Math.cos(a) * 0.35, h, Math.sin(a) * 0.35)); }
+    return { trunk: M(pads), crown: null, tc: '#5e8a3a' };
   }
   if (kind === 'cone') return { trunk: new THREE.CylinderGeometry(0.18, 0.26, 1.6, 7).translate(0, 0.8, 0), crown: new THREE.ConeGeometry(1.35, 5.4, 9).translate(0, 4.1, 0), tc: '#5b3b22', cc: '#2f5e2a' };
   if (kind === 'cactus') return { trunk: M([new THREE.CylinderGeometry(0.34, 0.4, 4.2, 10).translate(0, 2.1, 0), new THREE.SphereGeometry(0.34, 10, 8).translate(0, 4.2, 0), new THREE.CapsuleGeometry(0.21, 1.1, 4, 8).translate(0.78, 2.75, 0), new THREE.CylinderGeometry(0.19, 0.19, 0.6, 8).rotateZ(Math.PI / 2).translate(0.5, 2.0, 0), new THREE.CapsuleGeometry(0.19, 0.9, 4, 8).translate(-0.72, 2.35, 0), new THREE.CylinderGeometry(0.17, 0.17, 0.55, 8).rotateZ(Math.PI / 2).translate(-0.45, 1.75, 0)]), crown: null, tc: '#4f7f3a' };
@@ -2257,7 +2267,8 @@ const LOOK_STYLE = {
   city: { jacket: 0.35, tank: 0.12, shorts: 0.15, glasses: 0.15, cap: 0.12 },
   beach: { jacket: 0.04, tank: 0.45, shorts: 0.62, glasses: 0.55, cap: 0.15 },
   smart: { jacket: 0.6, tank: 0.03, shorts: 0.05, glasses: 0.1, cap: 0.05 },
-  desert: { jacket: 0.1, tank: 0.25, shorts: 0.35, glasses: 0.45, cap: 0.4 }
+  desert: { jacket: 0.1, tank: 0.25, shorts: 0.35, glasses: 0.45, cap: 0.4 },
+  tn: { jacket: 0.35, tank: 0.08, shorts: 0.12, glasses: 0.25, cap: 0.1, chechia: 0.14 }
 };
 function randomLook(style) {
   const S = LOOK_STYLE[style] || LOOK_STYLE.city, r = Math.random, female = r() < 0.5;
@@ -2265,13 +2276,14 @@ function randomLook(style) {
   const bottom = female && r() < 0.3 ? 'skirt' : r() < S.shorts ? 'shorts' : r() < 0.55 ? 'jeans' : 'pants';
   let hairStyle = female ? pick(['long', 'long', 'ponytail', 'bun', 'curly', 'bob']) : pick(['fade', 'fade', 'buzz', 'curly', 'short', 'bald']);
   if (r() < S.cap) hairStyle = 'cap';
+  if (!female && S.chechia && r() < S.chechia) hairStyle = 'chechia';
   return {
     female, s: (female ? 0.95 : 1.0) + (r() - 0.5) * 0.1, w: 0.92 + r() * 0.25,
     skin: pick(SKIN), shirt: pick(SHIRTS), jacket: pick(JACKETS), pants: bottom === 'jeans' || bottom === 'shorts' && r() < 0.6 ? pick(DENIM) : pick(PANTS),
     hair: pick(HAIR), shoes: pick(SHOES), sole: r() < 0.7 ? '#f2f2f2' : '#1a1a1a', bag: pick(SHIRTS),
     top, bottom, hairStyle, facial: !female && r() < 0.55 ? pick(['stubble', 'stubble', 'beard', 'goatee']) : 'none',
     glasses: r() < S.glasses, backpack: r() < 0.18, watch: r() < 0.4,
-    name: female ? pick(NAMES_F) : pick(NAMES_M),
+    name: style === 'tn' ? (female ? pick(NAMES_TN_F) : pick(NAMES_TN_M)) : female ? pick(NAMES_F) : pick(NAMES_M),
     voice: { seed: Math.floor(r() * 1000), pitch: female ? 1.05 + r() * 0.35 : 0.72 + r() * 0.3, rate: 0.93 + r() * 0.15 }
   };
 }
@@ -2314,6 +2326,7 @@ const RIG = (() => {
     ['hairPony', merge([capSphere(1.75), new THREE.SphereGeometry(0.26, 10, 8).translate(0, 0.25, -1.0), new THREE.CapsuleGeometry(0.2, 1.15, 4, 10).rotateX(0.3).translate(0, -0.42, -1.18)]), 'hair'],
     ['cap', merge([capSphere(1.38), new THREE.CylinderGeometry(0.95, 0.95, 0.06, 20).scale(1, 1, 0.9).translate(0, 0.16, 0.6)]), 'bag'],
     ['helmet', new THREE.SphereGeometry(1, 22, 16), 'bag'],
+    ['chechia', new THREE.CylinderGeometry(0.82, 0.92, 0.7, 20).translate(0, 0.62, -0.05), 'chechia'],
     ['glasses', glassesG, 'glasses'],
     ['upperArmL', new THREE.CapsuleGeometry(0.047, 0.2, 4, 12), 'upperSleeve'], ['upperArmR', new THREE.CapsuleGeometry(0.047, 0.2, 4, 12), 'upperSleeve'],
     ['forearmL', new THREE.CapsuleGeometry(0.039, 0.19, 4, 12), 'sleeve'], ['forearmR', new THREE.CapsuleGeometry(0.039, 0.19, 4, 12), 'sleeve'],
@@ -2345,15 +2358,17 @@ const RIG = (() => {
       case 'iris': return '#2a1a10';
       case 'glasses': return '#0e0e10';
       case 'watch': return '#2a2c30';
+      case 'chechia': return '#b3121a';
       default: return look[key];
     }
   };
   const isSkin = (look, key) => key === 'skin' || key === 'lips' || colourOf(look, key) === look.skin;
-  const HAIRMAP = { short: 'hairShort', buzz: 'hairShort', cap: 'hairShort', fade: 'hairFade', curly: 'hairCurly', long: 'hairLong', bob: 'hairBob', bun: 'hairBun', ponytail: 'hairPony' };
+  const HAIRMAP = { chechia: 'hairShort', short: 'hairShort', buzz: 'hairShort', cap: 'hairShort', fade: 'hairFade', curly: 'hairCurly', long: 'hairLong', bob: 'hairBob', bun: 'hairBun', ponytail: 'hairPony' };
   const visibleFor = (look, name) => {
     if (name.startsWith('hair')) return HAIRMAP[look.hairStyle] === name;
     if (name === 'cap') return look.hairStyle === 'cap';
     if (name === 'helmet') return look.hairStyle === 'helmet';
+    if (name === 'chechia') return look.hairStyle === 'chechia';
     if (name === 'jacket') return look.top === 'jacket';
     if (name === 'skirt') return look.bottom === 'skirt';
     if (name === 'backpack') return !!look.backpack;
@@ -2430,7 +2445,7 @@ function rigPose(look, p, out) {
   const hairS = k => sc(hp(0, 0.012, -0.008), 0.1 * hS * k, 0.124 * hS * k, 0.112 * hS * k);
   set('hairShort', hairS(look.hairStyle === 'buzz' ? 0.985 : 1.03)); set('hairFade', hairS(1.0)); set('hairCurly', hairS(0.98));
   set('hairLong', hairS(1.05)); set('hairBob', hairS(1.03)); set('hairBun', hairS(1.04)); set('hairPony', hairS(1.04)); set('cap', hairS(1.09));
-  set('helmet', sc(head.clone(), 0.15 * hS, 0.16 * hS, 0.16 * hS));
+  set('helmet', sc(head.clone(), 0.15 * hS, 0.16 * hS, 0.16 * hS)); set('chechia', hairS(1.0));
   set('glasses', sc(hp(0, 0.022, 0.104), hS, hS, hS));
   // arms and legs
   for (const [sd, sgn, th, kn, ua, el, sdA] of [['L', 1, thL, knL, uaL, elL, sideL], ['R', -1, thR, knR, uaR, elR, sideR]]) {
@@ -2484,7 +2499,7 @@ const VOICE = {
   choose(lang, female, seed) {
     const pool = this.list.filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(lang.slice(0, 2)));
     if (!pool.length) return null;
-    const exact = pool.filter(v => v.lang.replace('_', '-').toLowerCase() === lang.toLowerCase()), base = exact.length ? exact : pool;
+    const exact = pool.filter(v => v.lang.replace('_', '-').toLowerCase() === lang.toLowerCase()), base = exact.length ? exact : pool;   // e.g. ar-TN uses any Arabic voice
     const g = base.filter(v => (female ? this.F : this.M).test(v.name)), use = g.length ? g : base;
     return use[seed % use.length];
   },
@@ -2524,7 +2539,7 @@ const BARKS = {
 };
 function subtitle(name, text) {
   const el = $('subs'); if (!el) return;
-  el.innerHTML = name ? `<b>${name}:</b> ${text.replace(/</g, '&lt;')}` : ''; el.classList.toggle('show', !!name);
+  el.innerHTML = name ? `<b>${name}:</b> <span dir="auto">${text.replace(/</g, '&lt;')}</span>` : ''; el.classList.toggle('show', !!name);
 }
 function speak(who, text, lang, onend) {
   who.speaking = true; subtitle(who.look.name, text); duckMusic(true);
@@ -2537,7 +2552,7 @@ function duckMusic(on) {
 function bark(who, kind) {
   const C = CITYS; if (C.convo || (C.barkT || 0) > 0 || !who || !who.look) return;
   const me = C.driving ? C.driving.pos : C.char.pos; if (who.pos.distanceTo(me) > 18) return;
-  C.barkT = 2.5; speak(who, pick(BARKS[kind]), 'en-US', () => { subtitle(''); duckMusic(false); });
+  C.barkT = 2.5; const tnb = cityLang() === 'tn' && (VOICE.has('ar') || !VOICE.list.length); speak(who, pick((tnb ? BARKS_TN : BARKS)[kind]), tnb ? 'ar-TN' : 'en-US', () => { subtitle(''); duckMusic(false); });
 }
 
 // ---------- realistic humans: rigged glTF people with motion-capture animation ----------
@@ -2621,11 +2636,13 @@ function makeHuman(kind, look) {
   const B = n => root.getObjectByName(kind === 'male' ? n : 'mixamorig' + n);
   const bones = {}; for (const n of ['Hips', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftEye', 'RightEye', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot']) bones[n] = B(n);
   const eyeRest = [bones.LeftEye, bones.RightEye].map(b => b ? b.quaternion.clone() : null);
+  let chechia = null;
+  if (bones.Head) { chechia = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.1, 1, 20), new THREE.MeshStandardMaterial({ color: '#b3121a', roughness: 0.85 })); chechia.castShadow = true; bones.Head.add(chechia); chechia.visible = false; }
   const mixer = new THREE.AnimationMixer(root), C = HUMANS.clips[kind], A = {};
   for (const n of ['idle', 'walk', 'run', 'dance']) { A[n] = mixer.clipAction(C[n]); A[n].play(); A[n].setEffectiveWeight(n === 'idle' ? 1 : 0); }
   for (const n of ['agree', 'headShake']) { A[n] = mixer.clipAction(C[n]); A[n].blendMode = THREE.AdditiveAnimationBlendMode; A[n].setLoop(THREE.LoopOnce, 1); }
   A.idle.time = Math.random() * C.idle.duration; A.dance.time = Math.random() * C.dance.duration;
-  const h = { isHuman: true, obj: g, root, kind, look, mixer, A, C, bones, eyeRest, meshes, morph, w: { idle: 1, walk: 0, run: 0, dance: 0 }, lookY: 0, gestT: 1, eyeT: 0, eyeX: 0, eyeY: 0, last: performance.now(), body: root };
+  const h = { isHuman: true, chechia, obj: g, root, kind, look, mixer, A, C, bones, eyeRest, meshes, morph, w: { idle: 1, walk: 0, run: 0, dance: 0 }, lookY: 0, gestT: 1, eyeT: 0, eyeX: 0, eyeY: 0, last: performance.now(), body: root };
   h.paint = l => paintHuman(h, l); h.paint(look);
   h.update = (dt, p) => updateHuman(h, dt, p);
   h.apply = p => { const now = performance.now(), dt = Math.min(0.1, (now - h.last) / 1000); h.last = now; updateHuman(h, dt, p); };
@@ -2636,6 +2653,7 @@ function paintHuman(h, look) {
   h.look = look;
   const H = (look.s || 1) * (h.kind === 'male' ? 1.78 : 1.67) / HUMANS[h.kind + 'H'], wq = 0.94 + ((look.w || 1) - 0.92) * 0.45;
   h.root.scale.set(H * wq, H, H * wq);
+  if (h.chechia) { h.obj.updateMatrixWorld(true); const ws = Math.max(1e-5, h.bones.Head.getWorldScale(new THREE.Vector3()).y / Math.max(1e-5, h.obj.scale.y)); h.chechia.visible = look.hairStyle === 'chechia'; h.chechia.scale.set(0.088 / ws, 0.075 / ws, 0.088 / ws); h.chechia.position.set(0, 0.2 / ws, -0.012 / ws); }
   const M = h.meshes, tint = (mesh, col, gray) => { if (!mesh) return; const m = mesh.material; if (gray && m.map) m.map = grayTex(m.map); m.color.set(col); };
   if (h.kind === 'male') {
     const top = look.top === 'jacket' ? look.jacket : look.shirt;
@@ -2773,11 +2791,176 @@ function makeBike(color) {
 }
 
 // ---------- build the city ----------
+// ---------- Tunisia: 24 governorates, local architecture, Tunisian Arabic (Derja) ----------
+const TN_STYLES = {
+  white:    { road: '#4a4c50', walk: '#d9d4c7', grass: '#7aa04a', ground: '#cdbf9c', lineY: '#f4f4f4', bld: ['#f7f7f2', '#f2f0e8', '#fbfbf8', '#efe9dc', '#f5f5f5', '#eef2f5'], winDark: '#f1efe9', glass: '#1f64c8', hMin: 6, hMax: 22, hSmall: 13, tree: 'palm', neon: 0.55, roof: 'flat', dome: 0.22, park: 5, tn: true, lang: 'tn', peds: 'tn', grad: ['#1f64c8', '#e9eef2'] },
+  sahel:    { road: '#46484e', walk: '#e2d8c2', grass: '#7cae3c', ground: '#e0cd9c', lineY: '#f4f4f4', bld: ['#fbfaf5', '#f3ead6', '#f7f1e3', '#ffffff', '#efe3c8'], winDark: '#f4efe6', glass: '#2a7fd4', hMin: 6, hMax: 30, hSmall: 15, tree: 'palm', neon: 0.6, roof: 'flat', dome: 0.15, park: 5, tn: true, lang: 'tn', peds: 'tn', grad: ['#00a6c8', '#f3ead6'] },
+  medina:   { road: '#5c574f', cobble: true, walk: '#cdbb98', grass: '#7d8f4a', ground: '#c9b48a', lineY: '#efe6cf', bld: ['#e8d2a8', '#dcc08d', '#efe0c2', '#d6b57e', '#f3e7cf'], winDark: '#efe4cc', glass: '#6b3f22', hMin: 6, hMax: 16, hSmall: 11, tree: 'olive', neon: 0.6, roof: 'flat', dome: 0.2, park: 5, tn: true, lang: 'tn', peds: 'tn', grad: ['#a8743a', '#efe0c2'] },
+  mountain: { road: '#4f4c48', walk: '#bdb6a8', grass: '#4f7d34', ground: '#5d7a3a', lineY: '#efe9dc', bld: ['#d8cfc0', '#c9b9a3', '#e6ded1', '#b8a68e', '#efe9dc'], winDark: '#e9e3d8', glass: '#3b5a2a', hMin: 5, hMax: 12, hSmall: 9, tree: 'cone', neon: 0.25, roof: 'pitched', dome: 0, park: 4, tn: true, lang: 'tn', peds: 'tn', grad: ['#2f5e2a', '#c9b9a3'] },
+  oasis:    { road: '#5a4f42', walk: '#d6bd8f', grass: '#8a9a4a', ground: '#d8b67e', lineY: '#efe0c2', bld: ['#c99a5b', '#d4a868', '#b98546', '#ddb77c'], winDark: '#dcb987', glass: '#3a2a1a', hMin: 4, hMax: 10, hSmall: 8, tree: 'palm', neon: 0.35, roof: 'flat', dome: 0.1, park: 4, tn: true, lang: 'tn', peds: 'tn', grad: ['#b98546', '#3f8f3a'] },
+  ksar:     { road: '#5e5144', walk: '#cfa877', grass: '#9a8a4a', ground: '#c9955e', lineY: '#efe0c2', bld: ['#c98c56', '#d39b63', '#b97a45', '#ddb07f'], winDark: '#d9a46c', glass: '#3a2a1a', hMin: 4, hMax: 8, hSmall: 6, tree: 'olive', neon: 0.25, roof: 'vault', dome: 0, park: 4, tn: true, lang: 'tn', peds: 'tn', grad: ['#c98c56', '#7a4a2a'] },
+  steppe:   { road: '#4c4844', walk: '#cfc3aa', grass: '#9aa05a', ground: '#bfae86', lineY: '#e8b923', bld: ['#e3d6bf', '#d6c6a8', '#ece2cf', '#cbb894', '#f1ead9'], winDark: '#ece2cf', glass: '#2f4f7a', hMin: 4, hMax: 11, hSmall: 8, tree: 'pear', neon: 0.4, roof: 'flat', dome: 0.08, park: 4, tn: true, lang: 'tn', peds: 'tn', grad: ['#9aa05a', '#cbb894'] },
+  djerba:   { road: '#4a4c50', walk: '#e4dccb', grass: '#8aa64a', ground: '#e6d4a6', lineY: '#f4f4f4', bld: ['#ffffff', '#f7f7f2', '#fbfbf8', '#f2f0e8'], winDark: '#f6f4ee', glass: '#1f64c8', hMin: 4, hMax: 9, hSmall: 7, tree: 'palm', neon: 0.35, roof: 'flat', dome: 0.45, park: 4, tn: true, lang: 'tn', peds: 'tn', grad: ['#ffffff', '#1f64c8'] },
+  gabes:    { road: '#504b45', walk: '#d9c7a3', grass: '#6f9a3a', ground: '#d2bb8a', lineY: '#efe6cf', bld: ['#e9d8b4', '#f2e6cc', '#dcc49a', '#f7efdc'], winDark: '#f0e6d0', glass: '#2a6a9a', hMin: 5, hMax: 14, hSmall: 10, tree: 'palm', neon: 0.5, roof: 'flat', dome: 0.15, park: 4, tn: true, lang: 'tn', peds: 'tn', grad: ['#3f8f3a', '#2a6a9a'] }
+};
+const GOVS = [
+  // north
+  { id: 'tunis', name: 'Tunis', ar: 'تونس', style: 'white', beach: true, region: 'North' },
+  { id: 'ariana', name: 'Ariana', ar: 'أريانة', style: 'white', region: 'North' },
+  { id: 'benarous', name: 'Ben Arous', ar: 'بن عروس', style: 'white', region: 'North' },
+  { id: 'manouba', name: 'Manouba', ar: 'منوبة', style: 'white', region: 'North' },
+  { id: 'bizerte', name: 'Bizerte', ar: 'بنزرت', style: 'white', beach: true, region: 'North' },
+  { id: 'nabeul', name: 'Nabeul', ar: 'نابل', style: 'white', beach: true, region: 'North' },
+  { id: 'zaghouan', name: 'Zaghouan', ar: 'زغوان', style: 'mountain', region: 'North' },
+  { id: 'beja', name: 'Béja', ar: 'باجة', style: 'mountain', region: 'North' },
+  { id: 'jendouba', name: 'Jendouba', ar: 'جندوبة', style: 'mountain', region: 'North' },
+  { id: 'kef', name: 'Le Kef', ar: 'الكاف', style: 'mountain', region: 'North' },
+  { id: 'siliana', name: 'Siliana', ar: 'سليانة', style: 'mountain', region: 'North' },
+  // centre and Sahel
+  { id: 'sousse', name: 'Sousse', ar: 'سوسة', style: 'sahel', beach: true, region: 'Centre & Sahel' },
+  { id: 'monastir', name: 'Monastir', ar: 'المنستير', style: 'sahel', beach: true, region: 'Centre & Sahel' },
+  { id: 'mahdia', name: 'Mahdia', ar: 'المهدية', style: 'sahel', beach: true, region: 'Centre & Sahel' },
+  { id: 'sfax', name: 'Sfax', ar: 'صفاقس', style: 'medina', region: 'Centre & Sahel' },
+  { id: 'kairouan', name: 'Kairouan', ar: 'القيروان', style: 'medina', region: 'Centre & Sahel' },
+  { id: 'kasserine', name: 'Kasserine', ar: 'القصرين', style: 'steppe', region: 'Centre & Sahel' },
+  { id: 'sidibouzid', name: 'Sidi Bouzid', ar: 'سيدي بوزيد', style: 'steppe', region: 'Centre & Sahel' },
+  // south
+  { id: 'gabes', name: 'Gabès', ar: 'قابس', style: 'gabes', beach: true, region: 'South' },
+  { id: 'medenine', name: 'Médenine (Djerba)', ar: 'مدنين', style: 'djerba', beach: true, region: 'South' },
+  { id: 'tataouine', name: 'Tataouine', ar: 'تطاوين', style: 'ksar', region: 'South' },
+  { id: 'gafsa', name: 'Gafsa', ar: 'قفصة', style: 'oasis', region: 'South' },
+  { id: 'tozeur', name: 'Tozeur', ar: 'توزر', style: 'oasis', region: 'South' },
+  { id: 'kebili', name: 'Kébili', ar: 'قبلي', style: 'oasis', region: 'South' }
+];
+function cityTheme(id) {
+  const g = GOVS.find(x => x.id === id);
+  if (g) return Object.assign({}, TN_STYLES[g.style], { name: g.name, ar: g.ar, beach: !!g.beach, gov: g.id });
+  return CITY_THEMES[id] || CITY_THEMES.downtown;
+}
+const cityLang = () => (CITYS.theme && cityTheme(CITYS.theme).lang) || 'en';
+// city picker cards: the 24 governorates by region, then the other cities
+function buildCityCards() {
+  const host = $('cgridHost'); if (!host || host.dataset.done) return; host.dataset.done = 1;
+  let html = '';
+  for (const region of ['North', 'Centre & Sahel', 'South']) {
+    html += `<div class="creg">${region}</div><div class="cgrid">`;
+    for (const g of GOVS.filter(x => x.region === region)) { const s = TN_STYLES[g.style]; html += `<button class="ccard tn" data-city="${g.id}" style="--a:${s.grad[0]};--b:${s.grad[1]}">${g.name}<small>${g.ar}</small></button>`; }
+    html += '</div>';
+  }
+  html += '<div class="creg">Other cities</div><div class="cgrid">' +
+    [['downtown', 'Downtown', '#1c2740', '#c2185b'], ['palmbay', 'Palm Bay', '#ff8a80', '#00b8d4'], ['oldtown', 'Old Town', '#7b3b26', '#d7b98e'], ['desert', 'Sun Valley', '#c9803f', '#5f8a3c']]
+      .map(([id, n, a, b]) => `<button class="ccard tn" data-city="${id}" style="--a:${a};--b:${b}">${n}<small>&nbsp;</small></button>`).join('') + '</div>';
+  host.innerHTML = html;
+  host.querySelectorAll('.ccard').forEach(c => c.addEventListener('click', () => chooseCity(c.dataset.city)));
+}
+// Tunisian Arabic lines (Derja), with a little French as people really mix them
+const NAMES_TN_M = ['Amine', 'Youssef', 'Skander', 'Hamza', 'Aziz', 'Wael', 'Firas', 'Mehdi', 'Bilel', 'Oussama', 'Slim', 'Hedi', 'Karim', 'Nizar'];
+const NAMES_TN_F = ['Mariem', 'Ines', 'Sarra', 'Amira', 'Nour', 'Rania', 'Khaoula', 'Chaima', 'Asma', 'Emna', 'Olfa', 'Hela', 'Salma', 'Rim'];
+const CHATS_TN = [
+  { me: 'عسلامة، لاباس؟', them: ['لاباس الحمد لله، وانت شنحوالك؟', 'بخير يعيشك، الحمد لله!', 'الحمد لله، ماشي الحال.'] },
+  { me: 'وين نلقى قهوة باهية هوني؟', them: ['امشي طول، القهوة في الكوان على يمينك.', 'قهوة الحاج في الحومة الجاية، ما أحلاها!'] },
+  { me: 'الطقس يهبل اليوم، موش هكا؟', them: ['إيه والله، نهار يهبل!', 'سخانة برشا، نحب نمشي للبحر.'] },
+  { me: 'شفت كرهبة سبور تعدات من هوني؟', them: ['إيه، وحدة حمرا طايرة طيران!', 'لا والله، كان البوليسية.'] },
+  { me: 'منين الثنية للبحر؟', them: ['طول طول، بعد الرومبوان.', 'قريب برشا، خمسة دقايق على ساقيك.'] },
+  { me: 'هاذي كرهبتك؟', them: ['يا ريت! متاعي القديمة هاذيكا.', 'لا، أنا نركب في اللواج.'] },
+  { me: 'وين نلقى بلاصة ناكل فيها لبلابي؟', them: ['عند عم صالح، لبلابي ولا أحلى!', 'في السوق، بحذا الجامع.'] },
+  { me: 'شنوة الأخبار في الحومة؟', them: ['كل شي لاباس، الحمد لله.', 'ما ثماش جديد، العادة.'] }
+];
+const CHATS_TN_FR = [
+  { me: 'Salut, ça va ?', them: ['Ça va hamdoullah, et toi ?', 'Ça va bien, merci !'] },
+  { me: 'Excusez-moi, la plage c\'est par où ?', them: ['Tout droit, après le rond-point.', 'C\'est tout près, cinq minutes à pied.'] }
+];
+const BYES_TN = ['يعيشك، بالسلامة!', 'برّا بالسلامة!', 'نتلاقاو مبعد.', 'يعطيك الصحة!'];
+const BARKS_TN = {
+  near: ['رد بالك!', 'شبيك مخبول؟', 'بالشوية!', 'يا ولد الحلال، بالشوية!'],
+  hit: ['آي!', 'يا ربي!', 'آه، ظهري!'],
+  jack: ['هاي كرهبتي!', 'يا سارق، رجعها!', 'الله لا تربحك!'],
+  bump: ['سامحني.', 'رد بالك يا خويا.', 'Pardon !']
+};
+const GREET_TN = { me: ['عسلامة!', 'أهلا!', 'صباح الخير!'], them: ['عسلامة، مرحبا!', 'أهلا وسهلا!', 'يعيشك، عسلامة!'] };
+const GREET_EN = { me: ['Hey there!', 'Hi!', 'Hello!'], them: ['Hi!', 'Hey, how are you?', 'Hello!'] };
+const SHOP_SIGNS = [['قهوة', 'CAFÉ', '#6b3f22'], ['مخبزة', 'BOULANGERIE', '#b5651d'], ['صيدلية', 'PHARMACIE', '#1e8f4a'], ['حمّام', 'HAMMAM', '#1f64c8'], ['مطعم', 'RESTAURANT', '#b3121a'],
+  ['حلاق', 'COIFFEUR', '#2b2f36'], ['تاكسيفون', 'TAXIPHONE', '#6a2bd1'], ['مرطبات', 'PÂTISSERIE', '#d81b60'], ['لبلابي', 'LABLEBI', '#e65100'], ['ملابس', 'PRÊT-À-PORTER', '#00838f'], ['عطار', 'ÉPICERIE', '#558b2f']];
+const _signCache = new Map();
+function signTex(ar, fr, bg) {
+  const key = ar + fr + bg; if (_signCache.has(key)) return _signCache.get(key);
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, 512, 128); g.strokeStyle = '#ffffffcc'; g.lineWidth = 6; g.strokeRect(8, 8, 496, 112);
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = 'bold 56px "Geeza Pro", "Noto Naskh Arabic", "Arial", sans-serif'; g.direction = 'rtl'; g.fillText(ar, 360, 66);
+  g.direction = 'ltr'; g.font = 'bold 34px "Helvetica Neue", Arial, sans-serif'; g.fillText(fr, 150, 66);
+  if (fr === 'PHARMACIE') { g.fillStyle = '#7CFC9a'; g.fillRect(14, 50, 44, 28); g.fillRect(22, 42, 28, 44); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; _signCache.set(key, t); return t;
+}
+function flagTex() {
+  if (_signCache.has('flag')) return _signCache.get('flag');
+  const c = document.createElement('canvas'); c.width = 192; c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#e70013'; g.fillRect(0, 0, 192, 128);
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(96, 64, 32, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#e70013'; g.beginPath(); g.arc(96, 64, 24, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(103, 64, 19.5, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#e70013'; g.beginPath();
+  for (let i = 0; i < 10; i++) { const r = i % 2 ? 4.5 : 11, a = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(104 + Math.cos(a) * r, 64 + Math.sin(a) * r); }
+  g.closePath(); g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; _signCache.set('flag', t); return t;
+}
+// a mosque with a square Tunisian minaret, two flags, built in a park
+function buildMosque(add, cx, cz, rects) {
+  const wm = new THREE.MeshStandardMaterial({ color: '#f4efe4', roughness: 0.85 }), green = new THREE.MeshStandardMaterial({ color: '#1e6b3a', roughness: 0.6 });
+  const hall = add(new THREE.Mesh(new THREE.BoxGeometry(16, 6, 12), wm)); hall.position.set(cx, 3.16, cz + 2); hall.castShadow = hall.receiveShadow = true;
+  const dome = add(new THREE.Mesh(new THREE.SphereGeometry(4.2, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), wm)); dome.position.set(cx, 6.16, cz + 2); dome.castShadow = true;
+  const door = add(new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.4, 0.2), green)); door.position.set(cx, 1.86, cz + 8.05);
+  for (const sx of [-5, 5]) { const w = add(new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.4, 0.15), green)); w.position.set(cx + sx, 3.4, cz + 8.03); }
+  const mx = cx + 6.4, mz = cz - 6;
+  const tower = add(new THREE.Mesh(new THREE.BoxGeometry(3.4, 20, 3.4), wm)); tower.position.set(mx, 10.16, mz); tower.castShadow = true;
+  const band = add(new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.7, 3.9), green)); band.position.set(mx, 19.4, mz);
+  const top = add(new THREE.Mesh(new THREE.BoxGeometry(2.2, 3, 2.2), wm)); top.position.set(mx, 21.66, mz);
+  const cap = add(new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), green)); cap.position.set(mx, 23.16, mz);
+  const rod = add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 6), new THREE.MeshStandardMaterial({ color: '#d4af37', metalness: 0.8, roughness: 0.3 }))); rod.position.set(mx, 24.6, mz);
+  for (let w = 0; w < 4; w++) { const win = add(new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.6, 3.45), green)); win.position.set(mx, 6 + w * 3.5, mz); win.rotation.y = (w % 2) * Math.PI / 2; }
+  const ft = flagTex();
+  for (const [fx, fz] of [[cx - 9, cz + 9], [cx + 9, cz + 9]]) {
+    const pole = add(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 9, 8), new THREE.MeshStandardMaterial({ color: '#cfd3d8', metalness: 0.7, roughness: 0.3 }))); pole.position.set(fx, 4.66, fz);
+    const fl = add(new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.6, 8, 1), new THREE.MeshStandardMaterial({ map: ft, side: THREE.DoubleSide, roughness: 0.8 }))); fl.position.set(fx + 1.25, 8.2, fz); fl.userData.flag = true;
+    CITYS.flags.push(fl);
+  }
+  rects.push({ x0: cx - 8.2, x1: cx + 8.2, z0: cz - 4.2, z1: cz + 8.2 }, { x0: mx - 1.9, x1: mx + 1.9, z0: mz - 1.9, z1: mz + 1.9 });
+}
+// a café: small building, striped awning, sign, and terrace tables with chairs people can sit on
+function buildCafe(add, lx, lz, ls, sx, bMat, rects, seats) {
+  const bw = ls * 0.42, bd = ls * 0.9, bh = 4.2, bx = lx - sx * (ls / 2 - bw / 2);
+  const b = add(new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), bMat)); b.position.set(bx, bh / 2 + 0.16, lz); b.castShadow = b.receiveShadow = true;
+  rects.push({ x0: bx - bw / 2 - 0.2, x1: bx + bw / 2 + 0.2, z0: lz - bd / 2 - 0.2, z1: lz + bd / 2 + 0.2 });
+  const front = bx + sx * bw / 2;
+  const stripe = noiseTex(64, 16, '#ffffff', 0, g => { for (let x = 0; x < 64; x += 16) { g.fillStyle = pick(['#b3121a', '#1f64c8', '#1e6b3a']); g.fillRect(x, 0, 8, 16); } });
+  const aw = add(new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.12, bd * 0.9), new THREE.MeshStandardMaterial({ map: stripe, roughness: 0.8 }))); aw.position.set(front + sx * 0.8, 3.0, lz); aw.rotation.z = -sx * 0.25;
+  const name = pick([['قهوة الحومة', 'CAFÉ'], ['قهوة الحاج', 'CAFÉ'], ['قهوة البحر', 'CAFÉ'], ['قهوة الصباح', 'CAFÉ'], ['قهوة الياسمين', 'CAFÉ']]);
+  const sg = add(new THREE.Mesh(new THREE.PlaneGeometry(Math.min(6, bd * 0.7), 1.5), new THREE.MeshStandardMaterial({ map: signTex(name[0], name[1], '#6b3f22'), emissive: '#ffffff', emissiveMap: signTex(name[0], name[1], '#6b3f22'), emissiveIntensity: G.night ? 0.8 : 0.05 })));
+  sg.position.set(front + sx * 0.06, 3.75, lz); sg.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2; CITYS.nightNeon.push(sg); NIGHT.neon.push(sg);
+  const tableM = new THREE.MeshStandardMaterial({ color: '#e9e4d8', roughness: 0.6 }), chairM = new THREE.MeshStandardMaterial({ color: pick(['#2b2f36', '#7a0f1e', '#1e6b3a', '#c9b38a']), roughness: 0.7 }), metal = new THREE.MeshStandardMaterial({ color: '#8a8f96', metalness: 0.6, roughness: 0.4 });
+  const tw = ls - bw;
+  for (const fx of [0.32, 0.72]) for (const fz of [-0.3, 0, 0.3]) {
+    const tx = front + sx * tw * fx, tz = lz + fz * ls * 0.9;
+    const top = add(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 16), tableM)); top.position.set(tx, 0.16 + 0.74, tz); top.castShadow = true;
+    const leg = add(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.72, 6), metal)); leg.position.set(tx, 0.16 + 0.37, tz);
+    const glass = add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.08, 8), new THREE.MeshStandardMaterial({ color: '#c97a2a', transparent: true, opacity: 0.85 }))); glass.position.set(tx + 0.12, 0.16 + 0.8, tz);   // a glass of tea
+    rects.push({ x0: tx - 0.45, x1: tx + 0.45, z0: tz - 0.45, z1: tz + 0.45 });
+    for (const s of [-1, 1]) {
+      const cz2 = tz + s * 0.78, chair = new THREE.Group();
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.05, 0.44), chairM); seat.position.y = 0.45; chair.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.48, 0.05), chairM); back.position.set(0, 0.7, -0.21); chair.add(back);
+      for (const [a, c] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.45, 5), metal); l.position.set(a, 0.225, c); chair.add(l); }
+      const heading = s < 0 ? 0 : Math.PI; chair.rotation.y = heading; chair.position.set(tx, 0.16, cz2); add(chair);
+      seats.push({ pos: new THREE.Vector3(tx, 0.16, cz2), heading, taken: false });
+    }
+  }
+}
+
 function buildCity() {
   const C = CITYS, grp = C.group = new THREE.Group(); scene.add(grp);
   const add = o => { grp.add(o); return o; };
-  const N = C.N, SP = C.SP, RW = C.RW, b = cityBounds(), W = b.x1 - b.x0 + 40, TH = CITY_THEMES[C.theme] || CITY_THEMES.downtown;
-  C.nightMats = []; C.nightNeon = [];
+  const N = C.N, SP = C.SP, RW = C.RW, b = cityBounds(), W = b.x1 - b.x0 + 40, TH = cityTheme(C.theme);
+  C.nightMats = []; C.nightNeon = []; C.flags = []; C.seats = []; let mosqueDone = false;
   const wallM = new THREE.MeshStandardMaterial({ color: '#8a8f96', roughness: 0.8 });
   const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshStandardMaterial({ map: (() => { const t = noiseTex(128, 128, TH.ground, 30); t.repeat.set(160, 160); return t; })(), roughness: 1, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 })));
   ground.rotation.x = -Math.PI / 2; ground.position.set(C.ox, -0.02, C.oz); ground.receiveShadow = true;
@@ -2818,6 +3001,7 @@ function buildCity() {
     const inner = size - 2 * C.SW, park = (bx + bz * 3) % TH.park === 3 % TH.park;
     if (park) {
       const g2 = add(new THREE.Mesh(new THREE.BoxGeometry(inner, 0.2, inner), grass)); g2.position.set(cx, 0.1, cz); g2.receiveShadow = true;
+      if (TH.tn && !mosqueDone && inner > 34) { mosqueDone = true; buildMosque(add, cx, cz, C.rects); for (let k = 0; k < 6; k++) treeSpots.push([cx + (Math.random() < 0.5 ? -1 : 1) * inner * (0.3 + Math.random() * 0.12), cz + (Math.random() - 0.5) * inner * 0.8, 0.8 + Math.random() * 0.4]); continue; }
       for (let k = 0; k < 9; k++) treeSpots.push([cx + (Math.random() - 0.5) * inner * 0.8, cz + (Math.random() - 0.5) * inner * 0.8, 0.8 + Math.random() * 0.6]);
       const fountain = add(new THREE.Mesh(new THREE.CylinderGeometry(4, 4.4, 0.7, 24), new THREE.MeshStandardMaterial({ color: '#bfc3c8', roughness: 0.8 }))); fountain.position.set(cx, 0.35, cz);
       const water = add(new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 0.1, 24), new THREE.MeshStandardMaterial({ color: '#3a8fb7', metalness: 0.3, roughness: 0.1 }))); water.position.set(cx, 0.68, cz);
@@ -2825,13 +3009,17 @@ function buildCity() {
       continue;
     }
     const lots = Math.random() < 0.4 ? [[cx, cz, inner]] : [-1, 1].flatMap(sx => [-1, 1].map(sz => [cx + sx * inner / 4, cz + sz * inner / 4, inner / 2 - 2]));
+    let cafeDone = false;
     for (const [lx, lz, ls] of lots) {
+      if (lots.length === 4 && !cafeDone && Math.random() < (TH.tn ? 0.45 : 0.25)) { cafeDone = true; buildCafe(add, lx, lz, ls, Math.sign(lx - cx) || 1, pick(bMats), C.rects, C.seats); continue; }
       const h = TH.hMin + Math.random() * ((ls > 40 ? TH.hMax : TH.hSmall) - TH.hMin), w = ls * (0.75 + Math.random() * 0.25), d = ls * (0.75 + Math.random() * 0.25);
       const geo = new THREE.BoxGeometry(w, h, d); const uv = geo.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * w / 9, uv.getY(k) * h / 7);
       const bm = add(new THREE.Mesh(geo, pick(bMats))); bm.position.set(lx, h / 2 + 0.16, lz); bm.castShadow = bm.receiveShadow = true;
       if (TH.roof === 'pitched') { const rh = Math.min(w, d) * 0.32, rf = add(new THREE.Mesh(roofGeo, roofMat)); rf.scale.set(w * 1.06, rh, d * 1.06); rf.position.set(lx, h + 0.16 + rh / 2, lz); rf.castShadow = true; }
-      else if (Math.random() < 0.5) { const ac = add(new THREE.Mesh(new THREE.BoxGeometry(3, 1.5, 3), new THREE.MeshStandardMaterial({ color: '#9aa0a8' }))); ac.position.set(lx + (Math.random() - 0.5) * w * 0.5, h + 0.9, lz + (Math.random() - 0.5) * d * 0.5); }
-      if (Math.random() < TH.neon) { const nc = pick(neonCols); const n = add(new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, 1.3, 0.3), new THREE.MeshStandardMaterial({ color: nc, emissive: nc, emissiveIntensity: G.night ? 3.5 : 0.3 }))); n.position.set(lx, 6 + Math.random() * 6, lz + (Math.random() < 0.5 ? d / 2 + 0.2 : -d / 2 - 0.2)); NIGHT.neon.push(n); C.nightNeon.push(n); }
+      else if (TH.roof === 'vault') { const vg = new THREE.CylinderGeometry(1, 1, 1, 16, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2); for (let k = 0; k < Math.max(1, Math.floor(w / 4)); k++) { const vm = add(new THREE.Mesh(vg, bm.material)); const vw = w / Math.max(1, Math.floor(w / 4)); vm.scale.set(vw / 2, Math.min(2.2, vw / 2), d); vm.position.set(lx - w / 2 + vw * (k + 0.5), h + 0.16, lz); vm.castShadow = true; } }
+      else if (TH.dome && Math.random() < TH.dome) { const dr = Math.min(w, d) * 0.28, dm = add(new THREE.Mesh(new THREE.SphereGeometry(dr, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: Math.random() < 0.3 ? '#2a6fbf' : '#fbfbf8', roughness: 0.7 }))); dm.position.set(lx, h + 0.16, lz); dm.castShadow = true; }
+      else if (!TH.tn && Math.random() < 0.5) { const ac = add(new THREE.Mesh(new THREE.BoxGeometry(3, 1.5, 3), new THREE.MeshStandardMaterial({ color: '#9aa0a8' }))); ac.position.set(lx + (Math.random() - 0.5) * w * 0.5, h + 0.9, lz + (Math.random() - 0.5) * d * 0.5); }
+      if (Math.random() < TH.neon) { let n; if (TH.tn) { const sgn = pick(SHOP_SIGNS), st = signTex(sgn[0], sgn[1], sgn[2]); n = add(new THREE.Mesh(new THREE.BoxGeometry(Math.min(7, w * 0.7), 1.6, 0.25), new THREE.MeshStandardMaterial({ map: st, emissive: '#ffffff', emissiveMap: st, emissiveIntensity: G.night ? 0.8 : 0.05 }))); n.position.set(lx, 3.4, lz + (Math.random() < 0.5 ? d / 2 + 0.15 : -d / 2 - 0.15)); } else { const nc = pick(neonCols); n = add(new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, 1.3, 0.3), new THREE.MeshStandardMaterial({ color: nc, emissive: nc, emissiveIntensity: G.night ? 3.5 : 0.3 }))); n.position.set(lx, 6 + Math.random() * 6, lz + (Math.random() < 0.5 ? d / 2 + 0.2 : -d / 2 - 0.2)); } NIGHT.neon.push(n); C.nightNeon.push(n); }
       C.rects.push({ x0: lx - w / 2 - 0.2, x1: lx + w / 2 + 0.2, z0: lz - d / 2 - 0.2, z1: lz + d / 2 + 0.2 });
     }
     for (let k = 0; k < 4; k++) treeSpots.push([x0 + 2 + (k % 2) * (size - 4), z0 + 2 + Math.floor(k / 2) * (size - 4), 0.55]);
@@ -2895,7 +3083,10 @@ function buildCity() {
     startSegment(T); T.u = Math.random() * 0.8; T.pos = segPoint(T.seg, T.u, new THREE.Vector3()); T.heading = Math.atan2(T.di, T.dj); C.traffic.push(T);
   }
   // pedestrians (instanced body parts, animated every frame)
-  buildPeds(36, TH.peds);
+  const nSit = Math.min(16, Math.floor(C.seats.length * 0.45));
+  buildPeds(36 + nSit, TH.peds);
+  const freeSeats = C.seats.slice().sort(() => Math.random() - 0.5);
+  C.peds.slice(36).forEach((p, k) => { const s = freeSeats[k]; if (!s) return; s.taken = true; p.seat = s; p.state = 'seated'; p.pos.copy(s.pos); p.heading = s.heading; p.chatSwap = Math.random() * 3; });
   // the two playable heroes (SWAP between them)
   C.chars = HEROES.map(h => { const c = { p: makePerson(Object.assign({}, h, { voice: Object.assign({}, h.voice) })), pos: new THREE.Vector3(), heading: 0, phase: 0, speed: 0, roll: 0, step: false, speaking: false }; c.look = c.p.look; grp.add(c.p.obj); return c; });
   C.char = C.chars[C.ci]; C.other = C.chars[1 - C.ci];
@@ -2966,6 +3157,12 @@ const _zero = new THREE.Matrix4().makeScale(0, 0, 0), _rx = new THREE.Matrix4(),
 function stepPeds(dt) {
   const C = CITYS, focus = C.driving ? C.driving.pos : C.char.pos, threat = C.driving, tv = threat ? threat.vel.length() : 0;
   if (C.humanPool && (C.poolT -= dt) < 0) { C.poolT = 0.4; assignHumans(C, focus); }
+  if ((C.chatT = (C.chatT || 0) - dt) < 0) {                          // two passers-by stop for a chat
+    C.chatT = 0.8; const a = C.peds[Math.floor(Math.random() * C.peds.length)];
+    if (a && a.state === 'walk' && !a.free) { const b = C.peds.find(q => q !== a && q.state === 'walk' && !q.free && q.pos.distanceToSquared(a.pos) < 6.5);
+      if (b) { const t = 5 + Math.random() * 6; [[a, b], [b, a]].forEach(([x, y], i) => { x.state = 'chat'; x.t = t; x.chatWith = y; x.chatTalk = i === 0; x.chatSwap = 1.5 + Math.random(); }); } }
+  }
+  const runner = !C.driving && C.char && C.char.speed > 3.8 ? C.char : null;
   C.peds.forEach((p, k) => {
     p.bumpT = Math.max(0, p.bumpT - dt);
     if (p.state === 'walk' || p.state === 'flee') {
@@ -2980,7 +3177,14 @@ function stepPeds(dt) {
       p.off = Math.max(0, p.off - dt * 0.4);
       if (p.state === 'walk' && !p.free && (p.nextStop -= dt) < 0) { const r = Math.random(); p.state = r < 0.1 ? 'dance' : r < 0.55 ? 'phone' : 'idle'; p.t = 3 + Math.random() * 6; p.nextStop = 14 + Math.random() * 30; }
     } else if (p.state === 'idle' || p.state === 'phone' || p.state === 'dance') { if ((p.t -= dt) < 0) p.state = 'walk'; }
-    else if (p.state === 'down') { if ((p.t -= dt) < 0) { p.state = 'walk'; } }
+    else if (p.state === 'down') { if ((p.t -= dt) < 0) { p.state = 'walk'; if (p.seat) { p.seat.taken = false; p.seat = null; } } }
+    else if (p.state === 'chat') { const o = p.chatWith; let dh = Math.atan2(o.pos.x - p.pos.x, o.pos.z - p.pos.z) - p.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); p.heading += dh * Math.min(1, dt * 5);
+      if ((p.chatSwap -= dt) < 0) { p.chatSwap = 1.2 + Math.random() * 2.2; p.chatTalk = !p.chatTalk; } if ((p.t -= dt) < 0 || o.state !== 'chat') { p.state = 'walk'; p.nextStop = 10 + Math.random() * 25; p.chatTalk = false; } }
+    else if (p.state === 'greet') { let dh = Math.atan2(C.char.pos.x - p.pos.x, C.char.pos.z - p.pos.z) - p.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); p.heading += dh * Math.min(1, dt * 7); if ((p.t -= dt) < 0) p.state = 'walk'; }
+    else if (p.state === 'seated') { p.pos.copy(p.seat.pos); p.heading = p.seat.heading; if ((p.chatSwap -= dt) < 0) { p.chatSwap = 1.5 + Math.random() * 4; p.chatTalk = Math.random() < 0.4; } }
+    if (p.greetT > 0) p.greetT -= dt;
+    if (runner && p.state === 'walk' && p.pos.distanceToSquared(runner.pos) < 9) p.lookT = 1.6;
+    let lookAt; if (p.lookT > 0) { p.lookT -= dt; let a = Math.atan2(C.char.pos.x - p.pos.x, C.char.pos.z - p.pos.z) - p.heading; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) < 1.6) lookAt = a; }
     else if (p.state === 'talk') { let dh = Math.atan2(C.char.pos.x - p.pos.x, C.char.pos.z - p.pos.z) - p.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); p.heading += dh * Math.min(1, dt * 6); if ((p.t -= dt) < 0) p.state = 'walk'; }
     // react to the car you drive: dodge, or get knocked over (and get back up)
     if (threat && p.state !== 'down') {
@@ -2994,13 +3198,15 @@ function stepPeds(dt) {
     if (p.human) {                                                      // close by: realistic animated body
       for (let pi = 0; pi < C.pedMeshes.length; pi++) C.pedMeshes[pi].setMatrixAt(k, _zero);
       const hm = p.human; hm.obj.position.set(p.pos.x, 0.16, p.pos.z); hm.obj.rotation.set(0, p.heading, 0);
-      const hs = p.state === 'down' ? 'down' : p.state === 'phone' ? 'phone' : p.state === 'dance' ? 'dance' : p.speaking ? 'talk' : 'walk';
-      hm.update(dt, { speed: p.state === 'flee' ? 4.6 : p.state === 'walk' ? p.speed : 0, state: hs, talk: p.speaking ? mouthOpen() : 0, look: p.state === 'talk' ? 0 : undefined, smile: p.state === 'talk' ? 0.45 : 0.1 });
+      const chatting = (p.state === 'chat' || p.state === 'seated') && p.chatTalk, talking = p.speaking || chatting;
+      const hs = p.state === 'down' ? 'down' : p.state === 'seated' ? 'sit' : p.greetT > 0 ? 'wave' : p.state === 'phone' ? 'phone' : p.state === 'dance' ? 'dance' : talking ? 'talk' : 'walk';
+      hm.update(dt, { speed: p.state === 'flee' ? 4.6 : p.state === 'walk' ? p.speed : 0, state: hs, talk: talking ? mouthOpen() : 0, look: (p.state === 'talk' || p.state === 'greet' || p.state === 'chat') ? 0 : lookAt, smile: (p.state === 'talk' || p.state === 'greet' || p.state === 'chat') ? 0.45 : 0.1 });
       return;
     }
     const amp = p.state === 'flee' ? 0.9 : p.state === 'walk' ? Math.min(1, p.speed / 2.6) * 0.75 : 0;
-    const ps = p.state === 'down' ? 'down' : p.state === 'phone' ? 'phone' : p.speaking ? 'talk' : 'walk';
-    rigPose(p.look, pose(p.phase, amp, ps, { run: p.state === 'flee' ? 1 : 0, talk: p.speaking ? mouthOpen() : 0, look: p.state === 'talk' ? 0 : undefined }), p.mats);
+    const chat2 = (p.state === 'chat' || p.state === 'seated') && p.chatTalk, talk2 = p.speaking || chat2;
+    const ps = p.state === 'down' ? 'down' : p.state === 'seated' ? 'sit' : p.greetT > 0 ? 'wave' : p.state === 'phone' ? 'phone' : talk2 ? 'talk' : 'walk';
+    rigPose(p.look, pose(p.phase, amp, ps, { run: p.state === 'flee' ? 1 : 0, talk: talk2 ? mouthOpen() : 0, look: (p.state === 'talk' || p.state === 'greet' || p.state === 'chat') ? 0 : lookAt }), p.mats);
     _pm.compose(_pv.copy(p.pos), _pq.setFromEuler(_pe.set(p.state === 'down' ? -Math.PI / 2 : 0, p.heading, 0, 'YXZ')), _one);
     if (p.state === 'down') _pm.multiply(_pp.makeTranslation(0, 0.12, -0.9));
     for (let pi = 0; pi < p.mats.length; pi++) C.pedMeshes[pi].setMatrixAt(k, p.show[pi] ? _out.multiplyMatrices(_pm, p.mats[pi]) : _zero);
@@ -3127,7 +3333,7 @@ function enterVehicle() {
     C.barkT = 0; endConvo(); bark(runner, 'jack');
     v = nv;
   }
-  endConvo(); C.driving = v; v.rev = false; v.vel.set(0, 0, 0); C.char.p.obj.visible = false;
+  endConvo(); if (C.char.seated) standUp(C.char); C.driving = v; v.rev = false; v.vel.set(0, 0, 0); C.char.p.obj.visible = false;
   if (v.bike) v.m.rider.obj.visible = true;
   player.pf = v.pf; audio.setProfile(v.engine || 'v6t');
   flashNotice(v.bike ? 'On the bike — EXIT to get off' : 'In the car — EXIT to get out');
@@ -3147,16 +3353,32 @@ const mouthOpen = () => { const t = performance.now() / 1000; return 0.25 + 0.75
 function talk() {
   const C = CITYS; if (C.convo || C.driving) return; const p = nearestPed(3.2); if (!p) return;
   let set = CHATS, lang = 'en-US'; const r = Math.random();
-  if (r < 0.15 && VOICE.has('fr')) { set = CHATS_FR; lang = 'fr-FR'; } else if (r < 0.3 && VOICE.has('ar')) { set = CHATS_AR; lang = 'ar-SA'; }
+  if (cityLang() === 'tn') { if (r < 0.75 && (VOICE.has('ar') || !VOICE.list.length)) { set = CHATS_TN; lang = 'ar-TN'; } else { set = CHATS_TN_FR; lang = 'fr-FR'; } }
+  else if (r < 0.15 && VOICE.has('fr')) { set = CHATS_FR; lang = 'fr-FR'; } else if (r < 0.3 && VOICE.has('ar')) { set = CHATS_AR; lang = 'ar-SA'; }
   const d = pick(set), me = C.char, cv = C.convo = { p }, alive = () => C.convo === cv;
   p.state = 'talk'; p.t = 99; p.free = null; C.met++;
   me.heading = Math.atan2(p.pos.x - me.pos.x, p.pos.z - me.pos.z); me.speed = 0; C.waveT = 1.1;
   const later = (fn, ms) => setTimeout(() => alive() && fn(), ms);
   speak(me, d.me, lang, () => alive() && later(() => speak(p, pick(d.them), lang, () => {
     if (!alive()) return;
-    if (lang === 'en-US' && Math.random() < 0.6) later(() => speak(me, pick(BYES), lang, endConvo), 300); else endConvo();
+    if ((lang === 'en-US' || lang === 'ar-TN') && Math.random() < 0.6) later(() => speak(me, pick(lang === 'ar-TN' ? BYES_TN : BYES), lang, endConvo), 300); else endConvo();
   }), 300));
 }
+function greet() {
+  const C = CITYS; if (C.convo || C.driving || C.char.seated) return; const p = nearestPed(4.5); if (!p) return;
+  const tn = cityLang() === 'tn' && (VOICE.has('ar') || !VOICE.list.length), L = tn ? GREET_TN : GREET_EN, lang = tn ? 'ar-TN' : 'en-US', me = C.char;
+  me.heading = Math.atan2(p.pos.x - me.pos.x, p.pos.z - me.pos.z); me.speed = 0; C.waveT = 1.4;
+  if (p.state !== 'seated') { p.state = 'greet'; p.t = 2.6; p.free = null; } p.greetT = 1.4; C.met++;
+  speak(me, pick(L.me), lang, () => setTimeout(() => { if (C.convo) return; speak(p, pick(L.them), lang, () => { if (!C.convo) { subtitle(''); duckMusic(false); } }); }, 200));
+}
+function nearestSeat(maxD) { const p = CITYS.char.pos; let best = null, bd = maxD; for (const s of CITYS.seats || []) { if (s.taken) continue; const d = s.pos.distanceTo(p); if (d < bd) { bd = d; best = s; } } return best; }
+function toggleSit() {
+  const C = CITYS, ch = C.char; if (C.driving) return;
+  if (ch.seated) { standUp(ch); return; }
+  const s = nearestSeat(1.8); if (!s) return; endConvo();
+  s.taken = true; ch.seated = s; ch.speed = 0; ch.pos.copy(s.pos); ch.heading = s.heading; C.camYaw = s.heading;
+}
+function standUp(ch) { const s = ch.seated; if (!s) return; s.taken = false; ch.seated = null; ch.pos.set(s.pos.x - Math.sin(s.heading) * 0.75, 0.16, s.pos.z - Math.cos(s.heading) * 0.75); }
 function endConvo() {
   const C = CITYS, cv = C.convo; if (!cv) return; C.convo = null; VOICE.stop();
   if (cv.p.state === 'talk') { cv.p.state = 'walk'; cv.p.nextStop = 6 + Math.random() * 20; }
@@ -3168,6 +3390,11 @@ function stepCharacter(dt) {
   if (input.joy) { mx = input.jx; my = -input.jy; }
   const mag = Math.min(1, Math.hypot(mx, my)), run = input.run || input.nitro || mag > 0.92;
   if (C.convo && mag > 0.35) endConvo();                              // walking away ends the chat
+  if (ch.seated) {                                                    // sitting at a café: push the stick to stand up
+    if (mag > 0.35) standUp(ch);
+    else { ch.speed = 0; ch.pos.copy(ch.seated.pos); ch.heading = ch.seated.heading; ch.p.obj.position.set(ch.pos.x, 0.16, ch.pos.z); ch.p.obj.rotation.y = ch.heading;
+      ch.p.apply(pose(0, 0, C.waveT > 0 ? 'sit' : 'sit', { speed: 0, talk: ch.speaking ? mouthOpen() : 0, smile: 0.3 })); if (C.waveT > 0) C.waveT -= dt; return; }
+  }
   const fwd = new THREE.Vector3(Math.sin(C.camYaw), 0, Math.cos(C.camYaw)), right = new THREE.Vector3(-fwd.z, 0, fwd.x);
   const move = fwd.multiplyScalar(my).addScaledVector(right, mx);
   // momentum: build up speed, stop a little quicker, turn slower when running
@@ -3206,7 +3433,8 @@ function stepCharacter(dt) {
 function stepOtherHero(dt) {                                         // the hero you are not playing waits where you left them
   const o = CITYS.other; if (!o) return;
   o.p.obj.position.set(o.pos.x, sidewalkY(o.pos), o.pos.z); o.p.obj.rotation.y = o.heading;
-  o.p.apply(pose(0, 0, 'walk', { talk: o.speaking ? mouthOpen() : 0, speed: 0 }));
+  if (o.seated) { o.pos.copy(o.seated.pos); o.heading = o.seated.heading; o.p.obj.position.set(o.pos.x, 0.16, o.pos.z); o.p.obj.rotation.y = o.heading; }
+  o.p.apply(pose(0, 0, o.seated ? 'sit' : 'walk', { talk: o.speaking ? mouthOpen() : 0, speed: 0 }));
 }
 function swapHero() {
   const C = CITYS; if (!C.chars || C.driving || G.mode !== 'city') return;
@@ -3221,11 +3449,11 @@ function clearCity() {
   scene.remove(C.group);
   C.group.traverse(o => { if (o.geometry && !RIG.GEOS.has(o.geometry)) o.geometry.dispose(); });
   NIGHT.windows = NIGHT.windows.filter(m => !C.nightMats.includes(m)); NIGHT.neon = NIGHT.neon.filter(n => !C.nightNeon.includes(n));
-  Object.assign(C, { built: false, group: null, rects: [], vehicles: [], traffic: [], peds: [], driving: null, char: null, chars: null, other: null, met: 0, sea: null, humanPool: null });
+  Object.assign(C, { flags: [], seats: [], built: false, group: null, rects: [], vehicles: [], traffic: [], peds: [], driving: null, char: null, chars: null, other: null, met: 0, sea: null, humanPool: null });
 }
 let cityPickInGame = false;
 function openCityPick(inGame) {
-  cityPickInGame = inGame;
+  cityPickInGame = inGame; buildCityCards();
   document.querySelectorAll('.ccard').forEach(c => c.classList.toggle('sel', c.dataset.city === CITYS.theme));
   if (inGame) show('pause', false);
   show('cityPick', true);
@@ -3284,12 +3512,15 @@ function stepCity(dt) {
   if (C.driving) driveCity(C.driving, dt); else stepCharacter(dt);
   stepCityTraffic(dt); stepPeds(dt); stepOtherHero(dt);
   C.barkT = Math.max(0, (C.barkT || 0) - dt);
+  if (C.flags) { const ft = performance.now() / 1000; C.flags.forEach((f, i) => { f.rotation.y = Math.sin(ft * 2.2 + i) * 0.18; }); }
   if (C.sea) C.sea.material.color.setHSL(0.53, 0.68, 0.38 + Math.sin(performance.now() / 1400) * 0.02);
   // context buttons
   if (!C.driving) {
     const v = nearestVehicle(4.2), p = nearestPed(3.2);
     $('enterBtn').style.visibility = v ? 'visible' : 'hidden'; $('enterBtn').textContent = v && v.bike ? 'RIDE' : 'ENTER';
-    $('talkBtn').style.visibility = p && !C.convo ? 'visible' : 'hidden';
+    $('talkBtn').style.visibility = p && !C.convo && !C.char.seated ? 'visible' : 'hidden';
+    $('greetBtn').style.visibility = !C.convo && !C.char.seated && nearestPed(4.5) ? 'visible' : 'hidden';
+    const st = C.char.seated || nearestSeat(1.8); $('sitBtn').style.visibility = st ? 'visible' : 'hidden'; $('sitBtn').textContent = C.char.seated ? 'STAND' : 'SIT';
   }
   // expose the focus so the shared systems (sun, shadows, audio) follow it
   const f = C.driving || null;
@@ -3348,6 +3579,8 @@ function cityMinimap() {
   $('enterBtn').addEventListener('click', () => { audio.init(); enterVehicle(); });
   $('talkBtn').addEventListener('click', () => talk());
   $('swapBtn').addEventListener('click', () => swapHero());
+  $('greetBtn').addEventListener('click', () => greet());
+  $('sitBtn').addEventListener('click', () => toggleSit());
   $('exitBtn').addEventListener('click', () => exitVehicle());
   // drag on the 3D view to look around while walking
   let lx = null;
@@ -3363,7 +3596,7 @@ loadStep(90, 'Warming up tyres…');
 renderer.compile(scene, camera);
 loadStep(100, 'Ready');
 setTimeout(() => { show('loading', false); toMenu(); requestAnimationFrame(loop); }, 250);
-window.__G = { HUMANS, chooseCity, swapHero, VOICE, CITY_THEMES, CITYS, enterVehicle, exitVehicle, talk, GAR, CONTROLS, buildPlayer, G, player, rivals, police, traffic, input, S, NS, applyTime };
+window.__G = { greet, toggleSit, GOVS, cityTheme, HUMANS, chooseCity, swapHero, VOICE, CITY_THEMES, CITYS, enterVehicle, exitVehicle, talk, GAR, CONTROLS, buildPlayer, G, player, rivals, police, traffic, input, S, NS, applyTime };
 </script>
 </body>
 </html>
