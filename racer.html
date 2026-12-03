@@ -137,6 +137,15 @@ body:not(.embedded) .embed{display:none}
 #runBtn{width:74px;height:74px;background:#0b0d14b3;font-size:13px}
 #enterBtn{width:90px;height:90px;background:#1e8f4add;font-size:14px;visibility:hidden}
 .footctl button.on{filter:brightness(1.4)}
+.subs{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 28px);max-width:44%;text-align:center;font:600 15px/1.35 -apple-system,system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 10px #000c;opacity:0;transition:opacity .25s;pointer-events:none}
+.subs.show{opacity:1}.subs b{color:#ffd23f;font-weight:800}
+#swapBtn{width:58px;height:58px;background:#c77800d9;font-size:12px}
+#cityPick{background:radial-gradient(circle at 50% 30%,#1d2135,#07080d);z-index:30}
+.cpTitle{font-size:26px;font-weight:900;letter-spacing:1px;text-align:center}.cpTitle small{display:block;font-size:12px;font-weight:600;color:var(--mute);letter-spacing:0;margin-top:4px}
+.cgrid{display:grid;grid-template-columns:repeat(2,minmax(140px,210px));gap:12px}
+@media (orientation:landscape){.cgrid{grid-template-columns:repeat(4,minmax(130px,185px))}}
+.ccard{height:118px;border-radius:16px;padding:12px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;color:#fff;background:linear-gradient(160deg,var(--a),var(--b));box-shadow:inset 0 0 0 2px #ffffff30;font-size:18px;font-weight:900;text-shadow:0 1px 4px #0008}
+.ccard small{font-size:11px;font-weight:600;opacity:.95}.ccard.sel{box-shadow:inset 0 0 0 3px #fff,0 0 18px #ffffff40}
 .exitbtn{position:absolute;right:142px;top:calc(env(safe-area-inset-top) + 62px);pointer-events:auto;background:#b3122acc;border-radius:12px;padding:10px 16px;font-weight:900;color:#fff;box-shadow:inset 0 0 0 2px #ffffff40}
 .mbtn.gar{background:linear-gradient(90deg,#2a1d06,#3a2a0b);border-color:#ffc23d}
 #garage{justify-content:space-between;padding-top:calc(env(safe-area-inset-top) + 12px)}
@@ -186,7 +195,7 @@ body:not(.embedded) .embed{display:none}
       <button class="mbtn" data-mode="pursuit">Police Pursuit <small>escape the cops</small></button>
       <button class="mbtn" data-mode="trial">Time Trial <small>beat your best lap</small></button>
       <button class="mbtn" data-mode="free">Free Drive <small>open road · traffic</small></button>
-      <button class="mbtn city" data-mode="city">City Free Roam <small>walk · any car · bikes · people</small></button>
+      <button class="mbtn city" id="cityBtn">City Free Roam <small>4 cities · walk · any car · bikes · people</small></button>
     </div>
     <div class="opts">
       <label class="chip">🌗 <select id="tod"><option value="day">Day</option><option value="night">Night</option></select></label>
@@ -200,6 +209,16 @@ body:not(.embedded) .embed{display:none}
   </div>
 </section>
 
+<section class="screen off" id="cityPick">
+  <div class="cpTitle">CHOOSE YOUR CITY<small>you can change it later from the pause menu</small></div>
+  <div class="cgrid">
+    <button class="ccard" data-city="downtown" style="--a:#1c2740;--b:#c2185b">Downtown<small>skyscrapers · neon · busy streets</small></button>
+    <button class="ccard" data-city="palmbay" style="--a:#ff8a80;--b:#00b8d4">Palm Bay<small>beach · pastel buildings · palm trees</small></button>
+    <button class="ccard" data-city="oldtown" style="--a:#7b3b26;--b:#d7b98e">Old Town<small>brick houses · tiled roofs · cobblestones</small></button>
+    <button class="ccard" data-city="desert" style="--a:#c9803f;--b:#5f8a3c">Sun Valley<small>desert town · adobe · cactus</small></button>
+  </div>
+  <button class="chip" id="cityBack">Back</button>
+</section>
 <section class="screen off" id="garage">
   <div class="gtop"><button class="pbtn alt" id="garageBack">‹ Back</button><div class="credits" id="credits">0 cr</div></div>
   <p class="ghint">Drag to rotate the car</p>
@@ -271,7 +290,8 @@ body:not(.embedded) .embed{display:none}
     <div class="meter"><small>DAMAGE</small><div><i id="dmgBar"></i></div></div>
   </div>
   <div class="joy" id="joy" style="display:none"><i id="joyKnob"></i></div>
-  <div class="footctl" id="footCtl" style="display:none"><button id="talkBtn">TALK</button><button id="runBtn">RUN</button><button id="enterBtn">ENTER</button></div>
+  <div class="subs" id="subs"></div>
+  <div class="footctl" id="footCtl" style="display:none"><button id="swapBtn">SWAP</button><button id="talkBtn">TALK</button><button id="runBtn">RUN</button><button id="enterBtn">ENTER</button></div>
   <button class="exitbtn" id="exitBtn" style="display:none">EXIT</button>
   <div class="steerzone" id="steerZone"><i id="steerKnob"></i><span>slide to steer</span></div>
   <div class="ctl" id="ctl">
@@ -290,6 +310,7 @@ body:not(.embedded) .embed{display:none}
     <button class="pbtn" id="resumeBtn">Resume</button>
     <button class="pbtn alt" id="restartBtn">Restart</button>
     <button class="pbtn alt" id="pauseAudio">Audio settings</button>
+    <button class="pbtn alt" id="pauseCity" style="display:none">Change city</button>
     <button class="pbtn alt" id="quitBtn">Main Menu</button>
     <button class="pbtn alt embed" id="homePause">⌂ Exit to Home</button>
   </div>
@@ -1878,7 +1899,7 @@ function startMode(mode) {
   resetRace(); show('menu', false); show('results', false); show('pause', false); show('hud', true); show('pbars', mode === 'pursuit');
   G.state = 'count'; camera.position.copy(player.pos).add(new THREE.Vector3(0, 3, 0));
   previewing = false; music.start(1.5); musicLabel(); tiltZero = null;
-  if (mode === 'city') { enterCity(); G.state = 'race'; G.count = 0; flash('STREET CITY', 'Walk up to any car or bike and tap ENTER', 2.5); }
+  if (mode === 'city') { enterCity(); G.state = 'race'; G.count = 0; flash((CITY_THEMES[CITYS.theme] || CITY_THEMES.downtown).name.toUpperCase(), 'TALK to people · SWAP hero · ENTER any car or bike', 2.5); }
   else cityControls();
 }
 function endPursuit(escaped) {
@@ -1990,7 +2011,7 @@ addEventListener('keydown', e => {
   if (KEYS[e.code]) { input[KEYS[e.code]] = true; e.preventDefault(); }
   if (e.code === 'KeyC' && !e.repeat) G.cam = (G.cam + 1) % 3;
   if (e.code === 'KeyR' && !e.repeat) toggleReverse();
-  if (G.mode === 'city' && G.state === 'race' && !e.repeat) { if (e.code === 'KeyE' || e.code === 'KeyF') { CITYS.driving ? exitVehicle() : enterVehicle(); } if (e.code === 'KeyT') talk(); }
+  if (G.mode === 'city' && G.state === 'race' && !e.repeat) { if (e.code === 'KeyE' || e.code === 'KeyF') { CITYS.driving ? exitVehicle() : enterVehicle(); } if (e.code === 'KeyT') talk(); if (e.code === 'KeyQ') swapHero(); }
   if (e.code === 'Escape') setPause(G.state !== 'paused');
 });
 addEventListener('keyup', e => { if (KEYS[e.code]) input[KEYS[e.code]] = false; });
@@ -2013,6 +2034,10 @@ $('ctl').addEventListener('pointermove', e => {          // slide a thumb betwee
 }));
 $('ctl').addEventListener('contextmenu', e => e.preventDefault());
 document.querySelectorAll('.mbtn[data-mode]').forEach(b => b.addEventListener('click', () => startMode(b.dataset.mode)));
+$('cityBtn').addEventListener('click', () => { audio.init(); openCityPick(false); });
+document.querySelectorAll('.ccard').forEach(c => c.addEventListener('click', () => chooseCity(c.dataset.city)));
+$('cityBack').addEventListener('click', () => { show('cityPick', false); if (cityPickInGame) show('pause', true); });
+$('pauseCity').addEventListener('click', () => openCityPick(true));
 $('helpBtn').addEventListener('click', () => show('help', true)); $('helpClose').addEventListener('click', () => show('help', false));
 let previewing = false;
 const muteLabel = () => { $('muteBtn').textContent = audio.muted ? '🔇' : '🔊'; $('audioBtn').textContent = audio.muted ? '🔇 Audio' : '🔊 Audio'; $('muteAll').textContent = audio.muted ? 'Unmute all' : 'Mute all'; };
@@ -2183,143 +2208,245 @@ function toggleReverse() { if (G.state !== 'race') return; if (G.mode === 'city'
    ===================================================================== */
 const CITYS = {
   built: false, group: null, ox: CX + 2600, oz: CZ + 2600, N: 6, SP: 80, RW: 8, SW: 4,
-  rects: [], vehicles: [], traffic: [], peds: [], driving: null, char: null, met: 0, camYaw: 0, talkT: 0, bubble: null, pools: null
+  rects: [], vehicles: [], traffic: [], peds: [], driving: null, char: null, chars: null, other: null, ci: 0, met: 0, camYaw: 0, convo: null, barkT: 0, pools: null,
+  theme: store.get('sf-city', 'downtown'), nightMats: [], nightNeon: []
 };
+const CITY_THEMES = {
+  downtown: { name: 'Downtown', road: '#3a3d43', walk: '#a9aaa6', grass: '#4c8a2c', ground: '#55594f', lineY: '#e8b923', bld: ['#d8d3c8', '#8c96a3', '#b4794f', '#e9e9ea', '#5f6b7a', '#c2b59b'], hMin: 10, hMax: 80, hSmall: 48, tree: 'round', neon: 0.55, roof: 'flat', winDark: '#3b4250', glass: '#9fc4e8', park: 7, peds: 'city' },
+  palmbay: { name: 'Palm Bay', road: '#46484e', walk: '#e6d7b9', grass: '#7cae3c', ground: '#e3cf9f', lineY: '#f4f4f4', bld: ['#f7b7c5', '#9fe3d9', '#ffd6a5', '#fdfdfd', '#c9b6f2', '#ffe08a', '#a8d8ff'], hMin: 7, hMax: 28, hSmall: 18, tree: 'palm', neon: 0.85, roof: 'flat', winDark: '#3d5866', glass: '#8fe0ff', park: 5, beach: true, peds: 'beach' },
+  oldtown: { name: 'Old Town', road: '#6a645c', cobble: true, walk: '#bcae97', grass: '#5b8a34', ground: '#5d7a3a', lineY: '#e9e2d0', bld: ['#a8553a', '#c98a5e', '#e8dcc2', '#8e4a32', '#d9c7a3', '#b56e4a', '#efe6d2'], hMin: 8, hMax: 17, hSmall: 14, tree: 'cone', neon: 0.12, roof: 'pitched', winDark: '#2b2622', glass: '#c9d6dd', park: 5, peds: 'smart' },
+  desert: { name: 'Sun Valley', road: '#4c4844', walk: '#d8bf94', grass: '#c9a46a', ground: '#d4b07a', lineY: '#e8b923', bld: ['#d9a46c', '#e6c08f', '#c47f4f', '#f1dcb5', '#b8693f', '#e9cfa2'], hMin: 5, hMax: 14, hSmall: 10, tree: 'cactus', neon: 0.3, roof: 'flat', winDark: '#3a2c22', glass: '#a9c7d6', park: 4, peds: 'desert' }
+};
+const HEROES = [
+  { name: 'Marco', female: false, s: 1.03, w: 1.1, skin: '#c68a5c', shirt: '#f4f4f4', jacket: '#4b5a3a', top: 'jacket', pants: '#2c3e5c', bottom: 'jeans', hair: '#141414', hairStyle: 'fade', facial: 'beard', shoes: '#f2f2f2', sole: '#f2f2f2', bag: '#2b2f36', glasses: false, watch: true, backpack: false, voice: { seed: 3, pitch: 0.86, rate: 1.0 } },
+  { name: 'Nina', female: true, s: 0.98, w: 1.0, skin: '#e0ac82', shirt: '#14a39b', jacket: '#151515', top: 'tank', pants: '#1d2a44', bottom: 'jeans', hair: '#2b1d12', hairStyle: 'ponytail', facial: 'none', shoes: '#151515', sole: '#f2f2f2', bag: '#2b2f36', glasses: true, watch: true, backpack: false, voice: { seed: 5, pitch: 1.18, rate: 1.03 } }
+];
+function treeGeos(kind) {
+  const M = l => mergeGeometries(l, false);
+  if (kind === 'palm') {
+    const trunk = new THREE.CylinderGeometry(0.16, 0.28, 7, 8, 8).translate(0, 3.5, 0), tp = trunk.attributes.position;
+    for (let i = 0; i < tp.count; i++) { const y = tp.getY(i); tp.setX(i, tp.getX(i) + y * y * 0.012); }
+    trunk.computeVertexNormals();
+    const leaves = []; for (let k = 0; k < 9; k++) leaves.push(new THREE.BoxGeometry(0.6, 0.05, 3.1).translate(0, 0, 1.55).rotateX(0.38 + (k % 3) * 0.16).rotateY(k * Math.PI * 2 / 9).translate(0.59, 7, 0));
+    leaves.push(new THREE.SphereGeometry(0.38, 10, 8).translate(0.59, 6.85, 0));
+    return { trunk, crown: M(leaves), tc: '#8a6a45', cc: '#3f8f3a' };
+  }
+  if (kind === 'cone') return { trunk: new THREE.CylinderGeometry(0.18, 0.26, 1.6, 7).translate(0, 0.8, 0), crown: new THREE.ConeGeometry(1.35, 5.4, 9).translate(0, 4.1, 0), tc: '#5b3b22', cc: '#2f5e2a' };
+  if (kind === 'cactus') return { trunk: M([new THREE.CylinderGeometry(0.34, 0.4, 4.2, 10).translate(0, 2.1, 0), new THREE.SphereGeometry(0.34, 10, 8).translate(0, 4.2, 0), new THREE.CapsuleGeometry(0.21, 1.1, 4, 8).translate(0.78, 2.75, 0), new THREE.CylinderGeometry(0.19, 0.19, 0.6, 8).rotateZ(Math.PI / 2).translate(0.5, 2.0, 0), new THREE.CapsuleGeometry(0.19, 0.9, 4, 8).translate(-0.72, 2.35, 0), new THREE.CylinderGeometry(0.17, 0.17, 0.55, 8).rotateZ(Math.PI / 2).translate(-0.45, 1.75, 0)]), crown: null, tc: '#4f7f3a' };
+  return { trunk: new THREE.CylinderGeometry(0.25, 0.35, 3, 6).translate(0, 1.5, 0), crown: new THREE.IcosahedronGeometry(2.4, 1).translate(0, 4.05, 0), tc: '#5b3b22', cc: '#3f7a2a', flat: true };
+}
 const PED_LINES = ['Nice ride! 🔥', 'Hey! Lovely day in the city.', 'Have you tried the night race?', 'Watch out for the cops on the highway!', 'I love the sound of that V8!',
   'Welcome to Street City!', 'Bonjour ! Ça va ?', 'مرحبا! كيف حالك؟', 'Drive safe, friend.', 'Is that the new Voltra? So quiet!', 'The garage has gold rims now 😎', 'Nice weather for a drive.'];
 const roadX = i => CITYS.ox + (i - (CITYS.N - 1) / 2) * CITYS.SP;
 const roadZ = j => CITYS.oz + (j - (CITYS.N - 1) / 2) * CITYS.SP;
 const cityBounds = () => { const h = (CITYS.N - 1) / 2 * CITYS.SP + CITYS.RW + 6; return { x0: CITYS.ox - h, x1: CITYS.ox + h, z0: CITYS.oz - h, z1: CITYS.oz + h }; };
 
-// ---------- people: one jointed human rig shared by the player, riders and pedestrians ----------
-const SKIN = ['#f3d2b3', '#e8b98f', '#d19a6a', '#b07a4f', '#8a5a3b', '#5e3b26', '#f6dcc6'];
-const SHIRTS = ['#d4141b', '#1748c4', '#f2b705', '#1f6f3a', '#f4f4f4', '#2b2f36', '#ff7a1f', '#6a2bd1', '#00a6c8', '#ff4fa3', '#8a9a5b', '#c9b38a', '#7a0f1e', '#4b6a88'];
-const PANTS = ['#1d2a44', '#2b2f36', '#5d4037', '#3a3f4a', '#6b5b45', '#151515', '#3c5a7a', '#c2b59b'];
-const HAIR = ['#141414', '#2b1d12', '#4a2f1a', '#7a4a20', '#b88a4a', '#d9c08a', '#8a8a8a', '#5a1f12'];
-const SHOES = ['#f2f2f2', '#151515', '#5d4037', '#2b2f36', '#b3121a', '#1748c4'];
+// ---------- people: detailed jointed human rig shared by the player, riders and pedestrians ----------
+const SKIN = ['#f3d2b3', '#e8b98f', '#d19a6a', '#c68a5c', '#b07a4f', '#8a5a3b', '#5e3b26', '#f6dcc6'];
+const SHIRTS = ['#d4141b', '#1748c4', '#f2b705', '#1f6f3a', '#f4f4f4', '#2b2f36', '#ff7a1f', '#6a2bd1', '#00a6c8', '#ff4fa3', '#8a9a5b', '#c9b38a', '#7a0f1e', '#4b6a88', '#f4f4f4', '#151515'];
+const JACKETS = ['#2b2f36', '#4b5a3a', '#6b4a2e', '#1d2a44', '#7a0f1e', '#c9b38a', '#151515', '#8a8f96', '#3a2a20'];
+const PANTS = ['#2b2f36', '#5d4037', '#3a3f4a', '#6b5b45', '#151515', '#c2b59b', '#4b5a3a'];
+const DENIM = ['#2c3e5c', '#3c5a7a', '#1d2a44', '#55708f', '#222831', '#6f88a8'];
+const HAIR = ['#141414', '#1f150e', '#2b1d12', '#4a2f1a', '#7a4a20', '#b88a4a', '#d9c08a', '#8a8a8a', '#5a1f12'];
+const SHOES = ['#f2f2f2', '#151515', '#5d4037', '#2b2f36', '#b3121a', '#1748c4', '#c9b38a'];
+const NAMES_M = ['Omar', 'Tony', 'Jordan', 'Ali', 'Chris', 'Sam', 'Diego', 'Karim', 'Ben', 'Luca'], NAMES_F = ['Maya', 'Lea', 'Nadia', 'Sofia', 'Yasmine', 'Chloe', 'Ines', 'Rosa', 'Emma', 'Lina'];
 const pick = a => a[Math.floor(Math.random() * a.length)];
-function randomLook() {
-  const female = Math.random() < 0.5;
+const LOOK_STYLE = {
+  city: { jacket: 0.35, tank: 0.12, shorts: 0.15, glasses: 0.15, cap: 0.12 },
+  beach: { jacket: 0.04, tank: 0.45, shorts: 0.62, glasses: 0.55, cap: 0.15 },
+  smart: { jacket: 0.6, tank: 0.03, shorts: 0.05, glasses: 0.1, cap: 0.05 },
+  desert: { jacket: 0.1, tank: 0.25, shorts: 0.35, glasses: 0.45, cap: 0.4 }
+};
+function randomLook(style) {
+  const S = LOOK_STYLE[style] || LOOK_STYLE.city, r = Math.random, female = r() < 0.5;
+  const top = r() < S.jacket ? 'jacket' : r() < S.tank ? 'tank' : r() < 0.35 ? 'long' : 'tee';
+  const bottom = female && r() < 0.3 ? 'skirt' : r() < S.shorts ? 'shorts' : r() < 0.55 ? 'jeans' : 'pants';
+  let hairStyle = female ? pick(['long', 'long', 'ponytail', 'bun', 'curly', 'bob']) : pick(['fade', 'fade', 'buzz', 'curly', 'short', 'bald']);
+  if (r() < S.cap) hairStyle = 'cap';
   return {
-    female, s: (female ? 0.94 : 1.0) + (Math.random() - 0.5) * 0.12, w: 0.9 + Math.random() * 0.28,
-    skin: pick(SKIN), shirt: pick(SHIRTS), pants: pick(PANTS), hair: pick(HAIR), shoes: pick(SHOES), bag: pick(SHIRTS),
-    hairStyle: female ? pick(['long', 'long', 'bun', 'short', 'cap']) : pick(['short', 'short', 'short', 'cap', 'bald']),
-    skirt: female && Math.random() < 0.35, shorts: Math.random() < 0.18, longSleeves: Math.random() < 0.45, backpack: Math.random() < 0.25
+    female, s: (female ? 0.95 : 1.0) + (r() - 0.5) * 0.1, w: 0.92 + r() * 0.25,
+    skin: pick(SKIN), shirt: pick(SHIRTS), jacket: pick(JACKETS), pants: bottom === 'jeans' || bottom === 'shorts' && r() < 0.6 ? pick(DENIM) : pick(PANTS),
+    hair: pick(HAIR), shoes: pick(SHOES), sole: r() < 0.7 ? '#f2f2f2' : '#1a1a1a', bag: pick(SHIRTS),
+    top, bottom, hairStyle, facial: !female && r() < 0.55 ? pick(['stubble', 'stubble', 'beard', 'goatee']) : 'none',
+    glasses: r() < S.glasses, backpack: r() < 0.18, watch: r() < 0.4,
+    name: female ? pick(NAMES_F) : pick(NAMES_M),
+    voice: { seed: Math.floor(r() * 1000), pitch: female ? 1.05 + r() * 0.35 : 0.72 + r() * 0.3, rate: 0.93 + r() * 0.15 }
   };
 }
-// pose: just describes what the body is doing; rigPose() turns it into joint matrices
-function pose(phase, amp, state) { return { phase, amp, state }; }
+// pose: what the body is doing; rigPose() turns it into joint matrices
+function pose(phase, amp, state, extra) { return Object.assign({ phase, amp, state }, extra); }
 const RIG = (() => {
-  const merge = list => mergeGeometries(list.map(g => { const n = g.index ? g : g; return n; }), false);
-  const capSphere = (top) => new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, top);
-  const torsoG = new THREE.LatheGeometry([[0, 0], [0.13, 0], [0.126, 0.07], [0.118, 0.15], [0.132, 0.26], [0.152, 0.36], [0.15, 0.44], [0.12, 0.5], [0.06, 0.53], [0, 0.535]].map(([x, y]) => new THREE.Vector2(x, y)), 20);
-  const hairLongG = merge([capSphere(1.9), new THREE.CapsuleGeometry(0.62, 1.6, 4, 12).translate(0, -1.15, -0.45).scale(1.05, 1, 0.55)]);
-  const hairBunG = merge([capSphere(1.75), new THREE.SphereGeometry(0.42, 12, 10).translate(0, 0.55, -0.85)]);
-  const capG = merge([capSphere(1.35), new THREE.CylinderGeometry(0.95, 0.95, 0.06, 20).scale(1, 1, 0.9).translate(0, 0.16, 0.55)]);
-  const P = [
-    // name, geometry, colour key, is skin
-    ['pelvis', new THREE.SphereGeometry(1, 16, 10), 'pantsOrSkirt'],
+  const merge = list => mergeGeometries(list, false);
+  const capSphere = top => new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, top);
+  const prof = (k, y0) => [[0, y0], [0.13 * k, y0], [0.126 * k, 0.07], [0.118 * k, 0.15], [0.132 * k, 0.26], [0.152 * k, 0.36], [0.152 * k, 0.44], [0.122 * k, 0.5], [0.06 * k, 0.535], [0, 0.54]].map(([x, y]) => new THREE.Vector2(x, y));
+  const torsoG = new THREE.LatheGeometry(prof(1, 0), 24);
+  const jacketG = new THREE.LatheGeometry(prof(1.075, -0.05).slice(1, -1), 24, 0.42, Math.PI * 2 - 0.84);
+  const curlyG = (() => {                                            // bumpy curls: displaced icosphere
+    const g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = Math.sin(v.x * 13) * Math.sin(v.y * 11 + 1) * Math.sin(v.z * 12 + 2); v.multiplyScalar(1.08 + 0.09 * n); if (v.y < -0.15) v.multiplyScalar(0.85); p.setXYZ(i, v.x, v.y, v.z); }
+    g.computeVertexNormals(); return g;
+  })();
+  const shoeG = merge([new THREE.BoxGeometry(0.092, 0.06, 0.19).translate(0, 0.008, 0.02), new THREE.SphereGeometry(0.047, 12, 8).scale(1, 0.62, 1).translate(0, 0.0, 0.11)]);
+  const glassesG = merge([new THREE.BoxGeometry(0.036, 0.022, 0.006).translate(0.034, 0, 0), new THREE.BoxGeometry(0.036, 0.022, 0.006).translate(-0.034, 0, 0), new THREE.BoxGeometry(0.03, 0.005, 0.005), new THREE.BoxGeometry(0.004, 0.005, 0.11).translate(0.054, 0.004, -0.055), new THREE.BoxGeometry(0.004, 0.005, 0.11).translate(-0.054, 0.004, -0.055)]);
+  const P = [                                                        // [name, geometry, colour key]
+    ['pelvis', new THREE.SphereGeometry(1, 18, 12), 'hips'],
     ['torso', torsoG, 'shirt'],
-    ['neck', new THREE.CylinderGeometry(0.048, 0.055, 0.12, 12), 'skin'],
-    ['head', new THREE.SphereGeometry(1, 22, 16), 'skin'],
-    ['nose', new THREE.ConeGeometry(0.017, 0.045, 8).rotateX(Math.PI / 2), 'skin'],
-    ['eyeL', new THREE.SphereGeometry(0.013, 8, 6), 'eye'],
-    ['eyeR', new THREE.SphereGeometry(0.013, 8, 6), 'eye'],
-    ['upperArmL', new THREE.CapsuleGeometry(0.046, 0.2, 4, 10), 'shirt'],
-    ['upperArmR', new THREE.CapsuleGeometry(0.046, 0.2, 4, 10), 'shirt'],
-    ['forearmL', new THREE.CapsuleGeometry(0.038, 0.19, 4, 10), 'sleeve'],
-    ['forearmR', new THREE.CapsuleGeometry(0.038, 0.19, 4, 10), 'sleeve'],
-    ['handL', new THREE.SphereGeometry(1, 10, 8), 'skin'],
-    ['handR', new THREE.SphereGeometry(1, 10, 8), 'skin'],
-    ['thighL', new THREE.CapsuleGeometry(0.07, 0.3, 4, 12), 'leg'],
-    ['thighR', new THREE.CapsuleGeometry(0.07, 0.3, 4, 12), 'leg'],
-    ['shinL', new THREE.CapsuleGeometry(0.05, 0.32, 4, 10), 'shin'],
-    ['shinR', new THREE.CapsuleGeometry(0.05, 0.32, 4, 10), 'shin'],
-    ['footL', new THREE.BoxGeometry(0.1, 0.07, 0.25), 'shoes'],
-    ['footR', new THREE.BoxGeometry(0.1, 0.07, 0.25), 'shoes'],
-    ['hairShort', capSphere(1.75), 'hair'],
-    ['hairLong', hairLongG, 'hair'],
-    ['hairBun', hairBunG, 'hair'],
-    ['cap', capG, 'bag'],
-    ['helmet', new THREE.SphereGeometry(1, 20, 14), 'bag'],
-    ['skirt', new THREE.CylinderGeometry(0.16, 0.25, 0.34, 18, 1, true), 'pants'],
+    ['jacket', jacketG, 'jacket'],
+    ['deltL', new THREE.SphereGeometry(0.062, 14, 10), 'upperSleeve'], ['deltR', new THREE.SphereGeometry(0.062, 14, 10), 'upperSleeve'],
+    ['neck', new THREE.CylinderGeometry(0.046, 0.054, 0.12, 14), 'skin'],
+    ['head', new THREE.SphereGeometry(1, 28, 20), 'skin'],
+    ['jaw', new THREE.SphereGeometry(1, 18, 12), 'skin'],
+    ['earL', new THREE.SphereGeometry(1, 10, 8), 'skin'], ['earR', new THREE.SphereGeometry(1, 10, 8), 'skin'],
+    ['nose', merge([new THREE.ConeGeometry(0.017, 0.042, 10).rotateX(Math.PI / 2), new THREE.SphereGeometry(0.014, 8, 6).translate(0, -0.008, 0.012)]), 'skin'],
+    ['eyeWL', new THREE.SphereGeometry(0.0145, 12, 8), 'eyeWhite'], ['eyeWR', new THREE.SphereGeometry(0.0145, 12, 8), 'eyeWhite'],
+    ['irisL', new THREE.SphereGeometry(0.0078, 10, 8), 'iris'], ['irisR', new THREE.SphereGeometry(0.0078, 10, 8), 'iris'],
+    ['browL', new THREE.BoxGeometry(0.034, 0.0075, 0.012), 'brow'], ['browR', new THREE.BoxGeometry(0.034, 0.0075, 0.012), 'brow'],
+    ['mouth', new THREE.SphereGeometry(1, 14, 8), 'lips'],
+    ['beard', new THREE.SphereGeometry(1, 24, 10, Math.PI / 2 - 1.35, 2.7, Math.PI * 0.56, Math.PI * 0.36), 'facial'],
+    ['hairShort', capSphere(1.72), 'hair'],
+    ['hairFade', merge([capSphere(1.5), new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, 1.2).scale(0.96, 0.8, 1.02).translate(0, 0.3, 0.04)]), 'hair'],
+    ['hairCurly', curlyG, 'hair'],
+    ['hairLong', merge([capSphere(1.9), new THREE.CapsuleGeometry(0.62, 1.6, 4, 14).translate(0, -1.15, -0.45).scale(1.05, 1, 0.55)]), 'hair'],
+    ['hairBob', merge([capSphere(2.0), new THREE.CylinderGeometry(1.02, 1.12, 0.9, 24, 1, true).translate(0, -0.4, -0.06)]), 'hair'],
+    ['hairBun', merge([capSphere(1.75), new THREE.SphereGeometry(0.42, 12, 10).translate(0, 0.55, -0.85)]), 'hair'],
+    ['hairPony', merge([capSphere(1.75), new THREE.SphereGeometry(0.26, 10, 8).translate(0, 0.25, -1.0), new THREE.CapsuleGeometry(0.2, 1.15, 4, 10).rotateX(0.3).translate(0, -0.42, -1.18)]), 'hair'],
+    ['cap', merge([capSphere(1.38), new THREE.CylinderGeometry(0.95, 0.95, 0.06, 20).scale(1, 1, 0.9).translate(0, 0.16, 0.6)]), 'bag'],
+    ['helmet', new THREE.SphereGeometry(1, 22, 16), 'bag'],
+    ['glasses', glassesG, 'glasses'],
+    ['upperArmL', new THREE.CapsuleGeometry(0.047, 0.2, 4, 12), 'upperSleeve'], ['upperArmR', new THREE.CapsuleGeometry(0.047, 0.2, 4, 12), 'upperSleeve'],
+    ['forearmL', new THREE.CapsuleGeometry(0.039, 0.19, 4, 12), 'sleeve'], ['forearmR', new THREE.CapsuleGeometry(0.039, 0.19, 4, 12), 'sleeve'],
+    ['handL', new THREE.SphereGeometry(1, 12, 10), 'skin'], ['handR', new THREE.SphereGeometry(1, 12, 10), 'skin'],
+    ['watch', new THREE.CylinderGeometry(0.043, 0.043, 0.022, 14), 'watch'],
+    ['thighL', new THREE.CapsuleGeometry(0.072, 0.3, 4, 14), 'leg'], ['thighR', new THREE.CapsuleGeometry(0.072, 0.3, 4, 14), 'leg'],
+    ['shinL', new THREE.CapsuleGeometry(0.052, 0.32, 4, 12), 'shin'], ['shinR', new THREE.CapsuleGeometry(0.052, 0.32, 4, 12), 'shin'],
+    ['shoeL', shoeG, 'shoes'], ['shoeR', shoeG, 'shoes'],
+    ['soleL', new THREE.BoxGeometry(0.1, 0.024, 0.265).translate(0, -0.03, 0.035), 'sole'], ['soleR', new THREE.BoxGeometry(0.1, 0.024, 0.265).translate(0, -0.03, 0.035), 'sole'],
+    ['skirt', new THREE.CylinderGeometry(0.16, 0.25, 0.34, 20, 1, true), 'pants'],
     ['backpack', new THREE.BoxGeometry(0.3, 0.38, 0.14), 'bag'],
   ];
   const index = {}; P.forEach(([n], i) => index[n] = i);
+  const GEOS = new Set(P.map(p => p[1]));
+  const SMALL = new Set(['eyeWL', 'eyeWR', 'irisL', 'irisR', 'browL', 'browR', 'mouth', 'nose', 'earL', 'earR', 'watch', 'glasses']);
+  const CLOTH = new Set(['shirt', 'jacket', 'upperSleeve', 'sleeve', 'hips', 'leg', 'shin', 'pants', 'bag']);
+  const _c1 = new THREE.Color(), _c2 = new THREE.Color();
   const colourOf = (look, key) => {
     switch (key) {
-      case 'pantsOrSkirt': return look.skirt ? look.pants : look.pants;
-      case 'sleeve': return look.longSleeves ? look.shirt : look.skin;
-      case 'leg': return look.skirt ? look.skin : look.pants;
-      case 'shin': return (look.skirt || look.shorts) ? look.skin : look.pants;
-      case 'eye': return '#1a1410';
+      case 'hips': return look.pants;
+      case 'upperSleeve': return look.top === 'jacket' ? look.jacket : look.top === 'tank' ? look.skin : look.shirt;
+      case 'sleeve': return look.top === 'jacket' ? look.jacket : look.top === 'long' ? look.shirt : look.skin;
+      case 'leg': return look.bottom === 'skirt' ? look.skin : look.pants;
+      case 'shin': return (look.bottom === 'skirt' || look.bottom === 'shorts') ? look.skin : look.pants;
+      case 'facial': return look.facial === 'stubble' ? '#' + _c1.set(look.skin).lerp(_c2.set(look.hair), 0.55).getHexString() : look.hair;
+      case 'brow': return '#' + _c1.set(look.hair).multiplyScalar(0.7).getHexString();
+      case 'lips': return '#' + _c1.set(look.skin).lerp(_c2.set('#8a3a3a'), 0.45).multiplyScalar(0.85).getHexString();
+      case 'eyeWhite': return '#efebe4';
+      case 'iris': return '#2a1a10';
+      case 'glasses': return '#0e0e10';
+      case 'watch': return '#2a2c30';
       default: return look[key];
     }
   };
+  const isSkin = (look, key) => key === 'skin' || key === 'lips' || colourOf(look, key) === look.skin;
+  const HAIRMAP = { short: 'hairShort', buzz: 'hairShort', cap: 'hairShort', fade: 'hairFade', curly: 'hairCurly', long: 'hairLong', bob: 'hairBob', bun: 'hairBun', ponytail: 'hairPony' };
   const visibleFor = (look, name) => {
-    if (name === 'hairShort') return look.hairStyle === 'short' || look.hairStyle === 'cap';
-    if (name === 'hairLong') return look.hairStyle === 'long';
-    if (name === 'hairBun') return look.hairStyle === 'bun';
+    if (name.startsWith('hair')) return HAIRMAP[look.hairStyle] === name;
     if (name === 'cap') return look.hairStyle === 'cap';
     if (name === 'helmet') return look.hairStyle === 'helmet';
-    if (name === 'skirt') return !!look.skirt;
+    if (name === 'jacket') return look.top === 'jacket';
+    if (name === 'skirt') return look.bottom === 'skirt';
     if (name === 'backpack') return !!look.backpack;
+    if (name === 'glasses') return !!look.glasses && look.hairStyle !== 'helmet';
+    if (name === 'watch') return !!look.watch;
+    if (name === 'beard') return look.facial && look.facial !== 'none' && look.hairStyle !== 'helmet';
     return true;
   };
-  return { P, index, colourOf, visibleFor };
+  // fabric: soft grey weave so one texture works under any tint
+  const cloth = noiseTex(128, 128, '#ececec', 22, g => { g.globalAlpha = 0.08; g.fillStyle = '#000'; for (let k = 0; k < 128; k += 2) { g.fillRect(0, k, 128, 1); } g.globalAlpha = 0.05; for (let k = 0; k < 128; k += 3) g.fillRect(k, 0, 1, 128); });
+  cloth.repeat.set(3, 3);
+  const denim = noiseTex(128, 128, '#e4e8ee', 30, g => { g.globalAlpha = 0.1; g.strokeStyle = '#000'; for (let k = -128; k < 128; k += 3) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 128, 128); g.stroke(); } });
+  denim.repeat.set(3, 3);
+  return { P, index, GEOS, SMALL, CLOTH, colourOf, isSkin, visibleFor, cloth, denim };
 })();
 // joint maths: fills out[i] with each part's matrix relative to the person's feet
-const _R = { m: new THREE.Matrix4(), t: new THREE.Matrix4(), r: new THREE.Matrix4(), s: new THREE.Matrix4(), e: new THREE.Euler(), q: new THREE.Quaternion(), v: new THREE.Vector3(), one: new THREE.Vector3(1, 1, 1) };
+const _R = { t: new THREE.Matrix4(), r: new THREE.Matrix4(), s: new THREE.Matrix4(), e: new THREE.Euler(), root: new THREE.Matrix4(), zero: new THREE.Matrix4().makeScale(0, 0, 0) };
 function jm(parent, x, y, z, rx = 0, ry = 0, rz = 0) { return parent.clone().multiply(_R.t.makeTranslation(x, y, z)).multiply(_R.r.makeRotationFromEuler(_R.e.set(rx, ry, rz, 'XYZ'))); }
+const sc = (m, x, y, z) => m.multiply(_R.s.makeScale(x, y, z));
 function rigPose(look, p, out) {
-  const s = look.s, w = look.w, f = look.female, a = p.amp || 0, ph = p.phase || 0, st = p.state || 'walk';
-  const time = performance.now() / 1000;
-  let thL = 0, thR = 0, knL = 0.06, knR = 0.06, uaL = 0.06, uaR = 0.06, elL = -0.18, elR = -0.18, sideL = 0.08, sideR = -0.08, bob = 0, roll = 0, twist = 0, lean = 0, hipDrop = 0;
-  if (st === 'walk' && a > 0.01) {
-    const sL = Math.sin(ph), sR = Math.sin(ph + Math.PI);
-    thL = -sL * a * 0.8; thR = -sR * a * 0.8;
-    knL = 0.08 + a * 1.15 * Math.max(0, -Math.cos(ph)); knR = 0.08 + a * 1.15 * Math.max(0, -Math.cos(ph + Math.PI));
-    uaL = sL * a * 0.75; uaR = sR * a * 0.75; elL = elR = -(0.22 + a * 0.55);
-    bob = (Math.abs(Math.cos(ph)) - 0.5) * 0.045 * a; roll = Math.sin(ph) * 0.035 * a; twist = Math.sin(ph) * 0.14 * a; lean = a > 0.8 ? 0.18 : 0.03;
-  } else if (st === 'walk') {                                       // idle: breathing and a little sway
-    bob = Math.sin(time * 1.6) * 0.004; roll = Math.sin(time * 0.7) * 0.012; uaL = 0.04; uaR = 0.04;
-  } else if (st === 'wave') {
-    sideR = -2.55; uaR = -0.25; elR = -0.6 - Math.sin(time * 9) * 0.35; uaL = 0.05;
-  } else if (st === 'sit') {
-    thL = thR = -1.45; knL = knR = 1.4; uaL = uaR = -0.85; elL = elR = -0.55; hipDrop = -0.42; sideL = 0.16; sideR = -0.16;
-  } else if (st === 'down') {
-    sideL = 1.2; sideR = -1.2; uaL = uaR = -0.3; elL = elR = -0.4; thL = -0.15; thR = 0.1; knL = 0.3; knR = 0.1;
+  const s = look.s, w = look.w, f = look.female, st = p.state || 'walk', T = performance.now() / 1000, seed = (look.voice ? look.voice.seed : 7) * 0.013;
+  const a = Math.min(1, p.amp || 0), r = Math.min(1, p.run || 0), ph = p.phase || 0, idle = Math.max(0, 1 - a * 2.5);
+  const sp = Math.sin(ph), cp = Math.cos(ph);
+  // walk / run cycle (thigh +x swings the leg back, elbow -x bends the forearm forward)
+  const stride = 0.5 * a + 0.3 * r, lift = 0.75 * a + 0.9 * r;
+  let thL = -sp * stride, thR = sp * stride;
+  let knL = 0.07 + 0.1 * r + lift * Math.max(0, -cp), knR = 0.07 + 0.1 * r + lift * Math.max(0, cp);
+  let uaL = sp * (0.4 * a + 0.38 * r), uaR = -sp * (0.4 * a + 0.38 * r);
+  let elL = -(0.18 + 0.25 * a + 1.1 * r), elR = elL;
+  let sideL = 0.07 + 0.04 * r, sideR = -sideL;
+  let bob = (Math.abs(cp) - 0.6) * (0.04 * a + 0.06 * r), roll = sp * 0.04 * a + (p.roll || 0), twist = sp * (0.1 * a + 0.08 * r), lean = 0.02 + 0.2 * r + (p.lean || 0);
+  let hipDrop = 0, hipX = 0, headPitch = 0, lookY = p.look || 0;
+  if (idle > 0 && (st === 'walk' || st === 'talk')) {                // weight shift, breathing, glancing around
+    const sh = Math.sin(T * 0.45 + seed * 9);
+    hipX = sh * 0.02 * idle; roll += sh * 0.03 * idle;
+    knL += Math.max(0, -sh) * 0.14 * idle; knR += Math.max(0, sh) * 0.14 * idle; thL -= Math.max(0, -sh) * 0.07 * idle; thR -= Math.max(0, sh) * 0.07 * idle;
+    bob += Math.sin(T * 1.6 + seed) * 0.004 * idle; uaL += 0.02; uaR += 0.02;
+    if (p.look === undefined) lookY += (Math.sin(T * 0.31 + seed * 5) * 0.4 + Math.sin(T * 0.83 + seed) * 0.15) * idle;
   }
-  const hipY = 0.93 * s + hipDrop, hipHalf = (f ? 0.098 : 0.088) * w, shY = 0.47 * s, shHalf = (f ? 0.165 : 0.195) * w;
-  const root = _R.m.identity();
-  const pelvis = jm(root, 0, hipY + bob, 0, lean * 0.3, twist * -0.5, roll);
+  if (st === 'wave') { sideR = -2.5; uaR = -0.2; elR = -0.5 - Math.sin(T * 9) * 0.35; uaL = 0.05; }
+  else if (st === 'talk') { uaR = -0.22; elR = -0.75 - Math.sin(T * 2.6 + seed) * 0.3; sideR = -0.18; elL = -0.4 - Math.sin(T * 1.9 + seed * 3) * 0.18; uaL = -0.08; }
+  else if (st === 'phone') { uaR = -0.42; elR = -2.1; sideR = -0.32; headPitch = 0.38; lookY = 0; uaL = -0.15; elL = -1.1; sideL = 0.2; }
+  else if (st === 'sit') { thL = thR = -1.45; knL = knR = 1.4; uaL = uaR = -0.85; elL = elR = -0.55; hipDrop = -0.42; sideL = 0.16; sideR = -0.16; lean = 0.25; bob = 0; roll = p.roll || 0; twist = 0; }
+  else if (st === 'down') { sideL = 1.2; sideR = -1.2; uaL = uaR = -0.3; elL = elR = -0.4; thL = -0.15; thR = 0.1; knL = 0.3; knR = 0.1; bob = 0; roll = 0; twist = 0; lookY = 0; }
+  for (let i = 0; i < out.length; i++) out[i].copy(_R.zero);
   const I = RIG.index, set = (name, m) => out[I[name]].copy(m);
-  set('pelvis', pelvis.clone().multiply(_R.s.makeScale((f ? 0.17 : 0.155) * w, 0.12, 0.11 * w)));
-  const chest = jm(pelvis, 0, 0.04, 0, lean, twist, -roll * 0.5);
-  set('torso', chest.clone().multiply(_R.s.makeScale((f ? 1.12 : 1.32) * w, s, 0.78 * w)));
+  const hipY = 0.93 * s + hipDrop, hipHalf = (f ? 0.1 : 0.088) * w, shY = 0.47 * s, shHalf = (f ? 0.162 : 0.195) * w;
+  const pelvis = jm(_R.root.identity(), hipX, hipY + bob, 0, lean * 0.3, -twist * 0.6, roll);
+  set('pelvis', sc(pelvis.clone(), (f ? 0.172 : 0.155) * w, 0.125, 0.112 * w));
+  const chest = jm(pelvis, 0, 0.04, 0, lean, twist, -roll * 0.6);
+  const torsoX = (f ? 1.1 : 1.32) * w, torsoZ = (f ? 0.8 : 0.8) * w;
+  set('torso', sc(chest.clone(), torsoX, s, torsoZ)); set('jacket', sc(chest.clone(), torsoX, s, torsoZ));
   set('backpack', jm(chest, 0, 0.3 * s, -0.17 * w));
-  const neck = jm(chest, 0, 0.52 * s, 0.005, -lean * 0.6, -twist * 0.8, 0);
+  // head
+  const lk = Math.max(-1.1, Math.min(1.1, lookY));
+  const neck = jm(chest, 0, 0.52 * s, 0.005, -lean * 0.7 + headPitch * 0.4, -twist * 0.8 + lk * 0.55, roll * 0.3);
   set('neck', neck.clone().multiply(_R.t.makeTranslation(0, 0.05, 0)));
-  const head = jm(neck, 0, 0.17 * s, 0.01);
-  const headS = (f ? 0.92 : 1) * s;
-  set('head', head.clone().multiply(_R.s.makeScale(0.093 * headS, 0.118 * headS, 0.105 * headS)));
-  set('nose', jm(head, 0, -0.005, 0.105 * headS));
-  set('eyeL', jm(head, 0.035 * headS, 0.022 * headS, 0.088 * headS)); set('eyeR', jm(head, -0.035 * headS, 0.022 * headS, 0.088 * headS));
-  const hs = s => head.clone().multiply(_R.t.makeTranslation(0, 0.012 * headS, -0.008)).multiply(_R.s.makeScale(0.1 * headS * s, 0.124 * headS * s, 0.112 * headS * s));
-  set('hairShort', hs(1.04)); set('hairLong', hs(1.05)); set('hairBun', hs(1.04)); set('cap', hs(1.1)); set('helmet', head.clone().multiply(_R.s.makeScale(0.15 * headS, 0.16 * headS, 0.16 * headS)));
-  set('skirt', jm(pelvis, 0, -0.14, 0).multiply(_R.s.makeScale(w, 1, w)));
-  for (const [side, sgn, th, kn, ua, el, sd] of [['L', 1, thL, knL, uaL, elL, sideL], ['R', -1, thR, knR, uaR, elR, sideR]]) {
-    const sh = jm(chest, sgn * shHalf, shY, 0, ua, 0, sd);
-    set('upperArm' + side, sh.clone().multiply(_R.t.makeTranslation(0, -0.145 * s, 0)).multiply(_R.s.makeScale(w, s, w)));
-    const elb = jm(sh, 0, -0.29 * s, 0, el, 0, 0);
-    set('forearm' + side, elb.clone().multiply(_R.t.makeTranslation(0, -0.133 * s, 0)).multiply(_R.s.makeScale(w, s, w)));
-    set('hand' + side, elb.clone().multiply(_R.t.makeTranslation(0, -0.29 * s, 0.005)).multiply(_R.s.makeScale(0.033, 0.058 * s, 0.022)));
-    const hip = jm(pelvis, sgn * hipHalf, -0.03, 0, th, 0, 0);
-    set('thigh' + side, hip.clone().multiply(_R.t.makeTranslation(0, -0.22 * s, 0)).multiply(_R.s.makeScale(w, s, w)));
-    const knee = jm(hip, 0, -0.44 * s, 0, kn, 0, 0);
-    set('shin' + side, knee.clone().multiply(_R.t.makeTranslation(0, -0.21 * s, 0)).multiply(_R.s.makeScale(w * 0.98, s, w * 0.98)));
-    set('foot' + side, jm(knee, 0, -0.43 * s, 0.05, -kn * 0.6 - th * 0.4, 0, 0));
+  const hS = (f ? 0.93 : 1) * s, head = jm(neck, 0, 0.17 * s, 0.012, headPitch * 0.6, lk * 0.45, 0);
+  const hp = (x, y, z) => head.clone().multiply(_R.t.makeTranslation(x * hS, y * hS, z * hS));
+  set('head', sc(head.clone(), 0.093 * hS, 0.118 * hS, 0.105 * hS));
+  set('jaw', sc(hp(0, -0.06, 0.024), (f ? 0.064 : 0.074) * hS, 0.055 * hS, 0.075 * hS));
+  set('earL', sc(hp(0.091, 0.002, -0.006), 0.013 * hS, 0.03 * hS, 0.021 * hS)); set('earR', sc(hp(-0.091, 0.002, -0.006), 0.013 * hS, 0.03 * hS, 0.021 * hS));
+  set('nose', sc(hp(0, -0.004, 0.106), hS, hS, hS));
+  const blink = ((T + seed * 31) % 4.3) < 0.12 ? 0.12 : 1;
+  for (const [sd, x] of [['L', 0.034], ['R', -0.034]]) {
+    set('eyeW' + sd, sc(hp(x, 0.02, 0.087), hS, hS * blink, hS));
+    set('iris' + sd, sc(hp(x, 0.02, 0.0975), hS, hS * blink, hS * 0.6));
+    set('brow' + sd, sc(hp(x, 0.046, 0.094).multiply(_R.r.makeRotationZ(x > 0 ? -0.12 : 0.12)), hS, hS, hS));
   }
+  const open = p.talk ? p.talk : 0;
+  set('mouth', sc(hp(0, -0.049 - open * 0.004, 0.097), 0.024 * hS, (0.0055 + open * 0.012) * hS, 0.011 * hS));
+  const bs = look.facial === 'goatee' ? [0.62, 1.03, 1.1] : look.facial === 'stubble' ? [1.02, 1.01, 1.06] : [1.06, 1.04, 1.1];
+  set('beard', sc(hp(0, -0.004, 0.004), 0.093 * hS * bs[0], 0.118 * hS * bs[1], 0.105 * hS * bs[2]));
+  const hairS = k => sc(hp(0, 0.012, -0.008), 0.1 * hS * k, 0.124 * hS * k, 0.112 * hS * k);
+  set('hairShort', hairS(look.hairStyle === 'buzz' ? 0.985 : 1.03)); set('hairFade', hairS(1.0)); set('hairCurly', hairS(0.98));
+  set('hairLong', hairS(1.05)); set('hairBob', hairS(1.03)); set('hairBun', hairS(1.04)); set('hairPony', hairS(1.04)); set('cap', hairS(1.09));
+  set('helmet', sc(head.clone(), 0.15 * hS, 0.16 * hS, 0.16 * hS));
+  set('glasses', sc(hp(0, 0.022, 0.104), hS, hS, hS));
+  // arms and legs
+  for (const [sd, sgn, th, kn, ua, el, sdA] of [['L', 1, thL, knL, uaL, elL, sideL], ['R', -1, thR, knR, uaR, elR, sideR]]) {
+    const sh = jm(chest, sgn * shHalf, shY, -0.005, ua, 0, sdA);
+    set('delt' + sd, sc(sh.clone(), w, s, w));
+    set('upperArm' + sd, sc(sh.clone().multiply(_R.t.makeTranslation(0, -0.145 * s, 0)), w, s, w));
+    const elb = jm(sh, 0, -0.29 * s, 0, el, 0, 0);
+    set('forearm' + sd, sc(elb.clone().multiply(_R.t.makeTranslation(0, -0.133 * s, 0)), w, s, w));
+    if (sd === 'L') set('watch', sc(elb.clone().multiply(_R.t.makeTranslation(0, -0.245 * s, 0)), w, 1, w));
+    set('hand' + sd, sc(elb.clone().multiply(_R.t.makeTranslation(0, -0.3 * s, 0.006)), 0.034, 0.062 * s, 0.024));
+    const hip = jm(pelvis, sgn * hipHalf, -0.03, 0, th, 0, sgn * 0.02);
+    set('thigh' + sd, sc(hip.clone().multiply(_R.t.makeTranslation(0, -0.22 * s, 0)), w, s, w));
+    const knee = jm(hip, 0, -0.44 * s, 0, kn, 0, 0);
+    set('shin' + sd, sc(knee.clone().multiply(_R.t.makeTranslation(0, -0.21 * s, 0)), w * 0.98, s, w * 0.98));
+    const foot = jm(knee, 0, -0.43 * s, 0, -kn - th * 0.5, 0, -sgn * 0.02);
+    set('shoe' + sd, foot); set('sole' + sd, foot);
+  }
+  set('skirt', sc(jm(pelvis, 0, -0.14, 0), w * (f ? 1.05 : 1), 1, w));
   return out;
 }
 // the player and bike riders: individual meshes driven by the same joint maths
@@ -2327,12 +2454,15 @@ function makePerson(look) {
   look = Object.assign(randomLook(), look);
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const parts = RIG.P.map(([name, geo, key]) => {
-    const skin = key === 'skin' || (key === 'sleeve' && !look.longSleeves) || (key === 'shin' && (look.skirt || look.shorts));
-    const me = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: RIG.colourOf(look, key), roughness: skin ? 0.55 : 0.85, side: name === 'skirt' ? THREE.DoubleSide : THREE.FrontSide }));
-    me.matrixAutoUpdate = false; me.castShadow = true; me.visible = RIG.visibleFor(look, name); body.add(me); return me;
+    const skin = RIG.isSkin(look, key), clothes = !skin && RIG.CLOTH.has(key);
+    const denimy = clothes && (key === 'leg' || key === 'shin' || key === 'hips' || key === 'pants') && (look.bottom === 'jeans' || look.bottom === 'shorts');
+    const mat = skin ? new THREE.MeshPhysicalMaterial({ color: RIG.colourOf(look, key), roughness: 0.5, sheen: 0.4, sheenColor: '#ffb9a0', sheenRoughness: 0.6 })
+      : new THREE.MeshStandardMaterial({ color: RIG.colourOf(look, key), map: clothes ? (denimy ? RIG.denim : RIG.cloth) : null, roughness: key === 'glasses' ? 0.1 : key === 'hair' || key === 'facial' ? 0.7 : key === 'eyeWhite' || key === 'iris' ? 0.25 : 0.88, metalness: key === 'glasses' || key === 'watch' ? 0.5 : 0, side: name === 'skirt' || name === 'jacket' ? THREE.DoubleSide : THREE.FrontSide });
+    const me = new THREE.Mesh(geo, mat);
+    me.matrixAutoUpdate = false; me.castShadow = !RIG.SMALL.has(name); me.visible = RIG.visibleFor(look, name); body.add(me); return me;
   });
   const mats = RIG.P.map(() => new THREE.Matrix4());
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.4, 16), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.3, depthWrite: false }));
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 18), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.3, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.03; g.add(shadow);
   const person = { obj: g, body, look, apply(p) {
     rigPose(look, p, mats); parts.forEach((me, i) => me.matrix.copy(mats[i]));
@@ -2340,6 +2470,72 @@ function makePerson(look) {
   } };
   person.apply(pose(0, 0, 'walk'));
   return person;
+}
+
+// ---------- voices: people really speak (Web Speech API), with subtitles ----------
+const VOICE = {
+  ok: typeof speechSynthesis !== 'undefined', list: [],
+  F: /samantha|karen|moira|tessa|victoria|fiona|serena|susan|allison|\bava\b|zoe|nicky|female|am[ée]lie|audrey|marie|aur[ée]lie|laila|mariam|zira|hazel|catherine|kate|joana|paulina|sara|amira|hoda|salma/i,
+  M: /daniel|fred|alex|aaron|arthur|gordon|rishi|oliver|\bmale|thomas|nicolas|maged|tarik|david|mark|james|ralph|reed|eddy|rocko|grandpa|nathan|\btom\b|evan|lee|naayf|hamed/i,
+  init() { if (!this.ok) return; const load = () => { this.list = speechSynthesis.getVoices() || []; }; load(); try { speechSynthesis.addEventListener('voiceschanged', load); } catch (e) { speechSynthesis.onvoiceschanged = load; } },
+  has(lang) { return this.list.some(v => v.lang.replace('_', '-').toLowerCase().startsWith(lang.slice(0, 2))); },
+  choose(lang, female, seed) {
+    const pool = this.list.filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(lang.slice(0, 2)));
+    if (!pool.length) return null;
+    const exact = pool.filter(v => v.lang.replace('_', '-').toLowerCase() === lang.toLowerCase()), base = exact.length ? exact : pool;
+    const g = base.filter(v => (female ? this.F : this.M).test(v.name)), use = g.length ? g : base;
+    return use[seed % use.length];
+  },
+  say(text, lang, voice, female, onend) {
+    const est = 0.7 + text.split(/\s+/).length * 0.38 / (voice.rate || 1);
+    const live = this.ok && !audio.muted && this.list.length > 0, t0 = performance.now();
+    let done = false; const finish = () => { if (done) return; done = true; clearTimeout(tm); onend && onend(); };
+    let tm = setTimeout(finish, (est + (live ? 3 : 0)) * 1000);
+    const failed = () => { clearTimeout(tm); tm = setTimeout(finish, Math.max(0, est * 1000 - (performance.now() - t0))); };   // keep the subtitle up for a natural length
+    if (!live) return;
+    try {
+      const u = new SpeechSynthesisUtterance(text); u.lang = lang; const v = this.choose(lang, female, voice.seed); if (v) u.voice = v;
+      u.pitch = voice.pitch; u.rate = voice.rate; u.volume = Math.min(1, (audio.set.master ?? 0.9) * Math.max(0.5, audio.set.env ?? 0.75) * 1.3);
+      u.onend = finish; u.onerror = failed; speechSynthesis.speak(u);
+    } catch (e) { failed(); }
+  },
+  stop() { if (this.ok) try { speechSynthesis.cancel(); } catch (e) { } }
+};
+VOICE.init();
+const CHATS = [
+  { me: 'Hey, how is it going?', them: ['Not bad at all. Just enjoying the sun.', 'Busy day, but I can\'t complain.', 'Pretty good, thanks for asking!'] },
+  { me: 'Do you know a good place to eat around here?', them: ['Try the diner two blocks down. Best burgers in town.', 'There is a taco truck by the park. Trust me on that one.'] },
+  { me: 'Nice day, right?', them: ['Perfect weather for a drive.', 'A little too hot for me, honestly.'] },
+  { me: 'Have you seen any fast cars around?', them: ['A red supercar flew past an hour ago. So loud!', 'Only the police. They are everywhere today.'] },
+  { me: 'Excuse me, which way to the park?', them: ['Straight ahead, then left at the lights.', 'It is right around the corner. You can\'t miss it.'] },
+  { me: 'I love this city.', them: ['Me too. There is always something going on.', 'Wait until you see it at night!'] },
+  { me: 'Is that your car over there?', them: ['I wish! Mine is the old one with the scratches.', 'Nope. I take the bus, it\'s cheaper.'] },
+];
+const CHATS_FR = [{ me: 'Salut ! Ça va ?', them: ['Ça va bien, merci ! Et toi ?', 'Oui, très bien. Belle journée, non ?'] }];
+const CHATS_AR = [{ me: 'السلام عليكم، كيف حالك؟', them: ['وعليكم السلام! الحمد لله، بخير.', 'بخير، شكراً! الجو جميل اليوم.'] }];
+const BYES = ['Take care!', 'See you around!', 'Thanks, have a good one.', 'Cool, catch you later.'];
+const BARKS = {
+  near: ['Hey! Watch it!', 'Slow down!', 'Are you crazy?', 'Whoa!'],
+  hit: ['Ouch!', 'Hey!', 'Ow, my back!'],
+  jack: ['Hey! That\'s my car!', 'Take it, take it!', 'Not again!'],
+  bump: ['Excuse me!', 'Watch where you\'re going.', 'Oh, sorry!']
+};
+function subtitle(name, text) {
+  const el = $('subs'); if (!el) return;
+  el.innerHTML = name ? `<b>${name}:</b> ${text.replace(/</g, '&lt;')}` : ''; el.classList.toggle('show', !!name);
+}
+function speak(who, text, lang, onend) {
+  who.speaking = true; subtitle(who.look.name, text); duckMusic(true);
+  VOICE.say(text, lang || 'en-US', who.look.voice, who.look.female, () => { who.speaking = false; onend && onend(); });
+}
+function duckMusic(on) {
+  if (!audio.bus) return; const t = audio.ctx.currentTime;
+  audio.bus.music.gain.setTargetAtTime(audio.set.music * (on ? 0.3 : 1), t, 0.2);
+}
+function bark(who, kind) {
+  const C = CITYS; if (C.convo || (C.barkT || 0) > 0 || !who || !who.look) return;
+  const me = C.driving ? C.driving.pos : C.char.pos; if (who.pos.distanceTo(me) > 18) return;
+  C.barkT = 2.5; speak(who, pick(BARKS[kind]), 'en-US', () => { subtitle(''); duckMusic(false); });
 }
 
 // ---------- motorbike ----------
@@ -2367,7 +2563,7 @@ function makeBike(color) {
     const t = new THREE.Mesh(tyre, [CARS.mats.tread, CARS.mats.wall, CARS.mats.wall]); t.castShadow = true; w.add(t); w.add(new THREE.Mesh(rim, CARS.mats.rimDark));
     wheels.push(w);
   }
-  const rider = makePerson({ female: false, s: 1, w: 1, skin: '#e0ac69', shirt: '#151515', pants: '#1d2a44', shoes: '#151515', bag: color, hairStyle: 'helmet', longSleeves: true, skirt: false, shorts: false, backpack: false });
+  const rider = makePerson({ female: false, s: 1, w: 1.05, skin: '#e0ac69', shirt: '#151515', jacket: '#151515', top: 'jacket', pants: '#1d2a44', bottom: 'jeans', shoes: '#151515', bag: color, hairStyle: 'helmet', facial: 'none', glasses: false, watch: false, backpack: false });
   rider.apply(pose(0, 0, 'sit')); rider.obj.position.set(0, 0.42, -0.32); rider.obj.visible = false; body.add(rider.obj);
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 2.4), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.3, depthWrite: false })); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.04; car.add(blob);
   return { obj: car, body, wheels, holders, tailM, rider, len: 2.1, bike: true, paint };
@@ -2377,12 +2573,16 @@ function makeBike(color) {
 function buildCity() {
   const C = CITYS, grp = C.group = new THREE.Group(); scene.add(grp);
   const add = o => { grp.add(o); return o; };
-  const N = C.N, SP = C.SP, RW = C.RW, b = cityBounds(), W = b.x1 - b.x0 + 40;
-  const road = add(new THREE.Mesh(new THREE.PlaneGeometry(W, W), new THREE.MeshStandardMaterial({ map: (() => { const t = noiseTex(256, 256, '#3a3d43', 26); t.repeat.set(W / 12, W / 12); return t; })(), roughness: 0.9 })));
+  const N = C.N, SP = C.SP, RW = C.RW, b = cityBounds(), W = b.x1 - b.x0 + 40, TH = CITY_THEMES[C.theme] || CITY_THEMES.downtown;
+  C.nightMats = []; C.nightNeon = [];
+  const wallM = new THREE.MeshStandardMaterial({ color: '#8a8f96', roughness: 0.8 });
+  const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshStandardMaterial({ map: (() => { const t = noiseTex(128, 128, TH.ground, 30); t.repeat.set(160, 160); return t; })(), roughness: 1, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 })));
+  ground.rotation.x = -Math.PI / 2; ground.position.set(C.ox, -0.02, C.oz); ground.receiveShadow = true;
+  const road = add(new THREE.Mesh(new THREE.PlaneGeometry(W, W), new THREE.MeshStandardMaterial({ map: (() => { const t = noiseTex(256, 256, TH.road, 26, TH.cobble ? (gg => { gg.strokeStyle = 'rgba(0,0,0,.35)'; gg.lineWidth = 3; for (let y = 0; y < 256; y += 21) for (let x = (y / 21 % 2) * 14; x < 256; x += 28) { gg.beginPath(); gg.roundRect(x + 1, y + 1, 26, 19, 6); gg.stroke(); } }) : null); t.repeat.set(W / (TH.cobble ? 6 : 12), W / (TH.cobble ? 6 : 12)); return t; })(), roughness: 0.9 })));
   road.rotation.x = -Math.PI / 2; road.position.set(C.ox, 0.005, C.oz); road.receiveShadow = true;
   NIGHT.cityRoad = road.material;
   // lane markings: double yellow centre + dashed lane dividers + crosswalks (instanced)
-  const yellow = new THREE.MeshBasicMaterial({ color: '#e8b923' }), white = new THREE.MeshBasicMaterial({ color: '#e9e9e9' });
+  const yellow = new THREE.MeshBasicMaterial({ color: TH.lineY }), white = new THREE.MeshBasicMaterial({ color: '#e9e9e9' });
   const marks = [], dashes = [], zebra = [];
   for (let i = 0; i < N; i++) for (let j = 0; j < N - 1; j++) {
     const segLen = SP - 2 * RW - 6;
@@ -2400,18 +2600,19 @@ function buildCity() {
   inst(new THREE.PlaneGeometry(0.15, 3), white, dashes, ([x, z, v], mm) => mm.compose(new THREE.Vector3(x, 0.02, z), flatQ(v), new THREE.Vector3(1, 1, 1)));
   inst(new THREE.PlaneGeometry(1.2, 3.2), white, zebra, ([x, z, v], mm) => mm.compose(new THREE.Vector3(x, 0.02, z), flatQ(!v), new THREE.Vector3(1, 1, 1)));
   // blocks: sidewalks, buildings, parks
-  const walk = new THREE.MeshStandardMaterial({ map: (() => { const t = noiseTex(128, 128, '#a9aaa6', 18, g => { g.strokeStyle = 'rgba(0,0,0,.18)'; for (let k = 0; k <= 128; k += 32) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, 128); g.moveTo(0, k); g.lineTo(128, k); g.stroke(); } }); t.repeat.set(16, 16); return t; })(), roughness: 0.9 });
-  const lit = [], win = noiseTex(64, 128, '#3b4250', 10, g => { for (let y = 6; y < 128; y += 12) for (let x = 5; x < 64; x += 11) { lit.push([x, y, Math.random() < 0.5]); g.fillStyle = Math.random() < 0.55 ? '#9fc4e8' : '#2a303b'; g.fillRect(x, y, 7, 7); } });
+  const walk = new THREE.MeshStandardMaterial({ map: (() => { const t = noiseTex(128, 128, TH.walk, 18, g => { g.strokeStyle = 'rgba(0,0,0,.18)'; for (let k = 0; k <= 128; k += 32) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, 128); g.moveTo(0, k); g.lineTo(128, k); g.stroke(); } }); t.repeat.set(16, 16); return t; })(), roughness: 0.9 });
+  const lit = [], win = noiseTex(64, 128, TH.winDark, 10, g => { for (let y = 6; y < 128; y += 12) for (let x = 5; x < 64; x += 11) { lit.push([x, y, Math.random() < 0.5]); g.fillStyle = Math.random() < 0.55 ? TH.glass : '#2a303b'; g.fillRect(x, y, 7, 7); } });
   const winLit = noiseTex(64, 128, '#000', 0, g => { lit.forEach(([x, y, on]) => { if (on) { g.fillStyle = Math.random() < 0.8 ? '#ffd28a' : '#9fd0ff'; g.fillRect(x, y, 7, 7); } }); });
-  const bMats = ['#d8d3c8', '#8c96a3', '#b4794f', '#e9e9ea', '#5f6b7a', '#c2b59b'].map(c => new THREE.MeshStandardMaterial({ color: c, map: win, roughness: 0.6, metalness: 0.2, emissive: '#ffffff', emissiveMap: winLit, emissiveIntensity: G.night ? 0.65 : 0 }));
-  NIGHT.windows.push(...bMats);
-  const grass = new THREE.MeshStandardMaterial({ color: '#4c8a2c', roughness: 1 });
+  const bMats = TH.bld.map(c => new THREE.MeshStandardMaterial({ color: c, map: win, roughness: 0.6, metalness: 0.2, emissive: '#ffffff', emissiveMap: winLit, emissiveIntensity: G.night ? 0.65 : 0 }));
+  NIGHT.windows.push(...bMats); C.nightMats = bMats;
+  const grass = new THREE.MeshStandardMaterial({ color: TH.grass, roughness: 1 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: '#9c4630', roughness: 0.8 }), roofGeo = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4);
   const neonCols = ['#ff2d7a', '#2de1ff', '#b04dff', '#ffd02d', '#3dff8b'];
   const treeSpots = [];
   for (let bx = 0; bx < N - 1; bx++) for (let bz = 0; bz < N - 1; bz++) {
     const x0 = roadX(bx) + RW, x1 = roadX(bx + 1) - RW, z0 = roadZ(bz) + RW, z1 = roadZ(bz + 1) - RW, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, size = x1 - x0;
     const slab = add(new THREE.Mesh(new THREE.BoxGeometry(size, 0.16, size), walk)); slab.position.set(cx, 0.08, cz); slab.receiveShadow = true;
-    const inner = size - 2 * C.SW, park = (bx + bz * 3) % 7 === 3;
+    const inner = size - 2 * C.SW, park = (bx + bz * 3) % TH.park === 3 % TH.park;
     if (park) {
       const g2 = add(new THREE.Mesh(new THREE.BoxGeometry(inner, 0.2, inner), grass)); g2.position.set(cx, 0.1, cz); g2.receiveShadow = true;
       for (let k = 0; k < 9; k++) treeSpots.push([cx + (Math.random() - 0.5) * inner * 0.8, cz + (Math.random() - 0.5) * inner * 0.8, 0.8 + Math.random() * 0.6]);
@@ -2422,21 +2623,34 @@ function buildCity() {
     }
     const lots = Math.random() < 0.4 ? [[cx, cz, inner]] : [-1, 1].flatMap(sx => [-1, 1].map(sz => [cx + sx * inner / 4, cz + sz * inner / 4, inner / 2 - 2]));
     for (const [lx, lz, ls] of lots) {
-      const h = 10 + Math.random() * (ls > 40 ? 70 : 38), w = ls * (0.75 + Math.random() * 0.25), d = ls * (0.75 + Math.random() * 0.25);
+      const h = TH.hMin + Math.random() * ((ls > 40 ? TH.hMax : TH.hSmall) - TH.hMin), w = ls * (0.75 + Math.random() * 0.25), d = ls * (0.75 + Math.random() * 0.25);
       const geo = new THREE.BoxGeometry(w, h, d); const uv = geo.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * w / 9, uv.getY(k) * h / 7);
       const bm = add(new THREE.Mesh(geo, pick(bMats))); bm.position.set(lx, h / 2 + 0.16, lz); bm.castShadow = bm.receiveShadow = true;
-      if (Math.random() < 0.5) { const ac = add(new THREE.Mesh(new THREE.BoxGeometry(3, 1.5, 3), new THREE.MeshStandardMaterial({ color: '#9aa0a8' }))); ac.position.set(lx + (Math.random() - 0.5) * w * 0.5, h + 0.9, lz + (Math.random() - 0.5) * d * 0.5); }
-      if (Math.random() < 0.55) { const nc = pick(neonCols); const n = add(new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, 1.3, 0.3), new THREE.MeshStandardMaterial({ color: nc, emissive: nc, emissiveIntensity: G.night ? 3.5 : 0.3 }))); n.position.set(lx, 6 + Math.random() * 6, lz + (Math.random() < 0.5 ? d / 2 + 0.2 : -d / 2 - 0.2)); NIGHT.neon.push(n); }
+      if (TH.roof === 'pitched') { const rh = Math.min(w, d) * 0.32, rf = add(new THREE.Mesh(roofGeo, roofMat)); rf.scale.set(w * 1.06, rh, d * 1.06); rf.position.set(lx, h + 0.16 + rh / 2, lz); rf.castShadow = true; }
+      else if (Math.random() < 0.5) { const ac = add(new THREE.Mesh(new THREE.BoxGeometry(3, 1.5, 3), new THREE.MeshStandardMaterial({ color: '#9aa0a8' }))); ac.position.set(lx + (Math.random() - 0.5) * w * 0.5, h + 0.9, lz + (Math.random() - 0.5) * d * 0.5); }
+      if (Math.random() < TH.neon) { const nc = pick(neonCols); const n = add(new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, 1.3, 0.3), new THREE.MeshStandardMaterial({ color: nc, emissive: nc, emissiveIntensity: G.night ? 3.5 : 0.3 }))); n.position.set(lx, 6 + Math.random() * 6, lz + (Math.random() < 0.5 ? d / 2 + 0.2 : -d / 2 - 0.2)); NIGHT.neon.push(n); C.nightNeon.push(n); }
       C.rects.push({ x0: lx - w / 2 - 0.2, x1: lx + w / 2 + 0.2, z0: lz - d / 2 - 0.2, z1: lz + d / 2 + 0.2 });
     }
     for (let k = 0; k < 4; k++) treeSpots.push([x0 + 2 + (k % 2) * (size - 4), z0 + 2 + Math.floor(k / 2) * (size - 4), 0.55]);
   }
   // trees (instanced), streetlights + night light pools at every corner
-  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25, 0.35, 3, 6), new THREE.MeshStandardMaterial({ color: '#5b3b22' }), treeSpots.length);
-  const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.4, 1), new THREE.MeshStandardMaterial({ color: '#3f7a2a', flatShading: true, roughness: 0.9 }), treeSpots.length);
-  const mm = new THREE.Matrix4(), q0 = new THREE.Quaternion();
-  treeSpots.forEach(([x, z, s], n) => { mm.compose(new THREE.Vector3(x, 1.6 * s + 0.16, z), q0, new THREE.Vector3(s, s, s)); trunk.setMatrixAt(n, mm); mm.compose(new THREE.Vector3(x, 4.2 * s + 0.16, z), q0, new THREE.Vector3(s, s, s)); crown.setMatrixAt(n, mm); });
-  trunk.castShadow = crown.castShadow = true; add(trunk); add(crown);
+  const TG = treeGeos(TH.tree), mm = new THREE.Matrix4(), q0 = new THREE.Quaternion(), qy = new THREE.Quaternion(), upY = new THREE.Vector3(0, 1, 0);
+  if (TH.beach) for (let z = b.z0 + 6; z < b.z1; z += 14) treeSpots.push([b.x1 + 8 + Math.random() * 6, z, 0.9 + Math.random() * 0.3, -0.02]);
+  const trunk = new THREE.InstancedMesh(TG.trunk, new THREE.MeshStandardMaterial({ color: TG.tc, roughness: 0.9 }), treeSpots.length);
+  const crown = TG.crown ? new THREE.InstancedMesh(TG.crown, new THREE.MeshStandardMaterial({ color: TG.cc, flatShading: !!TG.flat, roughness: 0.9, side: THREE.DoubleSide }), treeSpots.length) : null;
+  treeSpots.forEach(([x, z, s, y], n) => { qy.setFromAxisAngle(upY, Math.random() * 6.28); mm.compose(new THREE.Vector3(x, y === undefined ? 0.16 : y, z), qy, new THREE.Vector3(s, s, s)); trunk.setMatrixAt(n, mm); if (crown) crown.setMatrixAt(n, mm); });
+  trunk.castShadow = true; add(trunk); if (crown) { crown.castShadow = true; add(crown); }
+  if (TH.beach) {                                                   // sand, sea and umbrellas past the east sea wall
+    const sand = add(new THREE.Mesh(new THREE.PlaneGeometry(70, W + 400), new THREE.MeshStandardMaterial({ map: (() => { const t = noiseTex(128, 128, '#ead6a6', 26); t.repeat.set(10, 60); return t; })(), roughness: 1 })));
+    sand.rotation.x = -Math.PI / 2; sand.position.set(b.x1 + 35, 0.0, C.oz);
+    const sea = add(new THREE.Mesh(new THREE.PlaneGeometry(1400, W + 1400), new THREE.MeshStandardMaterial({ color: '#1d8fb3', roughness: 0.12, metalness: 0.25 })));
+    sea.rotation.x = -Math.PI / 2; sea.position.set(b.x1 + 70 + 700, 0.01, C.oz); C.sea = sea;
+    for (let k = 0; k < 14; k++) { const u = new THREE.Group(), col = pick(['#ff4f6d', '#ffd23f', '#2de1ff', '#ffffff', '#3ddc84']);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.4, 6), wallM); pole.position.y = 1.2; u.add(pole);
+      const top = new THREE.Mesh(new THREE.ConeGeometry(1.5, 0.6, 12), new THREE.MeshStandardMaterial({ color: col, roughness: 0.7, side: THREE.DoubleSide })); top.position.y = 2.4; top.castShadow = true; u.add(top);
+      const towel = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.8), new THREE.MeshStandardMaterial({ color: pick(['#ff7a1f', '#1748c4', '#ff4fa3', '#f2b705']) })); towel.rotation.x = -Math.PI / 2; towel.position.set(0.9, 0.02, 0.3); u.add(towel);
+      u.position.set(b.x1 + 22 + Math.random() * 35, 0, b.z0 + 10 + Math.random() * (b.z1 - b.z0 - 20)); add(u); }
+  }
   const corners = [];
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) for (const [sx, sz] of [[1, 1], [-1, -1]]) corners.push([roadX(i) + sx * (RW + 1), roadZ(j) + sz * (RW + 1)]);
   const steelM = new THREE.MeshStandardMaterial({ color: '#7d858f', metalness: 0.8, roughness: 0.4 });
@@ -2447,8 +2661,7 @@ function buildCity() {
   C.pools = inst(new THREE.PlaneGeometry(18, 18), new THREE.MeshBasicMaterial({ map: pt, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8 }), corners, ([x, z], m4) => m4.compose(new THREE.Vector3(x, 0.2, z), flatQ(true), new THREE.Vector3(1, 1, 1)));
   C.pools.visible = G.night; NIGHT.cityPools = C.pools;
   // boundary walls
-  const wallM = new THREE.MeshStandardMaterial({ color: '#8a8f96', roughness: 0.8 });
-  for (const [x, z, w, d] of [[C.ox, b.z0 - 1, W, 2], [C.ox, b.z1 + 1, W, 2], [b.x0 - 1, C.oz, 2, W], [b.x1 + 1, C.oz, 2, W]]) { const wl = add(new THREE.Mesh(new THREE.BoxGeometry(w, 3, d), wallM)); wl.position.set(x, 1.5, z); }
+  for (const [x, z, w, d, hh] of [[C.ox, b.z0 - 1, W, 2, 3], [C.ox, b.z1 + 1, W, 2, 3], [b.x0 - 1, C.oz, 2, W, 3], [b.x1 + 1, C.oz, 2, W, TH.beach ? 0.9 : 3]]) { const wl = add(new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), wallM)); wl.position.set(x, hh / 2, z); }
 
   // ---------- vehicles: parked cars, parked bikes, your garage car ----------
   const MODELS_ALL = ['fury', 'voltra', 'kronos', 'rallye', 'titan'], TK = ['sedan', 'suv', 'van', 'sedan', 'suv'];
@@ -2479,13 +2692,10 @@ function buildCity() {
     startSegment(T); T.u = Math.random() * 0.8; T.pos = segPoint(T.seg, T.u, new THREE.Vector3()); T.heading = Math.atan2(T.di, T.dj); C.traffic.push(T);
   }
   // pedestrians (instanced body parts, animated every frame)
-  buildPeds(36);
-  // the player's character and speech bubble
-  C.char = { p: makePerson({ female: false, s: 1.02, w: 1.05, skin: '#d19a6a', shirt: '#1748c4', pants: '#1d2a44', hair: '#141414', shoes: '#f2f2f2', hairStyle: 'short', longSleeves: false, skirt: false, shorts: false, backpack: false }), pos: new THREE.Vector3(), heading: 0, phase: 0, speed: 0 };
-  grp.add(C.char.p.obj);
-  const bc = document.createElement('canvas'); bc.width = 512; bc.height = 128; C.bubbleCanvas = bc;
-  const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace;
-  C.bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: bt, depthTest: false, transparent: true })); C.bubble.scale.set(4.4, 1.1, 1); C.bubble.visible = false; C.bubble.renderOrder = 10; grp.add(C.bubble);
+  buildPeds(36, TH.peds);
+  // the two playable heroes (SWAP between them)
+  C.chars = HEROES.map(h => { const c = { p: makePerson(Object.assign({}, h, { voice: Object.assign({}, h.voice) })), pos: new THREE.Vector3(), heading: 0, phase: 0, speed: 0, roll: 0, step: false, speaking: false }; c.look = c.p.look; grp.add(c.p.obj); return c; });
+  C.char = C.chars[C.ci]; C.other = C.chars[1 - C.ci];
   C.built = true;
 }
 function addCityVehicle(m, pf, x, z, heading, engine) {
@@ -2517,19 +2727,20 @@ function segPoint(seg, u, out) {
 }
 
 // ---------- pedestrians ----------
-function buildPeds(n) {
+function buildPeds(n, style) {
   const C = CITYS;
   C.pedMeshes = RIG.P.map(([name, geo, key]) => {
     const skin = key === 'skin';
-    const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: skin ? 0.55 : 0.85, side: name === 'skirt' ? THREE.DoubleSide : THREE.FrontSide }), n);
-    im.castShadow = !['eyeL', 'eyeR', 'nose'].includes(name); im.frustumCulled = false; C.group.add(im); return im;
+    const cl = RIG.CLOTH.has(key);
+    const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ map: cl ? RIG.cloth : null, roughness: skin || key === 'lips' ? 0.5 : key === 'eyeWhite' || key === 'iris' || key === 'glasses' ? 0.2 : 0.86, metalness: key === 'glasses' || key === 'watch' ? 0.5 : 0, side: name === 'skirt' || name === 'jacket' ? THREE.DoubleSide : THREE.FrontSide }), n);
+    im.castShadow = !RIG.SMALL.has(name); im.frustumCulled = false; C.group.add(im); return im;
   });
   const col = new THREE.Color();
   for (let k = 0; k < n; k++) {
-    const look = randomLook();
+    const look = randomLook(style);
     RIG.P.forEach(([, , key], pi) => C.pedMeshes[pi].setColorAt(k, col.set(RIG.colourOf(look, key))));
     const bx = Math.floor(Math.random() * (C.N - 1)), bz = Math.floor(Math.random() * (C.N - 1));
-    C.peds.push({ look, show: RIG.P.map(([name]) => RIG.visibleFor(look, name)), bx, bz, s: Math.random() * 1000, dir: Math.random() < 0.5 ? 1 : -1, speed: 1.05 + Math.random() * 0.55, state: 'walk', t: 0, phase: Math.random() * 6, off: 0, pos: new THREE.Vector3(), heading: 0, free: null, mats: RIG.P.map(() => new THREE.Matrix4()) });
+    C.peds.push({ look, show: RIG.P.map(([name]) => RIG.visibleFor(look, name)), bx, bz, s: Math.random() * 1000, dir: Math.random() < 0.5 ? 1 : -1, speed: 1.05 + Math.random() * 0.55, state: 'walk', t: 0, phase: Math.random() * 6, off: 0, pos: new THREE.Vector3(), heading: 0, free: null, nextStop: 4 + Math.random() * 25, bumpT: 0, speaking: false, mats: RIG.P.map(() => new THREE.Matrix4()) });
   }
   C.pedMeshes.forEach(m => { m.instanceColor.needsUpdate = true; });
 }
@@ -2550,28 +2761,33 @@ const _zero = new THREE.Matrix4().makeScale(0, 0, 0), _rx = new THREE.Matrix4(),
 function stepPeds(dt) {
   const C = CITYS, focus = C.driving ? C.driving.pos : C.char.pos, threat = C.driving, tv = threat ? threat.vel.length() : 0;
   C.peds.forEach((p, k) => {
+    p.bumpT = Math.max(0, p.bumpT - dt);
     if (p.state === 'walk' || p.state === 'flee') {
-      const sp = p.state === 'flee' ? 4.6 : p.speed;
+      const sp = p.state === 'flee' ? 4.6 : p.speed; let th = p.heading;
       if (p.free) {                                                     // running from a car you just took
         const d = p.free.target.clone().sub(p.pos); const L = d.length();
-        if (L < 0.5 || (p.t -= dt) < 0) { p.free = null; } else { p.pos.addScaledVector(d.normalize(), sp * dt); p.heading = Math.atan2(d.x, d.z); }
-      } else { p.s += p.dir * sp * dt; p.heading = pedPos(p, p.pos); }
-      p.phase += dt * sp * 3.2;
+        if (L < 0.5 || (p.t -= dt) < 0) { p.free = null; } else { p.pos.addScaledVector(d.normalize(), sp * dt); th = Math.atan2(d.x, d.z); }
+      } else { p.s += p.dir * sp * dt; th = pedPos(p, p.pos); }
+      let dh = th - p.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); p.heading += dh * Math.min(1, dt * 7);   // turn smoothly at corners
+      p.phase += dt * Math.PI * 2 * sp / ((p.state === 'flee' ? 2.3 : 1.35) * p.look.s);
       if (p.state === 'flee' && !p.free && (p.t -= dt) < 0) p.state = 'walk';
       p.off = Math.max(0, p.off - dt * 0.4);
-    } else if (p.state === 'down') { if ((p.t -= dt) < 0) { p.state = 'walk'; } }
-    else if (p.state === 'talk') { p.phase += dt * 3; p.heading = Math.atan2(C.char.pos.x - p.pos.x, C.char.pos.z - p.pos.z); if ((p.t -= dt) < 0) p.state = 'walk'; }
+      if (p.state === 'walk' && !p.free && (p.nextStop -= dt) < 0) { p.state = Math.random() < 0.5 ? 'phone' : 'idle'; p.t = 3 + Math.random() * 6; p.nextStop = 14 + Math.random() * 30; }
+    } else if (p.state === 'idle' || p.state === 'phone') { if ((p.t -= dt) < 0) p.state = 'walk'; }
+    else if (p.state === 'down') { if ((p.t -= dt) < 0) { p.state = 'walk'; } }
+    else if (p.state === 'talk') { let dh = Math.atan2(C.char.pos.x - p.pos.x, C.char.pos.z - p.pos.z) - p.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); p.heading += dh * Math.min(1, dt * 6); if ((p.t -= dt) < 0) p.state = 'walk'; }
     // react to the car you drive: dodge, or get knocked over (and get back up)
     if (threat && p.state !== 'down') {
       const dx = p.pos.x - threat.pos.x, dz = p.pos.z - threat.pos.z, dist = Math.hypot(dx, dz);
-      if (dist < (threat.bike ? 1.1 : 1.9) && tv > 3) { p.state = 'down'; p.t = 3.2; p.heading = Math.atan2(dx, dz); if (audio.bus) audio.burst(audio.bus.env, 'lowpass', 900, 200, 0.25, 0.4); G.shake = 0.3; }
-      else if (dist < 10 && tv > 4 && p.state !== 'flee') { const fw = new THREE.Vector3(Math.sin(threat.heading), 0, Math.cos(threat.heading)); if ((dx * fw.x + dz * fw.z) > 0) { p.state = 'flee'; p.t = 2.5; p.off = 1.6; } }
+      if (dist < (threat.bike ? 1.1 : 1.9) && tv > 3) { p.state = 'down'; p.t = 3.2; p.heading = Math.atan2(dx, dz); bark(p, 'hit'); if (audio.bus) audio.burst(audio.bus.env, 'lowpass', 900, 200, 0.25, 0.4); G.shake = 0.3; }
+      else if (dist < 10 && tv > 4 && p.state !== 'flee') { const fw = new THREE.Vector3(Math.sin(threat.heading), 0, Math.cos(threat.heading)); if ((dx * fw.x + dz * fw.z) > 0) { p.state = 'flee'; p.t = 2.5; p.off = 1.6; if (Math.random() < 0.5) bark(p, 'near'); } }
     }
     // draw: every body part from the shared rig
     const visible = p.pos.distanceToSquared(focus) < 160 * 160;
     if (!visible) { C.pedMeshes.forEach(m => m.setMatrixAt(k, _zero)); return; }
-    const amp = p.state === 'flee' ? 0.95 : p.state === 'walk' ? 0.5 + p.speed * 0.05 : 0;
-    rigPose(p.look, pose(p.phase, amp, p.state === 'down' ? 'down' : p.state === 'talk' ? 'wave' : 'walk'), p.mats);
+    const amp = p.state === 'flee' ? 0.9 : p.state === 'walk' ? Math.min(1, p.speed / 2.6) * 0.75 : 0;
+    const ps = p.state === 'down' ? 'down' : p.state === 'phone' ? 'phone' : p.speaking ? 'talk' : 'walk';
+    rigPose(p.look, pose(p.phase, amp, ps, { run: p.state === 'flee' ? 1 : 0, talk: p.speaking ? mouthOpen() : 0, look: p.state === 'talk' ? 0 : undefined }), p.mats);
     _pm.compose(_pv.copy(p.pos), _pq.setFromEuler(_pe.set(p.state === 'down' ? -Math.PI / 2 : 0, p.heading, 0, 'YXZ')), _one);
     if (p.state === 'down') _pm.multiply(_pp.makeTranslation(0, 0.12, -0.9));
     for (let pi = 0; pi < p.mats.length; pi++) C.pedMeshes[pi].setMatrixAt(k, p.show[pi] ? _out.multiplyMatrices(_pm, p.mats[pi]) : _zero);
@@ -2695,10 +2911,10 @@ function enterVehicle() {
     const lf = new THREE.Vector3(Math.cos(v.heading), 0, -Math.sin(v.heading));
     runner.pos.copy(v.pos).addScaledVector(lf, 1.6); runner.state = 'flee'; runner.t = 4;
     const lp = pedLoop(runner); runner.free = { target: new THREE.Vector3(Math.max(lp.x0, Math.min(lp.x1, runner.pos.x)), 0.16, Math.max(lp.z0, Math.min(lp.z1, runner.pos.z))) };
-    showBubble(runner, pick(['Hey! My car!', 'Take it, take it!', 'Not again…', 'Mon dieu !']));
+    C.barkT = 0; endConvo(); bark(runner, 'jack');
     v = nv;
   }
-  C.driving = v; v.rev = false; v.vel.set(0, 0, 0); C.char.p.obj.visible = false;
+  endConvo(); C.driving = v; v.rev = false; v.vel.set(0, 0, 0); C.char.p.obj.visible = false;
   if (v.bike) v.m.rider.obj.visible = true;
   player.pf = v.pf; audio.setProfile(v.engine || 'v6t');
   flashNotice(v.bike ? 'On the bike — EXIT to get off' : 'In the car — EXIT to get out');
@@ -2714,38 +2930,98 @@ function exitVehicle() {
   v.vel.set(0, 0, 0); v.vF = 0; if (v.m.tailM) v.m.tailM.emissiveIntensity = TAIL_BASE; if (v.m.flame) v.m.flame.visible = false;
   C.driving = null; C.camYaw = C.char.heading; cityControls();
 }
-function showBubble(target, text) {
-  const C = CITYS, g = C.bubbleCanvas.getContext('2d');
-  g.clearRect(0, 0, 512, 128); g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.roundRect(8, 8, 496, 96, 26); g.fill();
-  g.beginPath(); g.moveTo(240, 104); g.lineTo(256, 124); g.lineTo(272, 104); g.fill();
-  g.fillStyle = '#111'; g.font = '600 40px -apple-system, Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 58, 470);
-  C.bubble.material.map.needsUpdate = true; C.bubble.visible = true; C.bubbleTarget = target; C.talkT = 3.2;
-}
+const mouthOpen = () => { const t = performance.now() / 1000; return 0.25 + 0.75 * Math.abs(Math.sin(t * 14 + Math.sin(t * 5.3) * 2.2)); };
 function talk() {
-  const C = CITYS, p = nearestPed(3.2); if (!p) return;
-  p.state = 'talk'; p.t = 3.5; C.met++; showBubble(p, pick(PED_LINES));
-  C.char.heading = Math.atan2(p.pos.x - C.char.pos.x, p.pos.z - C.char.pos.z); C.waveT = 1.6;
+  const C = CITYS; if (C.convo || C.driving) return; const p = nearestPed(3.2); if (!p) return;
+  let set = CHATS, lang = 'en-US'; const r = Math.random();
+  if (r < 0.15 && VOICE.has('fr')) { set = CHATS_FR; lang = 'fr-FR'; } else if (r < 0.3 && VOICE.has('ar')) { set = CHATS_AR; lang = 'ar-SA'; }
+  const d = pick(set), me = C.char, cv = C.convo = { p }, alive = () => C.convo === cv;
+  p.state = 'talk'; p.t = 99; p.free = null; C.met++;
+  me.heading = Math.atan2(p.pos.x - me.pos.x, p.pos.z - me.pos.z); me.speed = 0; C.waveT = 1.1;
+  const later = (fn, ms) => setTimeout(() => alive() && fn(), ms);
+  speak(me, d.me, lang, () => alive() && later(() => speak(p, pick(d.them), lang, () => {
+    if (!alive()) return;
+    if (lang === 'en-US' && Math.random() < 0.6) later(() => speak(me, pick(BYES), lang, endConvo), 300); else endConvo();
+  }), 300));
+}
+function endConvo() {
+  const C = CITYS, cv = C.convo; if (!cv) return; C.convo = null; VOICE.stop();
+  if (cv.p.state === 'talk') { cv.p.state = 'walk'; cv.p.nextStop = 6 + Math.random() * 20; }
+  cv.p.speaking = false; if (C.char) C.char.speaking = false; subtitle(''); duckMusic(false);
 }
 function stepCharacter(dt) {
   const C = CITYS, ch = C.char;
   let mx = (input.right ? 1 : 0) - (input.left ? 1 : 0), my = (input.gas ? 1 : 0) - (input.brake ? 1 : 0);
   if (input.joy) { mx = input.jx; my = -input.jy; }
   const mag = Math.min(1, Math.hypot(mx, my)), run = input.run || input.nitro || mag > 0.92;
+  if (C.convo && mag > 0.35) endConvo();                              // walking away ends the chat
   const fwd = new THREE.Vector3(Math.sin(C.camYaw), 0, Math.cos(C.camYaw)), right = new THREE.Vector3(-fwd.z, 0, fwd.x);
   const move = fwd.multiplyScalar(my).addScaledVector(right, mx);
-  const targetSpeed = mag > 0.1 ? (run ? 6.2 : 2.4) * Math.max(0.4, mag) : 0;
-  ch.speed += (targetSpeed - ch.speed) * Math.min(1, dt * 8);
-  if (mag > 0.1) { const h = Math.atan2(move.x, move.z); let d = h - ch.heading; d = Math.atan2(Math.sin(d), Math.cos(d)); ch.heading += d * Math.min(1, dt * 10); }
+  // momentum: build up speed, stop a little quicker, turn slower when running
+  const target = mag > 0.1 ? (run ? 6.0 : 1.5 + 1.0 * mag) * Math.max(0.35, run ? mag : 1) : 0;
+  const acc = target > ch.speed ? (run ? 5 : 3.4) : 7.5;
+  ch.speed += Math.sign(target - ch.speed) * Math.min(Math.abs(target - ch.speed), acc * dt);
+  let turn = 0;
+  if (mag > 0.1) { const h = Math.atan2(move.x, move.z); let d = h - ch.heading; d = Math.atan2(Math.sin(d), Math.cos(d)); const maxT = (ch.speed > 4 ? 4.5 : 8) * dt; turn = Math.max(-maxT, Math.min(maxT, d * Math.min(1, dt * 12))); ch.heading += turn; }
+  ch.roll += (Math.max(-0.2, Math.min(0.2, -turn / Math.max(dt, 1e-3) * ch.speed * 0.014)) - ch.roll) * Math.min(1, dt * 6);   // lean into turns
   const vel = new THREE.Vector3(Math.sin(ch.heading), 0, Math.cos(ch.heading)).multiplyScalar(ch.speed);
   ch.pos.addScaledVector(vel, dt);
   collideCity(ch.pos, 0.4, null);
   for (const v of C.vehicles.concat(C.traffic)) { const op = v.pos; const dx = ch.pos.x - op.x, dz = ch.pos.z - op.z, d = Math.hypot(dx, dz), rr = v.bike ? 0.9 : 1.7; if (d < rr && d > 0.01) { ch.pos.x += dx / d * (rr - d); ch.pos.z += dz / d * (rr - d); } }
-  ch.phase += dt * ch.speed * 3.1;
-  const onWalk = ch.pos.y; void onWalk;
+  // shoulder past people (they complain if you run into them) and the other hero
+  for (const q of C.peds.concat(C.other ? [C.other] : [])) {
+    if (q.state === 'down') continue; const dx = ch.pos.x - q.pos.x, dz = ch.pos.z - q.pos.z, d = Math.hypot(dx, dz);
+    if (d < 0.55 && d > 0.01) { ch.pos.x += dx / d * (0.55 - d); ch.pos.z += dz / d * (0.55 - d); if (q.bumpT !== undefined && ch.speed > 2.8 && q.bumpT <= 0) { q.bumpT = 6; bark(q, 'bump'); } }
+  }
+  // stride: longer steps when running, footstep sounds on every foot plant
+  const runB = Math.max(0, Math.min(1, (ch.speed - 2.6) / 2.4)), strideLen = (1.35 + 1.05 * runB) * ch.look.s;
+  ch.phase += dt * Math.PI * 2 * ch.speed / strideLen;
+  const st = Math.sin(ch.phase) > 0;
+  if (st !== ch.step) { ch.step = st; if (ch.speed > 0.6 && audio.bus) audio.burst(audio.bus.env, 'bandpass', runB > 0.5 ? 1100 : 1600, 380, 0.06, 0.05 + 0.08 * runB, 1.3); }
   ch.p.obj.position.set(ch.pos.x, sidewalkY(ch.pos), ch.pos.z); ch.p.obj.rotation.y = ch.heading;
-  if (C.waveT > 0) { C.waveT -= dt; ch.p.apply(pose(0, 0, 'wave')); } else ch.p.apply(pose(ch.phase, ch.speed > 4 ? 0.95 : 0.6 * Math.min(1, ch.speed / 2), 'walk'));
+  // look at whoever is close in front of you
+  let look;
+  const tgt = C.convo ? C.convo.p : (ch.speed < 3 ? nearestPed(5) : null);
+  if (tgt) { let a = Math.atan2(tgt.pos.x - ch.pos.x, tgt.pos.z - ch.pos.z) - ch.heading; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) < 1.7) look = a; }
+  const amp = Math.min(1, ch.speed / 2.6) * 0.78;
+  const state = C.waveT > 0 ? 'wave' : ch.speaking ? 'talk' : 'walk';
+  if (C.waveT > 0) C.waveT -= dt;
+  ch.p.apply(pose(ch.phase, amp, state, { run: runB, roll: ch.roll, look, talk: ch.speaking ? mouthOpen() : 0 }));
   // auto-follow camera when walking forward
   if (mag > 0.1 && !C.camDrag) { let d = ch.heading - C.camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); C.camYaw += d * Math.min(1, dt * 1.2) * Math.max(0, my); }
+}
+function stepOtherHero(dt) {                                         // the hero you are not playing waits where you left them
+  const o = CITYS.other; if (!o) return;
+  o.p.obj.position.set(o.pos.x, sidewalkY(o.pos), o.pos.z); o.p.obj.rotation.y = o.heading;
+  o.p.apply(pose(0, 0, 'walk', { talk: o.speaking ? mouthOpen() : 0 }));
+}
+function swapHero() {
+  const C = CITYS; if (!C.chars || C.driving || G.mode !== 'city') return;
+  endConvo(); C.ci = 1 - C.ci; C.char = C.chars[C.ci]; C.other = C.chars[1 - C.ci]; C.other.speed = 0;
+  C.camYaw = C.char.heading; flashNotice('Now playing: ' + C.char.look.name);
+  if (audio.bus) audio.whoosh();
+}
+function clearCity() {
+  const C = CITYS; if (!C.built) return;
+  endConvo(); subtitle('');
+  if (player.m.obj.parent === C.group) { C.group.remove(player.m.obj); scene.add(player.m.obj); }
+  scene.remove(C.group);
+  C.group.traverse(o => { if (o.geometry && !RIG.GEOS.has(o.geometry)) o.geometry.dispose(); });
+  NIGHT.windows = NIGHT.windows.filter(m => !C.nightMats.includes(m)); NIGHT.neon = NIGHT.neon.filter(n => !C.nightNeon.includes(n));
+  Object.assign(C, { built: false, group: null, rects: [], vehicles: [], traffic: [], peds: [], driving: null, char: null, chars: null, other: null, met: 0, sea: null });
+}
+let cityPickInGame = false;
+function openCityPick(inGame) {
+  cityPickInGame = inGame;
+  document.querySelectorAll('.ccard').forEach(c => c.classList.toggle('sel', c.dataset.city === CITYS.theme));
+  if (inGame) show('pause', false);
+  show('cityPick', true);
+}
+function chooseCity(id) {
+  show('cityPick', false); store.set('sf-city', id);
+  if (cityPickInGame) { setPause(false); leaveCity(); }
+  if (CITYS.theme !== id || !CITYS.built) { clearCity(); CITYS.theme = id; }
+  startMode('city');
 }
 function sidewalkY(p) {                                             // stand on the raised sidewalk when on a block
   const C = CITYS;
@@ -2765,8 +3041,9 @@ function enterCity() {
   let mine = C.vehicles.find(v => v.mine);
   if (!mine || mine.m !== player.m) { if (mine) C.vehicles.splice(C.vehicles.indexOf(mine), 1); mine = addCityVehicle(player.m, perf(GAR.car), sx, sz, Math.PI, CAR_SPECS[GAR.car].engine); mine.mine = true; }
   else { mine.pos.set(sx, 0, sz); mine.heading = Math.PI; mine.vel.set(0, 0, 0); player.m.obj.position.copy(mine.pos); player.m.obj.rotation.set(0, Math.PI, 0); }
-  C.driving = null; C.char.p.obj.visible = true;
+  C.driving = null; C.char.p.obj.visible = true; C.other.p.obj.visible = true;
   C.char.pos.set(sx + 3.2, 0.16, sz); C.char.heading = Math.PI; C.camYaw = Math.PI; C.char.speed = 0;
+  C.other.pos.set(sx + 3.9, 0.16, sz - 1.2); C.other.heading = Math.PI - 0.6; C.other.speed = 0;
   camera.position.set(C.char.pos.x, 3, C.char.pos.z + 5);
   cityControls();
 }
@@ -2776,7 +3053,7 @@ function leaveCity() {
   C.group.visible = false; TRACK_OBJS.forEach(o => o.visible = true);
   C.group.remove(player.m.obj); scene.add(player.m.obj);
   player.pf = perf(GAR.car); audio.setProfile(CAR_SPECS[GAR.car].engine);
-  C.bubble.visible = false;
+  endConvo(); subtitle('');
 }
 function cityControls() {
   const city = G.mode === 'city', foot = city && !CITYS.driving;
@@ -2784,20 +3061,22 @@ function cityControls() {
   $('exitBtn').style.display = city && CITYS.driving ? '' : 'none';
   document.querySelector('.gauge').style.display = foot ? 'none' : ''; document.querySelector('.meters').style.display = foot ? 'none' : '';
   $('joy').style.display = foot ? '' : 'none';
+  $('pauseCity').style.display = city ? '' : 'none';
 }
 
 // ---------- per-frame city update ----------
 function stepCity(dt) {
   const C = CITYS;
   if (C.driving) driveCity(C.driving, dt); else stepCharacter(dt);
-  stepCityTraffic(dt); stepPeds(dt);
+  stepCityTraffic(dt); stepPeds(dt); stepOtherHero(dt);
+  C.barkT = Math.max(0, (C.barkT || 0) - dt);
+  if (C.sea) C.sea.material.color.setHSL(0.53, 0.68, 0.38 + Math.sin(performance.now() / 1400) * 0.02);
   // context buttons
   if (!C.driving) {
     const v = nearestVehicle(4.2), p = nearestPed(3.2);
     $('enterBtn').style.visibility = v ? 'visible' : 'hidden'; $('enterBtn').textContent = v && v.bike ? 'RIDE' : 'ENTER';
-    $('talkBtn').style.visibility = p ? 'visible' : 'hidden';
+    $('talkBtn').style.visibility = p && !C.convo ? 'visible' : 'hidden';
   }
-  if (C.talkT > 0) { C.talkT -= dt; const t = C.bubbleTarget; C.bubble.position.set(t.pos.x, (t.pos.y || 0) + 2.45, t.pos.z); if (C.talkT <= 0) C.bubble.visible = false; }
   // expose the focus so the shared systems (sun, shadows, audio) follow it
   const f = C.driving || null;
   player.pos.copy(f ? f.pos : C.char.pos);
@@ -2813,11 +3092,20 @@ function cityCamera(dt) {
     camera.lookAt(v.pos.clone().addScaledVector(fwd, 5).add(new THREE.Vector3(0, 1, 0)));
     camera.fov += (((innerWidth < innerHeight) ? 70 : 58) + sp * 0.12 + (v.nitroOn ? 10 : 0) - camera.fov) * Math.min(1, dt * 4);
   } else {
-    const ch = C.char, back = new THREE.Vector3(-Math.sin(C.camYaw), 0, -Math.cos(C.camYaw));
-    const want = ch.pos.clone().addScaledVector(back, 4.6).add(new THREE.Vector3(0, 2.4, 0));
-    camera.position.lerp(want, 1 - Math.exp(-dt * 8));
-    camera.lookAt(ch.pos.x, ch.pos.y + 1.45, ch.pos.z);
-    camera.fov += ((innerWidth < innerHeight ? 68 : 55) - camera.fov) * Math.min(1, dt * 4);
+    const ch = C.char;
+    if (C.convo) {
+      const a = ch.pos, b2 = C.convo.p.pos, mid = a.clone().add(b2).multiplyScalar(0.5), dir = b2.clone().sub(a).setY(0).normalize(), side = new THREE.Vector3(-dir.z, 0, dir.x);
+      if (side.dot(camera.position.clone().sub(mid)) < 0) side.negate();
+      const want = mid.clone().addScaledVector(side, 2.7).addScaledVector(dir, -0.7).add(new THREE.Vector3(0, 1.7, 0));
+      camera.position.lerp(want, 1 - Math.exp(-dt * 3)); camera.lookAt(mid.x, 0.16 + 1.5, mid.z);
+      camera.fov += ((innerWidth < innerHeight ? 58 : 42) - camera.fov) * Math.min(1, dt * 3);
+    } else {
+      const back = new THREE.Vector3(-Math.sin(C.camYaw), 0, -Math.cos(C.camYaw)), sway = Math.sin(ch.phase * 2) * 0.03 * Math.min(1, ch.speed / 3);
+      const want = ch.pos.clone().addScaledVector(back, 4.4).add(new THREE.Vector3(0, 2.2 + sway, 0));
+      camera.position.lerp(want, 1 - Math.exp(-dt * 7));
+      camera.lookAt(ch.pos.x, ch.pos.y + 1.45, ch.pos.z);
+      camera.fov += ((innerWidth < innerHeight ? 68 : 55) + Math.min(1, ch.speed / 6) * 6 - camera.fov) * Math.min(1, dt * 4);
+    }
   }
   if (G.shake > 0) { camera.position.add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(G.shake * 0.4)); G.shake = Math.max(0, G.shake - dt * 2.5); }
   camera.updateProjectionMatrix();
@@ -2845,6 +3133,7 @@ function cityMinimap() {
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => runB.addEventListener(ev, () => { input.run = false; runB.classList.remove('on'); }));
   $('enterBtn').addEventListener('click', () => { audio.init(); enterVehicle(); });
   $('talkBtn').addEventListener('click', () => talk());
+  $('swapBtn').addEventListener('click', () => swapHero());
   $('exitBtn').addEventListener('click', () => exitVehicle());
   // drag on the 3D view to look around while walking
   let lx = null;
@@ -2860,7 +3149,7 @@ loadStep(90, 'Warming up tyres…');
 renderer.compile(scene, camera);
 loadStep(100, 'Ready');
 setTimeout(() => { show('loading', false); toMenu(); requestAnimationFrame(loop); }, 250);
-window.__G = { CITYS, enterVehicle, exitVehicle, talk, GAR, CONTROLS, buildPlayer, G, player, rivals, police, traffic, input, S, NS, applyTime };
+window.__G = { chooseCity, swapHero, VOICE, CITY_THEMES, CITYS, enterVehicle, exitVehicle, talk, GAR, CONTROLS, buildPlayer, G, player, rivals, police, traffic, input, S, NS, applyTime };
 </script>
 </body>
 </html>
