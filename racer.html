@@ -3116,6 +3116,40 @@ function buildRealCity() {
       const k = Math.floor(mx / 20) + ',' + Math.floor(mz / 20); if (!R.grid.has(k)) R.grid.set(k, []); R.grid.get(k).push(R.polys.length - 1);
     } else if (TH.dome && area > 40 && area < 600 && h < 14 && r < TH.dome * 0.6) domes.push(new THREE.SphereGeometry(Math.min(4, Math.sqrt(area) * 0.2), 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(cx, h, cz));
   }
+  // fill the empty land along every real street with buildings in the governorate's style
+  // (most Tunisian towns have their streets on OpenStreetMap but few of their buildings)
+  const segGrid = new Map();
+  for (const r of R.roads) for (let i = 1; i < r.g.length; i++) {
+    const [ax, az] = r.g[i - 1], [bx, bz] = r.g[i], s = [ax, az, bx, bz, r.w / 2];
+    for (let gx = Math.floor((Math.min(ax, bx) - 10) / 20); gx <= Math.floor((Math.max(ax, bx) + 10) / 20); gx++) for (let gz = Math.floor((Math.min(az, bz) - 10) / 20); gz <= Math.floor((Math.max(az, bz) + 10) / 20); gz++) { const k = gx + ',' + gz; if (!segGrid.has(k)) segGrid.set(k, []); segGrid.get(k).push(s); }
+  }
+  const roadClear = (x, z, pad) => { const list = segGrid.get(Math.floor(x / 20) + ',' + Math.floor(z / 20)); if (!list) return true; for (const [ax, az, bx, bz, hw] of list) { const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1; let u = ((x - ax) * dx + (z - az) * dz) / L; u = Math.max(0, Math.min(1, u)); if (Math.hypot(ax + dx * u - x, az + dz * u - z) < hw + pad) return false; } return true; };
+  const inBounds = (x, z) => x > R.bounds.x0 + 4 && x < R.bounds.x1 - 4 && z > R.bounds.z0 + 4 && z < R.bounds.z1 - 4;
+  const roofGeoP = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4), pitched = [];
+  let infill = 0;
+  for (const r of R.roads) {
+    if (infill > 1800) break;
+    const step = r.car ? 13 : 11;
+    for (let d = 6; d < r.L - 4; d += step) for (const s of [-1, 1]) {
+      const [x, z, dx, dz] = alongRoad(r, d), nx = -dz * s, nz = dx * s, rr = seeded(d * 13.7 + r.L + s);
+      const wdt = 9 + rr * 6, dep = 9 + seeded(rr * 91) * 8, off = r.w / 2 + (r.car ? 2.6 : 1.2), cx = x + nx * (off + dep / 2), cz = z + nz * (off + dep / 2);
+      const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [cx + dx * a * wdt / 2 + nx * b * dep / 2, cz + dz * a * wdt / 2 + nz * b * dep / 2]);
+      const probe = pts.concat([[cx, cz], [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2], [(pts[2][0] + pts[3][0]) / 2, (pts[2][1] + pts[3][1]) / 2], [(pts[1][0] + pts[2][0]) / 2, (pts[1][1] + pts[2][1]) / 2], [(pts[3][0] + pts[0][0]) / 2, (pts[3][1] + pts[0][1]) / 2]]);
+      if (!probe.every(([px, pz]) => inBounds(px, pz) && roadClear(px, pz, 1.2) && !insideBuilding(px, pz, 0.6))) continue;
+      const h = TH.hMin * 0.7 + seeded(rr * 57) * (TH.hSmall - TH.hMin * 0.7);
+      const sh = new THREE.Shape(pts.map(([px, pz]) => new THREE.Vector2(px, -pz)));
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); geo.rotateX(-Math.PI / 2);
+      const [caps, sides] = splitExtrude(geo); geo.dispose();
+      walls[Math.floor(rr * 997) % walls.length].push(sides); roofs.push(caps);
+      const xs = pts.map(q => q[0]), zs = pts.map(q => q[1]); R.polys.push({ g: pts, h, bb: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] }); const pi = R.polys.length - 1, bb = R.polys[pi].bb;
+      for (let gx = Math.floor(bb[0] / 20); gx <= Math.floor(bb[1] / 20); gx++) for (let gz = Math.floor(bb[2] / 20); gz <= Math.floor(bb[3] / 20); gz++) { const k = gx + ',' + gz; if (!R.grid.has(k)) R.grid.set(k, []); R.grid.get(k).push(pi); }
+      if (TH.roof === 'pitched') { const rg2 = roofGeoP.clone(); rg2.scale(wdt * 1.08, Math.min(wdt, dep) * 0.33, dep * 1.08); rg2.rotateY(Math.atan2(dx, dz)); rg2.translate(cx, h + Math.min(wdt, dep) * 0.165, cz); pitched.push(rg2); }
+      else if (TH.dome && rr < TH.dome * 0.5) domes.push(new THREE.SphereGeometry(Math.min(wdt, dep) * 0.25, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(cx, h, cz));
+      else if (TH.roof === 'vault') { const vg = new THREE.CylinderGeometry(1, 1, 1, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2); vg.scale(wdt / 2, Math.min(2.2, wdt / 2), dep); vg.rotateY(Math.atan2(dx, dz) + Math.PI / 2); vg.translate(cx, h, cz); domes.push(vg); }
+      infill++;
+    }
+  }
+  if (pitched.length) { const m = add(new THREE.Mesh(mergeGeometries(pitched, false), new THREE.MeshStandardMaterial({ color: '#9c4630', roughness: 0.8 }))); m.castShadow = true; }
   walls.forEach((list, i) => { for (let s = 0; s < list.length; s += 400) { const m = add(new THREE.Mesh(mergeGeometries(list.slice(s, s + 400), false), wallMats[i])); m.castShadow = m.receiveShadow = true; } });
   for (let s = 0; s < roofs.length; s += 600) { const m = add(new THREE.Mesh(mergeGeometries(roofs.slice(s, s + 600), false), roofMat)); m.receiveShadow = true; }
   if (domes.length) { const m = add(new THREE.Mesh(mergeGeometries(domes, false), mosqueMat)); m.castShadow = true; }
