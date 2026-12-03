@@ -141,7 +141,11 @@ body:not(.embedded) .embed{display:none}
 #enterBtn{width:90px;height:90px;background:#1e8f4add;font-size:14px;visibility:hidden}
 .footctl button.on{filter:brightness(1.4)}
 .subs{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 28px);max-width:44%;text-align:center;font:600 15px/1.35 -apple-system,system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 10px #000c;opacity:0;transition:opacity .25s;pointer-events:none}
-.subs.show{opacity:1}.subs b{color:#ffd23f;font-weight:800}
+.subs.show{opacity:1}
+.osmattr{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 4px);font:600 10px -apple-system,sans-serif;color:#ffffffb0;text-shadow:0 1px 2px #000;pointer-events:none}
+.osmtog{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:4px 0 2px;color:#fff}.osmtog small{color:var(--mute);font-weight:600}.osmtog input{width:20px;height:20px}
+.osmload{position:fixed;inset:0;z-index:60;background:#07080df0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;font:700 16px -apple-system,sans-serif;text-align:center;padding:20px}.osmload small{color:#ffffff90;font-weight:600}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid #ffffff30;border-top-color:#fff;animation:spn 0.9s linear infinite}@keyframes spn{to{transform:rotate(360deg)}}.subs b{color:#ffd23f;font-weight:800}
 #swapBtn{width:58px;height:58px;background:#c77800d9;font-size:12px}
 #cityPick{background:radial-gradient(circle at 50% 30%,#1d2135,#07080d);z-index:30;overflow-y:auto;justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + 18px);padding-bottom:30px}
 #cgridHost{width:min(940px,94vw)}
@@ -216,8 +220,10 @@ body:not(.embedded) .embed{display:none}
   </div>
 </section>
 
+<div id="osmLoad" class="osmload" style="display:none"><div class="spin"></div><div id="osmMsg">Getting the real streets…</div><small>© OpenStreetMap contributors</small></div>
 <section class="screen off" id="cityPick">
   <div class="cpTitle">CHOOSE YOUR CITY — TUNISIA 🇹🇳<small>24 governorates · change it later from the pause menu</small></div>
+  <label class="osmtog"><input type="checkbox" id="realMapTog"> 🗺️ Real streets from OpenStreetMap <small>(internet needed the first time for each city)</small></label>
   <div id="cgridHost"></div>
   <button class="chip" id="cityBack">Back</button>
 </section>
@@ -293,6 +299,7 @@ body:not(.embedded) .embed{display:none}
   </div>
   <div class="joy" id="joy" style="display:none"><i id="joyKnob"></i></div>
   <div class="subs" id="subs"></div>
+  <div class="osmattr" id="osmAttr" style="display:none">© OpenStreetMap contributors</div>
   <div class="footctl" id="footCtl" style="display:none"><div class="frow"><button id="sitBtn">SIT</button><button id="greetBtn">HI</button><button id="swapBtn">SWAP</button></div><div class="frow"><button id="talkBtn">TALK</button><button id="runBtn">RUN</button><button id="enterBtn">ENTER</button></div></div>
   <button class="exitbtn" id="exitBtn" style="display:none">EXIT</button>
   <div class="steerzone" id="steerZone"><i id="steerKnob"></i><span>slide to steer</span></div>
@@ -2251,7 +2258,7 @@ const PED_LINES = ['Nice ride! 🔥', 'Hey! Lovely day in the city.', 'Have you 
   'Welcome to Street City!', 'Bonjour ! Ça va ?', 'مرحبا! كيف حالك؟', 'Drive safe, friend.', 'Is that the new Voltra? So quiet!', 'The garage has gold rims now 😎', 'Nice weather for a drive.'];
 const roadX = i => CITYS.ox + (i - (CITYS.N - 1) / 2) * CITYS.SP;
 const roadZ = j => CITYS.oz + (j - (CITYS.N - 1) / 2) * CITYS.SP;
-const cityBounds = () => { const h = (CITYS.N - 1) / 2 * CITYS.SP + CITYS.RW + 6; return { x0: CITYS.ox - h, x1: CITYS.ox + h, z0: CITYS.oz - h, z1: CITYS.oz + h }; };
+const cityBounds = () => { if (CITYS.real) return CITYS.real.bounds; const h = (CITYS.N - 1) / 2 * CITYS.SP + CITYS.RW + 6; return { x0: CITYS.ox - h, x1: CITYS.ox + h, z0: CITYS.oz - h, z1: CITYS.oz + h }; };
 
 // ---------- people: detailed jointed human rig shared by the player, riders and pedestrians ----------
 const SKIN = ['#f3d2b3', '#e8b98f', '#d19a6a', '#c68a5c', '#b07a4f', '#8a5a3b', '#5e3b26', '#f6dcc6'];
@@ -2956,11 +2963,324 @@ function buildCafe(add, lx, lz, ls, sx, bMat, rects, seats) {
   }
 }
 
+// ---------- real streets: OpenStreetMap data for each governorate's city centre ----------
+// Downloaded once on the device from the Overpass API, kept in IndexedDB, then built in 3D.
+const OSM_CENTRES = {
+  tunis: [36.7988, 10.1748], ariana: [36.8625, 10.1956], benarous: [36.7531, 10.2189], manouba: [36.8101, 10.0956], bizerte: [37.2744, 9.8739], nabeul: [36.4561, 10.7376],
+  zaghouan: [36.4029, 10.1429], beja: [36.7256, 9.1817], jendouba: [36.5011, 8.7802], kef: [36.1822, 8.7148], siliana: [36.0849, 9.3708],
+  sousse: [35.8270, 10.6380], monastir: [35.7643, 10.8113], mahdia: [35.5047, 11.0622], sfax: [34.7398, 10.7600], kairouan: [35.6781, 10.0963], kasserine: [35.1676, 8.8365], sidibouzid: [35.0382, 9.4849],
+  gabes: [33.8815, 10.0982], medenine: [33.8756, 10.8575], tataouine: [32.9297, 10.4518], gafsa: [34.4250, 8.7842], tozeur: [33.9197, 8.1335], kebili: [33.7044, 8.9690]
+};
+const OSM_HALF = 380;                                                 // metres from the centre to each edge of the area
+const OSM_ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const realMapWanted = id => !!OSM_CENTRES[id] && store.get('sf-realmap', true);
+// tiny IndexedDB key-value store (localStorage is too small for a city)
+const osmDB = {
+  open() { return new Promise((res, rej) => { const r = indexedDB.open('streetfury-osm', 1); r.onupgradeneeded = () => r.result.createObjectStore('maps'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  async get(k) { try { const db = await this.open(); return await new Promise(res => { const q = db.transaction('maps').objectStore('maps').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (e) { return null; } },
+  async set(k, v) { try { const db = await this.open(); await new Promise(res => { const t = db.transaction('maps', 'readwrite'); t.objectStore('maps').put(v, k); t.oncomplete = res; t.onerror = res; }); } catch (e) { } }
+};
+async function loadOSM(id, onStatus) {
+  const key = 'v2-' + id; const cached = await osmDB.get(key); if (cached) return cached;
+  const [lat, lon] = OSM_CENTRES[id], dLat = OSM_HALF / 110540, dLon = OSM_HALF / (111320 * Math.cos(lat * Math.PI / 180));
+  const bb = `${(lat - dLat).toFixed(5)},${(lon - dLon).toFixed(5)},${(lat + dLat).toFixed(5)},${(lon + dLon).toFixed(5)}`;
+  const q = `[out:json][timeout:40];(way["building"](${bb});way["highway"](${bb});way["leisure"~"park|garden|pitch|playground"](${bb});way["landuse"~"grass|recreation_ground|cemetery"](${bb});way["natural"~"water|beach|sand"](${bb});node["amenity"~"cafe|restaurant|pharmacy|bank|fast_food|bakery|ice_cream"]["name"](${bb});node["shop"]["name"](${bb}););out geom qt;`;
+  let lastErr = null;
+  for (const ep of OSM_ENDPOINTS) {
+    onStatus && onStatus('Downloading real streets… (' + ep.split('/')[2] + ')');
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 45000);
+    try {
+      const r = await fetch(ep + '?data=' + encodeURIComponent(q), { signal: ac.signal }); clearTimeout(tm);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json(); if (!j.elements || j.elements.length < 20) throw new Error('empty');
+      const data = simplifyOSM(j.elements, lat, lon); data.gov = id; await osmDB.set(key, data); return data;
+    } catch (e) { clearTimeout(tm); lastErr = e; }
+  }
+  throw lastErr || new Error('no server answered');
+}
+// keep only what the game needs, in metres from the centre (+x east, +z south)
+function simplifyOSM(els, lat0, lon0) {
+  const kx = 111320 * Math.cos(lat0 * Math.PI / 180), kz = 110540, P = g => g.map(p => [Math.round((p.lon - lon0) * kx * 10) / 10, Math.round(-(p.lat - lat0) * kz * 10) / 10]);
+  const out = { b: [], r: [], a: [], s: [] };
+  const ROAD = { motorway: 14, trunk: 13, primary: 12, secondary: 10, tertiary: 8.5, unclassified: 7, residential: 7, living_street: 6, service: 5, pedestrian: 6, footway: 2.6, path: 2.2, steps: 2.4, cycleway: 2.4, motorway_link: 8, trunk_link: 8, primary_link: 8, secondary_link: 7, tertiary_link: 7 };
+  for (const e of els) {
+    const t = e.tags || {};
+    if (e.type === 'node') { if (t.name) out.s.push({ x: Math.round((e.lon - lon0) * kx), z: Math.round(-(e.lat - lat0) * kz), n: t.name, ar: t['name:ar'] || '', fr: t['name:fr'] || '', k: t.amenity || ('shop:' + t.shop) }); continue; }
+    if (!e.geometry || e.geometry.length < 2) continue;
+    if (t.building) {
+      if (e.geometry.length < 4) continue;
+      let h = parseFloat(t.height) || (t['building:levels'] ? parseFloat(t['building:levels']) * 3.2 + 0.8 : 0);
+      const mosque = t.building === 'mosque' || (t.amenity === 'place_of_worship' && (t.religion || 'muslim') === 'muslim');
+      out.b.push({ g: P(e.geometry), h: Math.round(h * 10) / 10, m: mosque ? 1 : 0, id: e.id % 100000 });
+    } else if (t.highway && ROAD[t.highway]) {
+      out.r.push({ g: P(e.geometry), n: e.nodes, w: ROAD[t.highway], car: !/footway|path|steps|cycleway|pedestrian/.test(t.highway) && t.access !== 'no', k: t.highway });
+    } else if (t.leisure || t.landuse || t.natural) {
+      out.a.push({ g: P(e.geometry), k: t.natural === 'water' ? 'water' : /beach|sand/.test(t.natural || '') ? 'sand' : t.landuse === 'cemetery' ? 'cem' : 'green' });
+    }
+  }
+  return out;
+}
+// geometry helpers
+function polyArea(g) { let a = 0; for (let i = 0, j = g.length - 1; i < g.length; j = i++) a += (g[j][0] + g[i][0]) * (g[j][1] - g[i][1]); return a / 2; }
+function pointInPoly(x, z, g) { let c = false; for (let i = 0, j = g.length - 1; i < g.length; j = i++) { const [xi, zi] = g[i], [xj, zj] = g[j]; if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi) + xi)) c = !c; } return c; }
+function closestOnPoly(x, z, g) { let bd = 1e9, bx = 0, bz = 0; for (let i = 0, j = g.length - 1; i < g.length; j = i++) { const [ax, az] = g[j], [cx, cz] = g[i], dx = cx - ax, dz = cz - az, L = dx * dx + dz * dz || 1; let u = ((x - ax) * dx + (z - az) * dz) / L; u = Math.max(0, Math.min(1, u)); const px = ax + dx * u, pz = az + dz * u, d = (px - x) ** 2 + (pz - z) ** 2; if (d < bd) { bd = d; bx = px; bz = pz; } } return [bx, bz, Math.sqrt(bd)]; }
+function splitExtrude(geo) {                                          // ExtrudeGeometry → [roof caps, walls] as separate geometries
+  const pos = geo.attributes.position, uv = geo.attributes.uv, nor = geo.attributes.normal, parts = [];
+  for (const gr of geo.groups.slice(0, 2)) {
+    const g2 = new THREE.BufferGeometry(), s = gr.start, c = gr.count;
+    g2.setAttribute('position', new THREE.BufferAttribute(pos.array.slice(s * 3, (s + c) * 3), 3));
+    g2.setAttribute('normal', new THREE.BufferAttribute(nor.array.slice(s * 3, (s + c) * 3), 3));
+    g2.setAttribute('uv', new THREE.BufferAttribute(uv.array.slice(s * 2, (s + c) * 2), 2));
+    parts.push(g2);
+  }
+  return parts;
+}
+function ribbon(pts, w, y) {                                          // a flat strip along a polyline
+  const pos = [], idx = []; const n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+    let dx = b[0] - a[0], dz = b[1] - a[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+    const nx = -dz * w / 2, nz = dx * w / 2; pos.push(p[0] + nx, y, p[1] + nz, p[0] - nx, y, p[1] - nz);
+    if (i < n - 1) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const uvs = []; let d = 0; for (let i = 0; i < n; i++) { if (i) d += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); uvs.push(0, d / 6, 1, d / 6); } g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  return g;
+}
+const seeded = s => { const x = Math.sin(s * 9301 + 49297) * 233280; return x - Math.floor(x); };
+function buildRealCity() {
+  const C = CITYS, grp = C.group, add = o => { grp.add(o); return o; }, TH = cityTheme(C.theme), D = C.realData, OX = C.ox, OZ = C.oz;
+  const MODELS_ALL = ['fury', 'voltra', 'kronos', 'rallye', 'titan'];
+  const R = C.real = { bounds: { x0: OX - OSM_HALF, x1: OX + OSM_HALF, z0: OZ - OSM_HALF, z1: OZ + OSM_HALF }, polys: [], grid: new Map(), roads: [], adj: new Map(), carRoads: [] };
+  const toW = g => g.map(([x, z]) => [x + OX, z + OZ]);
+  // ground: paving / sand in the theme's colour, plus a wider plain around it
+  const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshStandardMaterial({ map: (() => { const t = noiseTex(128, 128, TH.ground, 30); t.repeat.set(240, 240); return t; })(), roughness: 1 })));
+  ground.rotation.x = -Math.PI / 2; ground.position.set(OX, -0.03, OZ); ground.receiveShadow = true;
+  const pave = add(new THREE.Mesh(new THREE.PlaneGeometry(OSM_HALF * 2, OSM_HALF * 2), new THREE.MeshStandardMaterial({ map: (() => { const t = noiseTex(128, 128, TH.walk, 18, g => { g.strokeStyle = 'rgba(0,0,0,.12)'; for (let k = 0; k <= 128; k += 32) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, 128); g.moveTo(0, k); g.lineTo(128, k); g.stroke(); } }); t.repeat.set(OSM_HALF / 2, OSM_HALF / 2); return t; })(), roughness: 0.95 })));
+  pave.rotation.x = -Math.PI / 2; pave.position.set(OX, -0.01, OZ); pave.receiveShadow = true;
+  // parks, water, sand
+  const areaMats = { green: new THREE.MeshStandardMaterial({ color: TH.grass, roughness: 1 }), water: new THREE.MeshStandardMaterial({ color: '#2a7fa8', roughness: 0.1, metalness: 0.3 }), sand: new THREE.MeshStandardMaterial({ color: '#e6d3a3', roughness: 1 }), cem: new THREE.MeshStandardMaterial({ color: '#cfc6b0', roughness: 1 }) };
+  const areaGeos = { green: [], water: [], sand: [], cem: [] }, treeSpots = [];
+  for (const a of D.a) {
+    if (a.g.length < 4) continue; const g = toW(a.g);
+    const sh = new THREE.Shape(g.map(([x, z]) => new THREE.Vector2(x, -z))); const geo = new THREE.ShapeGeometry(sh); geo.rotateX(-Math.PI / 2); geo.translate(0, a.k === 'water' ? 0.015 : 0.01, 0); areaGeos[a.k].push(geo);
+    if (a.k === 'green') { const xs = g.map(p => p[0]), zs = g.map(p => p[1]); const ar = Math.abs(polyArea(g)); for (let k = 0; k < Math.min(30, ar / 120); k++) { const x = Math.min(...xs) + Math.random() * (Math.max(...xs) - Math.min(...xs)), z = Math.min(...zs) + Math.random() * (Math.max(...zs) - Math.min(...zs)); if (pointInPoly(x, z, g)) treeSpots.push([x, z, 0.7 + Math.random() * 0.5]); } }
+  }
+  for (const k in areaGeos) if (areaGeos[k].length) add(new THREE.Mesh(mergeGeometries(areaGeos[k], false), areaMats[k])).receiveShadow = true;
+  // roads: asphalt for traffic, light paving for footways, white centre lines on the big ones
+  const asphalt = new THREE.MeshStandardMaterial({ map: (() => { const t = noiseTex(256, 256, TH.road, 26); t.repeat.set(1, 1); return t; })(), roughness: 0.9 }), foot = new THREE.MeshStandardMaterial({ color: '#d8d2c4', roughness: 0.95 }), line = new THREE.MeshBasicMaterial({ color: '#f2f2f2' });
+  const rg = [], fg = [], lg = [];
+  D.r.forEach((r, ri) => {
+    const g = toW(r.g); (r.car ? rg : fg).push(ribbon(g, r.w, r.car ? 0.02 : 0.03));
+    if (r.car && r.w >= 10) lg.push(ribbon(g, 0.16, 0.035));
+    const road = { g, w: r.w, car: r.car, n: r.n || [], len: [] }; let L = 0; for (let i = 1; i < g.length; i++) { L += Math.hypot(g[i][0] - g[i - 1][0], g[i][1] - g[i - 1][1]); road.len.push(L); } road.L = L;
+    R.roads.push(road); if (r.car && L > 15) R.carRoads.push(road);
+    road.n.forEach((id, i) => { if (!R.adj.has(id)) R.adj.set(id, []); R.adj.get(id).push([road, i]); });
+    if (r.car && r.w >= 8) for (let d = 8; d < L; d += 16) for (const s of [-1, 1]) { const [px, pz, dx, dz] = alongRoad(road, d); treeSpots.push([px - dz * s * (r.w / 2 + 1.4), pz + dx * s * (r.w / 2 + 1.4), 0.55, 0, true]); }
+  });
+  if (rg.length) add(new THREE.Mesh(mergeGeometries(rg, false), asphalt)).receiveShadow = true;
+  if (fg.length) add(new THREE.Mesh(mergeGeometries(fg, false), foot)).receiveShadow = true;
+  if (lg.length) add(new THREE.Mesh(mergeGeometries(lg, false), line));
+  NIGHT.cityRoad = asphalt;
+  // buildings: real footprints and heights, theme colours, merged into a few meshes
+  const lit = [], win = noiseTex(64, 128, TH.winDark, 10, g => { for (let y = 6; y < 128; y += 12) for (let x = 5; x < 64; x += 11) { lit.push([x, y, Math.random() < 0.5]); g.fillStyle = Math.random() < 0.55 ? TH.glass : '#2a303b'; g.fillRect(x, y, 7, 7); } });
+  const winLit = noiseTex(64, 128, '#000', 0, g => { lit.forEach(([x, y, on]) => { if (on) { g.fillStyle = Math.random() < 0.8 ? '#ffd28a' : '#9fd0ff'; g.fillRect(x, y, 7, 7); } }); });
+  for (const t of [win, winLit]) { t.repeat.set(1 / 9, 1 / 7); t.wrapS = t.wrapT = THREE.RepeatWrapping; }
+  const wallMats = TH.bld.map(c => new THREE.MeshStandardMaterial({ color: c, map: win, roughness: 0.75, emissive: '#ffffff', emissiveMap: winLit, emissiveIntensity: G.night ? 0.65 : 0 }));
+  NIGHT.windows.push(...wallMats); C.nightMats = wallMats;
+  const roofMat = new THREE.MeshStandardMaterial({ color: TH.roof === 'pitched' ? '#9c4630' : '#e9e4d8', roughness: 0.9 }), mosqueMat = new THREE.MeshStandardMaterial({ color: '#f6f2ea', roughness: 0.85 }), green = new THREE.MeshStandardMaterial({ color: '#1e6b3a', roughness: 0.6 });
+  const walls = TH.bld.map(() => []), roofs = [], domes = [];
+  const MAXB = 2600; let nb = 0;
+  for (const b of D.b) {
+    if (nb >= MAXB) break; let g = toW(b.g); if (g.length > 3 && g[0][0] === g[g.length - 1][0] && g[0][1] === g[g.length - 1][1]) g = g.slice(0, -1);
+    const area = Math.abs(polyArea(g)); if (area < 12) continue; nb++;
+    const r = seeded(b.id), h = b.h > 2 ? Math.min(120, b.h) : (b.m ? 9 : TH.hMin * 0.6 + r * (Math.min(TH.hSmall, area > 400 ? TH.hMax : TH.hSmall) - TH.hMin * 0.6));
+    const sh = new THREE.Shape(g.map(([x, z]) => new THREE.Vector2(x, -z)));
+    let geo; try { geo = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); } catch (e) { continue; }
+    geo.rotateX(-Math.PI / 2);
+    const [caps, sides] = splitExtrude(geo); geo.dispose();
+    if (b.m) { walls[0].push(sides); roofs.push(caps); } else { walls[Math.floor(r * walls.length) % walls.length].push(sides); roofs.push(caps); }
+    R.polys.push({ g, h }); const pi = R.polys.length - 1;
+    const xs = g.map(p => p[0]), zs = g.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    R.polys[pi].bb = [x0, x1, z0, z1];
+    for (let gx = Math.floor(x0 / 20); gx <= Math.floor(x1 / 20); gx++) for (let gz = Math.floor(z0 / 20); gz <= Math.floor(z1 / 20); gz++) { const k = gx + ',' + gz; if (!R.grid.has(k)) R.grid.set(k, []); R.grid.get(k).push(pi); }
+    const cx = xs.reduce((a, v) => a + v, 0) / xs.length, cz = zs.reduce((a, v) => a + v, 0) / zs.length;
+    if (b.m) {                                                        // mosque: dome on the roof and a square minaret at one corner
+      const dr = Math.max(2, Math.min(6, Math.sqrt(area) * 0.22)); domes.push(new THREE.SphereGeometry(dr, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2).translate(cx, h, cz));
+      const [mx, mz] = g[Math.floor(g.length / 2) % g.length], mh = h + 14 + Math.sqrt(area) * 0.15;
+      const tower = add(new THREE.Mesh(new THREE.BoxGeometry(3, mh, 3), mosqueMat)); tower.position.set(mx, mh / 2, mz); tower.castShadow = true;
+      const band = add(new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.6, 3.5), green)); band.position.set(mx, mh - 0.6, mz);
+      const top = add(new THREE.Mesh(new THREE.BoxGeometry(2, 2.6, 2), mosqueMat)); top.position.set(mx, mh + 1.3, mz);
+      const cap = add(new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), green)); cap.position.set(mx, mh + 2.6, mz);
+      R.polys.push({ g: [[mx - 1.6, mz - 1.6], [mx + 1.6, mz - 1.6], [mx + 1.6, mz + 1.6], [mx - 1.6, mz + 1.6]], h: mh, bb: [mx - 1.6, mx + 1.6, mz - 1.6, mz + 1.6] });
+      const k = Math.floor(mx / 20) + ',' + Math.floor(mz / 20); if (!R.grid.has(k)) R.grid.set(k, []); R.grid.get(k).push(R.polys.length - 1);
+    } else if (TH.dome && area > 40 && area < 600 && h < 14 && r < TH.dome * 0.6) domes.push(new THREE.SphereGeometry(Math.min(4, Math.sqrt(area) * 0.2), 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(cx, h, cz));
+  }
+  walls.forEach((list, i) => { for (let s = 0; s < list.length; s += 400) { const m = add(new THREE.Mesh(mergeGeometries(list.slice(s, s + 400), false), wallMats[i])); m.castShadow = m.receiveShadow = true; } });
+  for (let s = 0; s < roofs.length; s += 600) { const m = add(new THREE.Mesh(mergeGeometries(roofs.slice(s, s + 600), false), roofMat)); m.receiveShadow = true; }
+  if (domes.length) { const m = add(new THREE.Mesh(mergeGeometries(domes, false), mosqueMat)); m.castShadow = true; }
+  // trees (skip any that would stand inside a building)
+  const TG = treeGeos(TH.tree), spots = treeSpots.filter(([x, z]) => !insideBuilding(x, z, 1.2)).slice(0, 700);
+  if (spots.length) {
+    const trunk = new THREE.InstancedMesh(TG.trunk, new THREE.MeshStandardMaterial({ color: TG.tc, roughness: 0.9 }), spots.length), crown = TG.crown ? new THREE.InstancedMesh(TG.crown, new THREE.MeshStandardMaterial({ color: TG.cc, flatShading: !!TG.flat, roughness: 0.9, side: THREE.DoubleSide }), spots.length) : null;
+    const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+    spots.forEach(([x, z, s], n) => { q.setFromAxisAngle(up, Math.random() * 6.28); mm.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s, s, s)); trunk.setMatrixAt(n, mm); if (crown) crown.setMatrixAt(n, mm); });
+    trunk.castShadow = true; add(trunk); if (crown) { crown.castShadow = true; add(crown); }
+  }
+  // real shop and café names on sign boards by the street
+  const CAT = { cafe: ['قهوة', '#6b3f22'], restaurant: ['مطعم', '#b3121a'], pharmacy: ['صيدلية', '#1e8f4a'], bank: ['بنك', '#1f3f8a'], fast_food: ['أكلة خفيفة', '#e65100'], bakery: ['مخبزة', '#b5651d'], ice_cream: ['مثلجات', '#d81b60'] };
+  const poleM = new THREE.MeshStandardMaterial({ color: '#8a8f96', metalness: 0.6, roughness: 0.4 }); let ns = 0;
+  for (const s of D.s) {
+    if (ns > 70) break; const x = s.x + OX, z = s.z + OZ; const nr = nearestRoadPoint(x, z); if (!nr || nr.d > 40) continue; ns++;
+    const cat = CAT[s.k] || ['محل', '#00838f'], ar = s.ar || cat[0], fr = (s.fr || s.n).slice(0, 22).toUpperCase();
+    const px = nr.x + nr.nx * (nr.w / 2 + 1.6), pz = nr.z + nr.nz * (nr.w / 2 + 1.6); if (insideBuilding(px, pz, 0.5)) continue;
+    const st = signTex(ar === s.n ? cat[0] : ar.slice(0, 18), fr, cat[1]);
+    const board = add(new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.8, 0.08), new THREE.MeshStandardMaterial({ map: st, emissive: '#ffffff', emissiveMap: st, emissiveIntensity: G.night ? 0.8 : 0.05 })));
+    board.position.set(px, 2.6, pz); board.rotation.y = Math.atan2(nr.nx, nr.nz); C.nightNeon.push(board); NIGHT.neon.push(board);
+    for (const o of [-1.4, 1.4]) { const pole = add(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.6, 6), poleM)); pole.position.set(px + Math.cos(board.rotation.y) * o, 1.3, pz - Math.sin(board.rotation.y) * o); }
+    if (s.k === 'cafe' && C.seats.length < 72) realTerrace(add, px + nr.nx * 2.2, pz + nr.nz * 2.2, Math.atan2(nr.dx, nr.dz));
+  }
+  // a couple of cafés on the main streets even when none are on the map
+  for (let k = 0; C.seats.length < 24 && k < 40; k++) { const r = pick(R.carRoads.filter(q => q.w >= 8)) || pick(R.carRoads); if (!r) break; const [x, z, dx, dz] = alongRoad(r, Math.random() * r.L), s = Math.random() < 0.5 ? -1 : 1, px = x - dz * s * (r.w / 2 + 4), pz = z + dx * s * (r.w / 2 + 4); if (!insideBuilding(px, pz, 3)) realTerrace(add, px, pz, Math.atan2(dx, dz)); }
+  // your car's spot: the widest road nearest the centre
+  const main = R.carRoads.slice().sort((a, b) => (b.w - a.w) || 0).find(r => { const [x, z] = alongRoad(r, r.L / 2); return Math.hypot(x - OX, z - OZ) < OSM_HALF * 0.7; }) || R.carRoads[0];
+  if (main) { const [x, z, dx, dz] = alongRoad(main, main.L / 2), s = main.w / 2 - 1.5; R.spawn = { x: x - dz * s, z: z + dx * s, heading: Math.atan2(dx, dz) }; } else R.spawn = { x: OX, z: OZ, heading: 0 };
+  // parked cars and bikes along the kerbs, moving traffic on the real roads
+  for (let n = 0, tries = 0; n < 14 && tries < 200 && R.carRoads.length; tries++) {
+    const r = pick(R.carRoads), d = 6 + Math.random() * Math.max(1, r.L - 12), [x, z, dx, dz] = alongRoad(r, d), s = Math.random() < 0.5 ? -1 : 1, px = x - dz * s * (r.w / 2 - 1.3), pz = z + dx * s * (r.w / 2 - 1.3);
+    if (insideBuilding(px, pz, 1.6) || Math.hypot(px - R.spawn.x, pz - R.spawn.z) < 8) continue; n++;
+    const sporty = n % 3 === 0, model = sporty ? MODELS_ALL[n % 5] : ['sedan', 'suv', 'van', 'sedan', 'truck'][n % 5];
+    const m = sporty ? makeCar(pick(SWATCHES), { model, finish: pick(['gloss', 'metallic', 'pearl']), rim: pick(['silver', 'black', 'gold']) }) : (() => { const t = CARS.traffic(model); scene.add(t.obj); return t; })();
+    grp.attach(m.obj); addCityVehicle(m, sporty ? perf(model) : { thrust: 0.78, top: 0.78, brake: 0.95, grip: 0.92, steer: 0.92, nitro: 0, ev: false }, px, pz, Math.atan2(dx, dz) + (s > 0 ? Math.PI : 0), sporty ? CAR_SPECS[model].engine : 'v6t');
+  }
+  for (let k = 0; k < 4 && R.carRoads.length; k++) { const r = pick(R.carRoads), [x, z, dx, dz] = alongRoad(r, Math.random() * r.L), px = x - dz * (r.w / 2 - 1), pz = z + dx * (r.w / 2 - 1); if (insideBuilding(px, pz, 1)) continue; const m = makeBike(pick(SWATCHES)); grp.add(m.obj); addCityVehicle(m, { thrust: 1.05, top: 0.92, brake: 1.0, grip: 1.05, steer: 1.3, nitro: 0.8, ev: false, bike: true }, px, pz, Math.atan2(dx, dz), 'i4t'); }
+  for (let k = 0; k < 12 && R.carRoads.length; k++) {
+    const m = k % 4 === 0 ? makeCar(pick(SWATCHES), { model: pick(MODELS_ALL) }) : (() => { const t = CARS.traffic(pick(['sedan', 'sedan', 'suv', 'van'])); scene.add(t.obj); return t; })();
+    grp.attach(m.obj); const r = pick(R.carRoads); const T = { m, seg: 'real', road: r, d: Math.random() * r.L, dir: Math.random() < 0.5 ? 1 : -1, speed: 0, max: 7 + Math.random() * 4, pos: new THREE.Vector3(), heading: 0 }; placeRealCar(T); C.traffic.push(T);
+  }
+  // people: walking the real streets, plus café customers
+  const nSit = Math.min(16, Math.floor(C.seats.length * 0.45));
+  buildPeds(40 + nSit, TH.peds);
+  const walkRoads = R.roads.filter(r => r.L > 10);
+  C.peds.slice(0, 40).forEach(p => { p.road = pick(walkRoads); p.d = Math.random() * (p.road ? p.road.L : 1); p.side = Math.random() < 0.5 ? -1 : 1; if (p.road) realPedPlace(p); });
+  const freeSeats = C.seats.slice().sort(() => Math.random() - 0.5);
+  C.peds.slice(40).forEach((p, k) => { const s = freeSeats[k]; if (!s) { p.road = pick(walkRoads); p.d = 0; p.side = 1; if (p.road) realPedPlace(p); return; } s.taken = true; p.seat = s; p.state = 'seated'; p.pos.copy(s.pos); p.heading = s.heading; p.chatSwap = Math.random() * 3; p.road = pick(walkRoads); p.d = 0; p.side = 1; });
+  // map for the corner minimap, drawn once
+  const mc = document.createElement('canvas'); mc.width = mc.height = 220; const g2 = mc.getContext('2d'), sc = 220 / (OSM_HALF * 2), mx = x => (x - R.bounds.x0) * sc, mz = z => (z - R.bounds.z0) * sc;
+  g2.fillStyle = '#2a2d34'; g2.fillRect(0, 0, 220, 220); g2.fillStyle = '#4a4f5a'; R.polys.forEach(p => { g2.beginPath(); p.g.forEach(([x, z], i) => i ? g2.lineTo(mx(x), mz(z)) : g2.moveTo(mx(x), mz(z))); g2.closePath(); g2.fill(); });
+  g2.lineCap = 'round'; R.roads.forEach(r => { g2.strokeStyle = r.car ? '#9aa0ae' : '#6b7080'; g2.lineWidth = Math.max(1, r.w * sc); g2.beginPath(); r.g.forEach(([x, z], i) => i ? g2.lineTo(mx(x), mz(z)) : g2.moveTo(mx(x), mz(z))); g2.stroke(); });
+  R.mapCanvas = mc;
+  // the two playable heroes
+  C.chars = HEROES.map(h => { const c = { p: makePerson(Object.assign({}, h, { voice: Object.assign({}, h.voice) })), pos: new THREE.Vector3(), heading: 0, phase: 0, speed: 0, roll: 0, step: false, speaking: false }; c.look = c.p.look; grp.add(c.p.obj); return c; });
+  C.char = C.chars[C.ci]; C.other = C.chars[1 - C.ci];
+  C.humanPool = null; C.built = true; setupHumansForCity();
+}
+function alongRoad(r, d) {                                           // point and direction at distance d along a road
+  d = Math.max(0, Math.min(r.L - 1e-3, d)); let i = 0; while (i < r.len.length - 1 && r.len[i] < d) i++;
+  const a = r.g[i], b = r.g[i + 1], L0 = i ? r.len[i - 1] : 0, seg = r.len[i] - L0 || 1, u = (d - L0) / seg, dx = (b[0] - a[0]) / seg, dz = (b[1] - a[1]) / seg;
+  return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, dx, dz, i];
+}
+function nearestRoadPoint(x, z) {
+  let best = null;
+  for (const r of CITYS.real.roads) { if (!r.car) continue; for (let i = 1; i < r.g.length; i++) { const [ax, az] = r.g[i - 1], [bx, bz] = r.g[i], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1; let u = ((x - ax) * dx + (z - az) * dz) / (L * L); u = Math.max(0, Math.min(1, u)); const px = ax + dx * u, pz = az + dz * u, d = Math.hypot(px - x, pz - z);
+    if (!best || d < best.d) { let nx = x - px, nz = z - pz; const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl; best = { x: px, z: pz, d, w: r.w, nx, nz, dx: dx / L, dz: dz / L }; } } }
+  return best;
+}
+function insideBuilding(x, z, pad) {
+  const R = CITYS.real, list = R.grid.get(Math.floor(x / 20) + ',' + Math.floor(z / 20)); if (!list) return false;
+  for (const i of list) { const p = R.polys[i], b = p.bb; if (x < b[0] - pad || x > b[1] + pad || z < b[2] - pad || z > b[3] + pad) continue; if (pointInPoly(x, z, p.g) || closestOnPoly(x, z, p.g)[2] < pad) return true; }
+  return false;
+}
+function collideReal(pos, r, vel) {                                  // push out of real building footprints
+  const R = CITYS.real; let hit = 0; const seen = new Set();
+  for (let gx = Math.floor((pos.x - r) / 20); gx <= Math.floor((pos.x + r) / 20); gx++) for (let gz = Math.floor((pos.z - r) / 20); gz <= Math.floor((pos.z + r) / 20); gz++) {
+    const list = R.grid.get(gx + ',' + gz); if (!list) continue;
+    for (const i of list) {
+      if (seen.has(i)) continue; seen.add(i); const p = R.polys[i], b = p.bb;
+      if (pos.x < b[0] - r || pos.x > b[1] + r || pos.z < b[2] - r || pos.z > b[3] + r) continue;
+      const inside = pointInPoly(pos.x, pos.z, p.g), [cx, cz, d] = closestOnPoly(pos.x, pos.z, p.g);
+      if (!inside && d >= r) continue;
+      let nx = pos.x - cx, nz = pos.z - cz; const L = Math.hypot(nx, nz) || 1; nx /= L; nz /= L; if (inside) { nx = -nx; nz = -nz; }
+      const pen = inside ? d + r : r - d; pos.x += nx * pen; pos.z += nz * pen;
+      if (vel) { const into = -(vel.x * nx + vel.z * nz); if (into > 0) { vel.x += nx * into * 1.4; vel.z += nz * into * 1.4; hit = Math.max(hit, into); } }
+    }
+  }
+  return hit;
+}
+// pedestrians follow a road, keep to one side of it, and turn into another street at junctions
+function realPedPlace(p) {
+  const r = p.road, [x, z, dx, dz] = alongRoad(r, p.d), off = r.car ? r.w / 2 + 1.3 : 0.4;
+  p.pos.set(x - dz * p.side * off, 0, z + dx * p.side * off); return Math.atan2(dx * p.dir, dz * p.dir);
+}
+function realPedStep(p, dist) {
+  const R = CITYS.real; p.d += dist * p.dir;
+  if (p.d < 0 || p.d > p.road.L) {
+    const atEnd = p.d > p.road.L, nodeId = p.road.n[atEnd ? p.road.n.length - 1 : 0], links = (R.adj.get(nodeId) || []).filter(([q]) => q !== p.road && q.L > 8);
+    if (links.length) { const [q, i] = pick(links); p.road = q; if (i === 0) { p.dir = 1; p.d = 0; } else if (i === q.n.length - 1) { p.dir = -1; p.d = q.L; } else { p.dir = Math.random() < 0.5 ? 1 : -1; p.d = q.len[i - 1] || 0; } if (Math.random() < 0.3) p.side = -p.side; }
+    else { p.dir = -p.dir; p.d = Math.max(0, Math.min(p.road.L, p.d)); }
+  }
+  let h = realPedPlace(p);
+  if (insideBuilding(p.pos.x, p.pos.z, 0.3)) { p.side = -p.side; h = realPedPlace(p); }
+  return h;
+}
+// traffic: drive along the real roads on the right-hand side, pick a new street at junctions
+function placeRealCar(T) {
+  const r = T.road, [x, z, dx, dz] = alongRoad(r, T.d), lane = Math.min(3, r.w / 4), fx = dx * T.dir, fz = dz * T.dir;
+  T.pos.set(x - fz * lane, 0, z + fx * lane); T.heading = Math.atan2(fx, fz); T.m.obj.position.copy(T.pos); T.m.obj.rotation.set(0, T.heading, 0);
+}
+function stepRealTraffic(dt) {
+  const C = CITYS, R = C.real;
+  for (const T of C.traffic) {
+    const fx = Math.sin(T.heading), fz = Math.cos(T.heading); let block = false;
+    const check = (px, pz, dist) => { const dx = px - T.pos.x, dz = pz - T.pos.z, along = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx); if (along > 0 && along < dist && side < 2.2) block = true; };
+    if (C.driving) check(C.driving.pos.x, C.driving.pos.z, 11); else check(C.char.pos.x, C.char.pos.z, 7);
+    for (const o of C.traffic) if (o !== T) check(o.pos.x, o.pos.z, 9);
+    for (const v of C.vehicles) if (v !== C.driving) check(v.pos.x, v.pos.z, 7);
+    for (const p of C.peds) if (p.state !== 'down') check(p.pos.x, p.pos.z, 5);
+    const nearEnd = T.dir > 0 ? T.road.L - T.d < 8 : T.d < 8, target = block ? 0 : nearEnd ? T.max * 0.5 : T.max;
+    T.speed += Math.max(-14 * dt, Math.min(4 * dt, target - T.speed)); T.d += T.speed * dt * T.dir;
+    if (T.d < 0 || T.d > T.road.L) {
+      const atEnd = T.d > T.road.L, nodeId = T.road.n[atEnd ? T.road.n.length - 1 : 0], links = (R.adj.get(nodeId) || []).filter(([q, i]) => q !== T.road && q.car && q.L > 12 && (i === 0 || i === q.n.length - 1));
+      if (links.length) { const [q, i] = pick(links); T.road = q; T.dir = i === 0 ? 1 : -1; T.d = i === 0 ? 0 : q.L; }
+      else { T.dir = -T.dir; T.d = Math.max(0, Math.min(T.road.L, T.d)); }
+    }
+    placeRealCar(T); T.m.wheels.forEach(w => w.rotation.x += T.speed * dt / 0.4);
+  }
+}
+function realTerrace(add, x, z, roadHeading) {                       // a few café tables with chairs, set along the street
+  const tableM = new THREE.MeshStandardMaterial({ color: '#e9e4d8', roughness: 0.6 }), chairM = new THREE.MeshStandardMaterial({ color: pick(['#2b2f36', '#7a0f1e', '#1e6b3a', '#c9b38a']), roughness: 0.7 }), metal = new THREE.MeshStandardMaterial({ color: '#8a8f96', metalness: 0.6, roughness: 0.4 });
+  const ax = Math.sin(roadHeading), az = Math.cos(roadHeading);
+  for (let k = -1; k <= 1; k++) {
+    const tx = x + ax * k * 2.4, tz = z + az * k * 2.4; if (insideBuilding(tx, tz, 1.2)) continue;
+    const top = add(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 16), tableM)); top.position.set(tx, 0.74, tz);
+    const leg = add(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.72, 6), metal)); leg.position.set(tx, 0.37, tz);
+    const glass = add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.08, 8), new THREE.MeshStandardMaterial({ color: '#c97a2a', transparent: true, opacity: 0.85 }))); glass.position.set(tx + 0.12, 0.8, tz);
+    for (const s of [-1, 1]) {
+      const cx = tx - az * s * 0.78, cz = tz + ax * s * 0.78, heading = Math.atan2(tx - cx, tz - cz), chair = new THREE.Group();
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.05, 0.44), chairM); seat.position.y = 0.45; chair.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.48, 0.05), chairM); back.position.set(0, 0.7, -0.21); chair.add(back);
+      for (const [a, c] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.45, 5), metal); l.position.set(a, 0.225, c); chair.add(l); }
+      chair.rotation.y = heading; chair.position.set(cx, 0, cz); add(chair);
+      CITYS.seats.push({ pos: new THREE.Vector3(cx, 0, cz), heading, taken: false });
+    }
+  }
+}
+// picking a city: download its real streets first when that option is on
+async function prepareRealMap(id) {
+  const C = CITYS; if (!realMapWanted(id)) { C.realData = null; return; }
+  if (C.realData && C.realData.gov === id) return;
+  const box = $('osmLoad'); box.style.display = 'flex'; $('osmMsg').textContent = 'Getting the real streets of ' + cityTheme(id).name + '…';
+  try { C.realData = await loadOSM(id, m => { $('osmMsg').textContent = m; }); }
+  catch (e) { C.realData = null; flashNotice('Could not download the real map — using the built city'); }
+  box.style.display = 'none';
+}
+
 function buildCity() {
   const C = CITYS, grp = C.group = new THREE.Group(); scene.add(grp);
   const add = o => { grp.add(o); return o; };
   const N = C.N, SP = C.SP, RW = C.RW, b = cityBounds(), W = b.x1 - b.x0 + 40, TH = cityTheme(C.theme);
   C.nightMats = []; C.nightNeon = []; C.flags = []; C.seats = []; let mosqueDone = false;
+  if (C.realData && C.realData.gov === C.theme) return buildRealCity();
   const wallM = new THREE.MeshStandardMaterial({ color: '#8a8f96', roughness: 0.8 });
   const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshStandardMaterial({ map: (() => { const t = noiseTex(128, 128, TH.ground, 30); t.repeat.set(160, 160); return t; })(), roughness: 1, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 })));
   ground.rotation.x = -Math.PI / 2; ground.position.set(C.ox, -0.02, C.oz); ground.receiveShadow = true;
@@ -3170,7 +3490,7 @@ function stepPeds(dt) {
       if (p.free) {                                                     // running from a car you just took
         const d = p.free.target.clone().sub(p.pos); const L = d.length();
         if (L < 0.5 || (p.t -= dt) < 0) { p.free = null; } else { p.pos.addScaledVector(d.normalize(), sp * dt); th = Math.atan2(d.x, d.z); }
-      } else { p.s += p.dir * sp * dt; th = pedPos(p, p.pos); }
+      } else if (C.real) { th = realPedStep(p, sp * dt); } else { p.s += p.dir * sp * dt; th = pedPos(p, p.pos); }
       let dh = th - p.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); p.heading += dh * Math.min(1, dt * 7);   // turn smoothly at corners
       p.phase += dt * Math.PI * 2 * sp / ((p.state === 'flee' ? 2.3 : 1.35) * p.look.s);
       if (p.state === 'flee' && !p.free && (p.t -= dt) < 0) p.state = 'walk';
@@ -3197,7 +3517,7 @@ function stepPeds(dt) {
     if (!visible) { C.pedMeshes.forEach(m => m.setMatrixAt(k, _zero)); return; }
     if (p.human) {                                                      // close by: realistic animated body
       for (let pi = 0; pi < C.pedMeshes.length; pi++) C.pedMeshes[pi].setMatrixAt(k, _zero);
-      const hm = p.human; hm.obj.position.set(p.pos.x, 0.16, p.pos.z); hm.obj.rotation.set(0, p.heading, 0);
+      const hm = p.human; hm.obj.position.set(p.pos.x, p.pos.y, p.pos.z); hm.obj.rotation.set(0, p.heading, 0);
       const chatting = (p.state === 'chat' || p.state === 'seated') && p.chatTalk, talking = p.speaking || chatting;
       const hs = p.state === 'down' ? 'down' : p.state === 'seated' ? 'sit' : p.greetT > 0 ? 'wave' : p.state === 'phone' ? 'phone' : p.state === 'dance' ? 'dance' : talking ? 'talk' : 'walk';
       hm.update(dt, { speed: p.state === 'flee' ? 4.6 : p.state === 'walk' ? p.speed : 0, state: hs, talk: talking ? mouthOpen() : 0, look: (p.state === 'talk' || p.state === 'greet' || p.state === 'chat') ? 0 : lookAt, smile: (p.state === 'talk' || p.state === 'greet' || p.state === 'chat') ? 0.45 : 0.1 });
@@ -3217,6 +3537,7 @@ function stepPeds(dt) {
 // ---------- collisions with buildings and the city edge ----------
 function collideCity(pos, r, vel) {
   let hit = 0; const b = cityBounds();
+  if (CITYS.real) hit = collideReal(pos, r, vel);
   for (const R of CITYS.rects) {
     if (pos.x < R.x0 - r || pos.x > R.x1 + r || pos.z < R.z0 - r || pos.z > R.z1 + r) continue;
     const cx = Math.max(R.x0, Math.min(R.x1, pos.x)), cz = Math.max(R.z0, Math.min(R.z1, pos.z)), dx = pos.x - cx, dz = pos.z - cz, d = Math.hypot(dx, dz);
@@ -3289,7 +3610,7 @@ function driveCity(v, dt) {
 // ---------- traffic in the city ----------
 const _tp = new THREE.Vector3(), _tq = new THREE.Vector3();
 function stepCityTraffic(dt) {
-  const C = CITYS;
+  const C = CITYS; if (C.real) return stepRealTraffic(dt);
   for (const T of C.traffic) {
     // look ahead for anything in the way (you, your car, people, other traffic)
     const here = segPoint(T.seg, T.u, _tp), ahead = segPoint(T.seg, Math.min(1, T.u + 0.02), _tq);
@@ -3378,7 +3699,7 @@ function toggleSit() {
   const s = nearestSeat(1.8); if (!s) return; endConvo();
   s.taken = true; ch.seated = s; ch.speed = 0; ch.pos.copy(s.pos); ch.heading = s.heading; C.camYaw = s.heading;
 }
-function standUp(ch) { const s = ch.seated; if (!s) return; s.taken = false; ch.seated = null; ch.pos.set(s.pos.x - Math.sin(s.heading) * 0.75, 0.16, s.pos.z - Math.cos(s.heading) * 0.75); }
+function standUp(ch) { const s = ch.seated; if (!s) return; s.taken = false; ch.seated = null; ch.pos.set(s.pos.x - Math.sin(s.heading) * 0.75, s.pos.y, s.pos.z - Math.cos(s.heading) * 0.75); }
 function endConvo() {
   const C = CITYS, cv = C.convo; if (!cv) return; C.convo = null; VOICE.stop();
   if (cv.p.state === 'talk') { cv.p.state = 'walk'; cv.p.nextStop = 6 + Math.random() * 20; }
@@ -3392,8 +3713,8 @@ function stepCharacter(dt) {
   if (C.convo && mag > 0.35) endConvo();                              // walking away ends the chat
   if (ch.seated) {                                                    // sitting at a café: push the stick to stand up
     if (mag > 0.35) standUp(ch);
-    else { ch.speed = 0; ch.pos.copy(ch.seated.pos); ch.heading = ch.seated.heading; ch.p.obj.position.set(ch.pos.x, 0.16, ch.pos.z); ch.p.obj.rotation.y = ch.heading;
-      ch.p.apply(pose(0, 0, C.waveT > 0 ? 'sit' : 'sit', { speed: 0, talk: ch.speaking ? mouthOpen() : 0, smile: 0.3 })); if (C.waveT > 0) C.waveT -= dt; return; }
+    else { ch.speed = 0; ch.pos.copy(ch.seated.pos); ch.heading = ch.seated.heading; ch.p.obj.position.set(ch.pos.x, ch.seated.pos.y, ch.pos.z); ch.p.obj.rotation.y = ch.heading;
+      ch.p.apply(pose(0, 0, 'sit', { speed: 0, talk: ch.speaking ? mouthOpen() : 0, smile: 0.3 })); if (C.waveT > 0) C.waveT -= dt; return; }
   }
   const fwd = new THREE.Vector3(Math.sin(C.camYaw), 0, Math.cos(C.camYaw)), right = new THREE.Vector3(-fwd.z, 0, fwd.x);
   const move = fwd.multiplyScalar(my).addScaledVector(right, mx);
@@ -3433,7 +3754,7 @@ function stepCharacter(dt) {
 function stepOtherHero(dt) {                                         // the hero you are not playing waits where you left them
   const o = CITYS.other; if (!o) return;
   o.p.obj.position.set(o.pos.x, sidewalkY(o.pos), o.pos.z); o.p.obj.rotation.y = o.heading;
-  if (o.seated) { o.pos.copy(o.seated.pos); o.heading = o.seated.heading; o.p.obj.position.set(o.pos.x, 0.16, o.pos.z); o.p.obj.rotation.y = o.heading; }
+  if (o.seated) { o.pos.copy(o.seated.pos); o.heading = o.seated.heading; o.p.obj.position.set(o.pos.x, o.seated.pos.y, o.pos.z); o.p.obj.rotation.y = o.heading; }
   o.p.apply(pose(0, 0, o.seated ? 'sit' : 'walk', { talk: o.speaking ? mouthOpen() : 0, speed: 0 }));
 }
 function swapHero() {
@@ -3449,23 +3770,26 @@ function clearCity() {
   scene.remove(C.group);
   C.group.traverse(o => { if (o.geometry && !RIG.GEOS.has(o.geometry)) o.geometry.dispose(); });
   NIGHT.windows = NIGHT.windows.filter(m => !C.nightMats.includes(m)); NIGHT.neon = NIGHT.neon.filter(n => !C.nightNeon.includes(n));
-  Object.assign(C, { flags: [], seats: [], built: false, group: null, rects: [], vehicles: [], traffic: [], peds: [], driving: null, char: null, chars: null, other: null, met: 0, sea: null, humanPool: null });
+  Object.assign(C, { real: null, flags: [], seats: [], built: false, group: null, rects: [], vehicles: [], traffic: [], peds: [], driving: null, char: null, chars: null, other: null, met: 0, sea: null, humanPool: null });
 }
 let cityPickInGame = false;
 function openCityPick(inGame) {
   cityPickInGame = inGame; buildCityCards();
+  const tg = $('realMapTog'); tg.checked = store.get('sf-realmap', true); tg.onchange = () => store.set('sf-realmap', tg.checked);
   document.querySelectorAll('.ccard').forEach(c => c.classList.toggle('sel', c.dataset.city === CITYS.theme));
   if (inGame) show('pause', false);
   show('cityPick', true);
 }
-function chooseCity(id) {
+async function chooseCity(id) {
   show('cityPick', false); store.set('sf-city', id);
   if (cityPickInGame) { setPause(false); leaveCity(); }
-  if (CITYS.theme !== id || !CITYS.built) { clearCity(); CITYS.theme = id; }
+  await prepareRealMap(id);
+  const wantReal = !!(CITYS.realData && CITYS.realData.gov === id);
+  if (CITYS.theme !== id || !CITYS.built || !!CITYS.real !== wantReal) { clearCity(); CITYS.theme = id; }
   startMode('city');
 }
 function sidewalkY(p) {                                             // stand on the raised sidewalk when on a block
-  const C = CITYS;
+  const C = CITYS; if (C.real) return 0;
   for (let bx = 0; bx < C.N - 1; bx++) { const x0 = roadX(bx) + C.RW, x1 = roadX(bx + 1) - C.RW; if (p.x < x0 || p.x > x1) continue; for (let bz = 0; bz < C.N - 1; bz++) { const z0 = roadZ(bz) + C.RW, z1 = roadZ(bz + 1) - C.RW; if (p.z >= z0 && p.z <= z1) return 0.16; } }
   return 0;
 }
@@ -3478,14 +3802,18 @@ function enterCity() {
   TRACK_OBJS.forEach(o => o.visible = false);
   [...rivals, ...police].forEach(r => r.m.obj.visible = false); traffic.forEach(t => t.m.obj.visible = false);
   // your garage car is parked next to you
-  const sx = roadX(2) + 6.6, sz = roadZ(2) + C.SP / 2;
+  const RS = C.real && C.real.spawn, sx = RS ? RS.x : roadX(2) + 6.6, sz = RS ? RS.z : roadZ(2) + C.SP / 2, sh = RS ? RS.heading : Math.PI;
   scene.remove(player.m.obj); C.group.add(player.m.obj); player.m.obj.visible = true;
   let mine = C.vehicles.find(v => v.mine);
-  if (!mine || mine.m !== player.m) { if (mine) C.vehicles.splice(C.vehicles.indexOf(mine), 1); mine = addCityVehicle(player.m, perf(GAR.car), sx, sz, Math.PI, CAR_SPECS[GAR.car].engine); mine.mine = true; }
-  else { mine.pos.set(sx, 0, sz); mine.heading = Math.PI; mine.vel.set(0, 0, 0); player.m.obj.position.copy(mine.pos); player.m.obj.rotation.set(0, Math.PI, 0); }
+  if (!mine || mine.m !== player.m) { if (mine) C.vehicles.splice(C.vehicles.indexOf(mine), 1); mine = addCityVehicle(player.m, perf(GAR.car), sx, sz, sh, CAR_SPECS[GAR.car].engine); mine.mine = true; }
+  else { mine.pos.set(sx, 0, sz); mine.heading = sh; mine.vel.set(0, 0, 0); player.m.obj.position.copy(mine.pos); player.m.obj.rotation.set(0, sh, 0); }
   C.driving = null; C.char.p.obj.visible = true; C.other.p.obj.visible = true;
+  if (RS) { let s = 1; if (insideBuilding(sx - Math.cos(sh) * 3.2, sz + Math.sin(sh) * 3.2, 0.6)) s = -1;
+    C.char.pos.set(sx - Math.cos(sh) * 3.2 * s, 0, sz + Math.sin(sh) * 3.2 * s); C.other.pos.set(C.char.pos.x + Math.sin(sh) * 1.4, 0, C.char.pos.z + Math.cos(sh) * 1.4);
+    C.char.heading = C.camYaw = sh; C.other.heading = sh + 0.6; C.char.speed = C.other.speed = 0; }
+  else {
   C.char.pos.set(sx + 3.2, 0.16, sz); C.char.heading = Math.PI; C.camYaw = Math.PI; C.char.speed = 0;
-  C.other.pos.set(sx + 3.9, 0.16, sz - 1.2); C.other.heading = Math.PI - 0.6; C.other.speed = 0;
+  C.other.pos.set(sx + 3.9, 0.16, sz - 1.2); C.other.heading = Math.PI - 0.6; C.other.speed = 0; }
   camera.position.set(C.char.pos.x, 3, C.char.pos.z + 5);
   cityControls();
 }
@@ -3504,6 +3832,7 @@ function cityControls() {
   document.querySelector('.gauge').style.display = foot ? 'none' : ''; document.querySelector('.meters').style.display = foot ? 'none' : '';
   $('joy').style.display = foot ? '' : 'none';
   $('pauseCity').style.display = city ? '' : 'none';
+  $('osmAttr').style.display = city && CITYS.real ? '' : 'none';
 }
 
 // ---------- per-frame city update ----------
@@ -3556,6 +3885,15 @@ function cityCamera(dt) {
   camera.updateProjectionMatrix();
 }
 function cityMinimap() {
+  if (CITYS.real && CITYS.real.mapCanvas) {
+    const C = CITYS, b = C.real.bounds, sc = 220 / (b.x1 - b.x0), mx = x => 8 + (x - b.x0) * sc, mz = z => 8 + (z - b.z0) * sc;
+    mg.clearRect(0, 0, 236, 236); mg.drawImage(C.real.mapCanvas, 8, 8);
+    const dot = (p, col, r) => { mg.fillStyle = col; mg.beginPath(); mg.arc(mx(p.x), mz(p.z), r, 0, Math.PI * 2); mg.fill(); };
+    C.traffic.forEach(t => dot(t.pos, '#c9cfdd', 2.5)); C.vehicles.forEach(v => dot(v.pos, v.mine ? '#ffd23f' : v.bike ? '#3ddc84' : '#8d93a6', v.mine ? 4.5 : 3));
+    const me = C.driving ? C.driving.pos : C.char.pos, h = C.driving ? C.driving.heading : C.char.heading;
+    mg.save(); mg.translate(mx(me.x), mz(me.z)); mg.rotate(Math.PI - h); mg.fillStyle = '#2d8cff'; mg.strokeStyle = '#fff'; mg.lineWidth = 2;
+    mg.beginPath(); mg.moveTo(0, -9); mg.lineTo(7, 7); mg.lineTo(0, 3); mg.lineTo(-7, 7); mg.closePath(); mg.fill(); mg.stroke(); mg.restore(); return;
+  }
   const C = CITYS, b = cityBounds(), S2 = 236, sc = 210 / (b.x1 - b.x0), mx = x => 13 + (x - b.x0) * sc, mz = z => S2 - (13 + (z - b.z0) * sc);
   mg.clearRect(0, 0, S2, S2); mg.fillStyle = '#2a2d34'; mg.fillRect(8, 8, 220, 220);
   mg.fillStyle = '#6b7080'; for (let i = 0; i < C.N; i++) { mg.fillRect(mx(roadX(i)) - 3, 13, 6, 210); mg.fillRect(13, mz(roadZ(i)) - 3, 210, 6); }
@@ -3596,7 +3934,7 @@ loadStep(90, 'Warming up tyres…');
 renderer.compile(scene, camera);
 loadStep(100, 'Ready');
 setTimeout(() => { show('loading', false); toMenu(); requestAnimationFrame(loop); }, 250);
-window.__G = { greet, toggleSit, GOVS, cityTheme, HUMANS, chooseCity, swapHero, VOICE, CITY_THEMES, CITYS, enterVehicle, exitVehicle, talk, GAR, CONTROLS, buildPlayer, G, player, rivals, police, traffic, input, S, NS, applyTime };
+window.__G = { prepareRealMap, insideBuilding, greet, toggleSit, GOVS, cityTheme, HUMANS, chooseCity, swapHero, VOICE, CITY_THEMES, CITYS, enterVehicle, exitVehicle, talk, GAR, CONTROLS, buildPlayer, G, player, rivals, police, traffic, input, S, NS, applyTime };
 </script>
 </body>
 </html>
