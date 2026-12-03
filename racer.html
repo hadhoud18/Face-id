@@ -2191,33 +2191,155 @@ const roadX = i => CITYS.ox + (i - (CITYS.N - 1) / 2) * CITYS.SP;
 const roadZ = j => CITYS.oz + (j - (CITYS.N - 1) / 2) * CITYS.SP;
 const cityBounds = () => { const h = (CITYS.N - 1) / 2 * CITYS.SP + CITYS.RW + 6; return { x0: CITYS.ox - h, x1: CITYS.ox + h, z0: CITYS.oz - h, z1: CITYS.oz + h }; };
 
-// ---------- people (player, riders, pedestrians share one pose model) ----------
-const SKIN = ['#f1c9a5', '#e0ac69', '#c68642', '#8d5524', '#5c3a21', '#ffdbac'];
-const SHIRTS = ['#d4141b', '#1748c4', '#f2b705', '#1f6f3a', '#f4f4f4', '#2b2f36', '#ff7a1f', '#6a2bd1', '#00a6c8', '#ff4fa3'];
-const PANTS = ['#1d2a44', '#2b2f36', '#5d4037', '#3a3f4a', '#6b5b45', '#111'];
-const HAIR = ['#1a1a1a', '#3b2a1a', '#7a4a20', '#c9a24a', '#8a8a8a'];
+// ---------- people: one jointed human rig shared by the player, riders and pedestrians ----------
+const SKIN = ['#f3d2b3', '#e8b98f', '#d19a6a', '#b07a4f', '#8a5a3b', '#5e3b26', '#f6dcc6'];
+const SHIRTS = ['#d4141b', '#1748c4', '#f2b705', '#1f6f3a', '#f4f4f4', '#2b2f36', '#ff7a1f', '#6a2bd1', '#00a6c8', '#ff4fa3', '#8a9a5b', '#c9b38a', '#7a0f1e', '#4b6a88'];
+const PANTS = ['#1d2a44', '#2b2f36', '#5d4037', '#3a3f4a', '#6b5b45', '#151515', '#3c5a7a', '#c2b59b'];
+const HAIR = ['#141414', '#2b1d12', '#4a2f1a', '#7a4a20', '#b88a4a', '#d9c08a', '#8a8a8a', '#5a1f12'];
+const SHOES = ['#f2f2f2', '#151515', '#5d4037', '#2b2f36', '#b3121a', '#1748c4'];
 const pick = a => a[Math.floor(Math.random() * a.length)];
-// pose: angles for walking/running/waving/lying, phase in radians
-function pose(phase, amp, state) {
-  const s = Math.sin(phase);
-  if (state === 'down') return { legL: 0.1, legR: -0.1, armL: 2.6, armR: 2.4, bob: 0, lying: 1 };
-  if (state === 'sit') return { legL: -1.45, legR: -1.45, armL: -1.1, armR: -1.1, bob: -0.42, lying: 0 };
-  if (state === 'wave') return { legL: 0, legR: 0, armL: 0.1, armR: -2.7 + Math.sin(phase * 2.5) * 0.35, bob: 0, lying: 0 };
-  return { legL: s * amp, legR: -s * amp, armL: -s * amp * 0.9, armR: s * amp * 0.9, bob: Math.abs(Math.cos(phase)) * 0.05 * (amp > 0.1 ? 1 : 0), lying: 0 };
+function randomLook() {
+  const female = Math.random() < 0.5;
+  return {
+    female, s: (female ? 0.94 : 1.0) + (Math.random() - 0.5) * 0.12, w: 0.9 + Math.random() * 0.28,
+    skin: pick(SKIN), shirt: pick(SHIRTS), pants: pick(PANTS), hair: pick(HAIR), shoes: pick(SHOES), bag: pick(SHIRTS),
+    hairStyle: female ? pick(['long', 'long', 'bun', 'short', 'cap']) : pick(['short', 'short', 'short', 'cap', 'bald']),
+    skirt: female && Math.random() < 0.35, shorts: Math.random() < 0.18, longSleeves: Math.random() < 0.45, backpack: Math.random() < 0.25
+  };
 }
+// pose: just describes what the body is doing; rigPose() turns it into joint matrices
+function pose(phase, amp, state) { return { phase, amp, state }; }
+const RIG = (() => {
+  const merge = list => mergeGeometries(list.map(g => { const n = g.index ? g : g; return n; }), false);
+  const capSphere = (top) => new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, top);
+  const torsoG = new THREE.LatheGeometry([[0, 0], [0.13, 0], [0.126, 0.07], [0.118, 0.15], [0.132, 0.26], [0.152, 0.36], [0.15, 0.44], [0.12, 0.5], [0.06, 0.53], [0, 0.535]].map(([x, y]) => new THREE.Vector2(x, y)), 20);
+  const hairLongG = merge([capSphere(1.9), new THREE.CapsuleGeometry(0.62, 1.6, 4, 12).translate(0, -1.15, -0.45).scale(1.05, 1, 0.55)]);
+  const hairBunG = merge([capSphere(1.75), new THREE.SphereGeometry(0.42, 12, 10).translate(0, 0.55, -0.85)]);
+  const capG = merge([capSphere(1.35), new THREE.CylinderGeometry(0.95, 0.95, 0.06, 20).scale(1, 1, 0.9).translate(0, 0.16, 0.55)]);
+  const P = [
+    // name, geometry, colour key, is skin
+    ['pelvis', new THREE.SphereGeometry(1, 16, 10), 'pantsOrSkirt'],
+    ['torso', torsoG, 'shirt'],
+    ['neck', new THREE.CylinderGeometry(0.048, 0.055, 0.12, 12), 'skin'],
+    ['head', new THREE.SphereGeometry(1, 22, 16), 'skin'],
+    ['nose', new THREE.ConeGeometry(0.017, 0.045, 8).rotateX(Math.PI / 2), 'skin'],
+    ['eyeL', new THREE.SphereGeometry(0.013, 8, 6), 'eye'],
+    ['eyeR', new THREE.SphereGeometry(0.013, 8, 6), 'eye'],
+    ['upperArmL', new THREE.CapsuleGeometry(0.046, 0.2, 4, 10), 'shirt'],
+    ['upperArmR', new THREE.CapsuleGeometry(0.046, 0.2, 4, 10), 'shirt'],
+    ['forearmL', new THREE.CapsuleGeometry(0.038, 0.19, 4, 10), 'sleeve'],
+    ['forearmR', new THREE.CapsuleGeometry(0.038, 0.19, 4, 10), 'sleeve'],
+    ['handL', new THREE.SphereGeometry(1, 10, 8), 'skin'],
+    ['handR', new THREE.SphereGeometry(1, 10, 8), 'skin'],
+    ['thighL', new THREE.CapsuleGeometry(0.07, 0.3, 4, 12), 'leg'],
+    ['thighR', new THREE.CapsuleGeometry(0.07, 0.3, 4, 12), 'leg'],
+    ['shinL', new THREE.CapsuleGeometry(0.05, 0.32, 4, 10), 'shin'],
+    ['shinR', new THREE.CapsuleGeometry(0.05, 0.32, 4, 10), 'shin'],
+    ['footL', new THREE.BoxGeometry(0.1, 0.07, 0.25), 'shoes'],
+    ['footR', new THREE.BoxGeometry(0.1, 0.07, 0.25), 'shoes'],
+    ['hairShort', capSphere(1.75), 'hair'],
+    ['hairLong', hairLongG, 'hair'],
+    ['hairBun', hairBunG, 'hair'],
+    ['cap', capG, 'bag'],
+    ['helmet', new THREE.SphereGeometry(1, 20, 14), 'bag'],
+    ['skirt', new THREE.CylinderGeometry(0.16, 0.25, 0.34, 18, 1, true), 'pants'],
+    ['backpack', new THREE.BoxGeometry(0.3, 0.38, 0.14), 'bag'],
+  ];
+  const index = {}; P.forEach(([n], i) => index[n] = i);
+  const colourOf = (look, key) => {
+    switch (key) {
+      case 'pantsOrSkirt': return look.skirt ? look.pants : look.pants;
+      case 'sleeve': return look.longSleeves ? look.shirt : look.skin;
+      case 'leg': return look.skirt ? look.skin : look.pants;
+      case 'shin': return (look.skirt || look.shorts) ? look.skin : look.pants;
+      case 'eye': return '#1a1410';
+      default: return look[key];
+    }
+  };
+  const visibleFor = (look, name) => {
+    if (name === 'hairShort') return look.hairStyle === 'short' || look.hairStyle === 'cap';
+    if (name === 'hairLong') return look.hairStyle === 'long';
+    if (name === 'hairBun') return look.hairStyle === 'bun';
+    if (name === 'cap') return look.hairStyle === 'cap';
+    if (name === 'helmet') return look.hairStyle === 'helmet';
+    if (name === 'skirt') return !!look.skirt;
+    if (name === 'backpack') return !!look.backpack;
+    return true;
+  };
+  return { P, index, colourOf, visibleFor };
+})();
+// joint maths: fills out[i] with each part's matrix relative to the person's feet
+const _R = { m: new THREE.Matrix4(), t: new THREE.Matrix4(), r: new THREE.Matrix4(), s: new THREE.Matrix4(), e: new THREE.Euler(), q: new THREE.Quaternion(), v: new THREE.Vector3(), one: new THREE.Vector3(1, 1, 1) };
+function jm(parent, x, y, z, rx = 0, ry = 0, rz = 0) { return parent.clone().multiply(_R.t.makeTranslation(x, y, z)).multiply(_R.r.makeRotationFromEuler(_R.e.set(rx, ry, rz, 'XYZ'))); }
+function rigPose(look, p, out) {
+  const s = look.s, w = look.w, f = look.female, a = p.amp || 0, ph = p.phase || 0, st = p.state || 'walk';
+  const time = performance.now() / 1000;
+  let thL = 0, thR = 0, knL = 0.06, knR = 0.06, uaL = 0.06, uaR = 0.06, elL = -0.18, elR = -0.18, sideL = 0.08, sideR = -0.08, bob = 0, roll = 0, twist = 0, lean = 0, hipDrop = 0;
+  if (st === 'walk' && a > 0.01) {
+    const sL = Math.sin(ph), sR = Math.sin(ph + Math.PI);
+    thL = -sL * a * 0.8; thR = -sR * a * 0.8;
+    knL = 0.08 + a * 1.15 * Math.max(0, -Math.cos(ph)); knR = 0.08 + a * 1.15 * Math.max(0, -Math.cos(ph + Math.PI));
+    uaL = sL * a * 0.75; uaR = sR * a * 0.75; elL = elR = -(0.22 + a * 0.55);
+    bob = (Math.abs(Math.cos(ph)) - 0.5) * 0.045 * a; roll = Math.sin(ph) * 0.035 * a; twist = Math.sin(ph) * 0.14 * a; lean = a > 0.8 ? 0.18 : 0.03;
+  } else if (st === 'walk') {                                       // idle: breathing and a little sway
+    bob = Math.sin(time * 1.6) * 0.004; roll = Math.sin(time * 0.7) * 0.012; uaL = 0.04; uaR = 0.04;
+  } else if (st === 'wave') {
+    sideR = -2.55; uaR = -0.25; elR = -0.6 - Math.sin(time * 9) * 0.35; uaL = 0.05;
+  } else if (st === 'sit') {
+    thL = thR = -1.45; knL = knR = 1.4; uaL = uaR = -0.85; elL = elR = -0.55; hipDrop = -0.42; sideL = 0.16; sideR = -0.16;
+  } else if (st === 'down') {
+    sideL = 1.2; sideR = -1.2; uaL = uaR = -0.3; elL = elR = -0.4; thL = -0.15; thR = 0.1; knL = 0.3; knR = 0.1;
+  }
+  const hipY = 0.93 * s + hipDrop, hipHalf = (f ? 0.098 : 0.088) * w, shY = 0.47 * s, shHalf = (f ? 0.165 : 0.195) * w;
+  const root = _R.m.identity();
+  const pelvis = jm(root, 0, hipY + bob, 0, lean * 0.3, twist * -0.5, roll);
+  const I = RIG.index, set = (name, m) => out[I[name]].copy(m);
+  set('pelvis', pelvis.clone().multiply(_R.s.makeScale((f ? 0.17 : 0.155) * w, 0.12, 0.11 * w)));
+  const chest = jm(pelvis, 0, 0.04, 0, lean, twist, -roll * 0.5);
+  set('torso', chest.clone().multiply(_R.s.makeScale((f ? 1.12 : 1.32) * w, s, 0.78 * w)));
+  set('backpack', jm(chest, 0, 0.3 * s, -0.17 * w));
+  const neck = jm(chest, 0, 0.52 * s, 0.005, -lean * 0.6, -twist * 0.8, 0);
+  set('neck', neck.clone().multiply(_R.t.makeTranslation(0, 0.05, 0)));
+  const head = jm(neck, 0, 0.17 * s, 0.01);
+  const headS = (f ? 0.92 : 1) * s;
+  set('head', head.clone().multiply(_R.s.makeScale(0.093 * headS, 0.118 * headS, 0.105 * headS)));
+  set('nose', jm(head, 0, -0.005, 0.105 * headS));
+  set('eyeL', jm(head, 0.035 * headS, 0.022 * headS, 0.088 * headS)); set('eyeR', jm(head, -0.035 * headS, 0.022 * headS, 0.088 * headS));
+  const hs = s => head.clone().multiply(_R.t.makeTranslation(0, 0.012 * headS, -0.008)).multiply(_R.s.makeScale(0.1 * headS * s, 0.124 * headS * s, 0.112 * headS * s));
+  set('hairShort', hs(1.04)); set('hairLong', hs(1.05)); set('hairBun', hs(1.04)); set('cap', hs(1.1)); set('helmet', head.clone().multiply(_R.s.makeScale(0.15 * headS, 0.16 * headS, 0.16 * headS)));
+  set('skirt', jm(pelvis, 0, -0.14, 0).multiply(_R.s.makeScale(w, 1, w)));
+  for (const [side, sgn, th, kn, ua, el, sd] of [['L', 1, thL, knL, uaL, elL, sideL], ['R', -1, thR, knR, uaR, elR, sideR]]) {
+    const sh = jm(chest, sgn * shHalf, shY, 0, ua, 0, sd);
+    set('upperArm' + side, sh.clone().multiply(_R.t.makeTranslation(0, -0.145 * s, 0)).multiply(_R.s.makeScale(w, s, w)));
+    const elb = jm(sh, 0, -0.29 * s, 0, el, 0, 0);
+    set('forearm' + side, elb.clone().multiply(_R.t.makeTranslation(0, -0.133 * s, 0)).multiply(_R.s.makeScale(w, s, w)));
+    set('hand' + side, elb.clone().multiply(_R.t.makeTranslation(0, -0.29 * s, 0.005)).multiply(_R.s.makeScale(0.033, 0.058 * s, 0.022)));
+    const hip = jm(pelvis, sgn * hipHalf, -0.03, 0, th, 0, 0);
+    set('thigh' + side, hip.clone().multiply(_R.t.makeTranslation(0, -0.22 * s, 0)).multiply(_R.s.makeScale(w, s, w)));
+    const knee = jm(hip, 0, -0.44 * s, 0, kn, 0, 0);
+    set('shin' + side, knee.clone().multiply(_R.t.makeTranslation(0, -0.21 * s, 0)).multiply(_R.s.makeScale(w * 0.98, s, w * 0.98)));
+    set('foot' + side, jm(knee, 0, -0.43 * s, 0.05, -kn * 0.6 - th * 0.4, 0, 0));
+  }
+  return out;
+}
+// the player and bike riders: individual meshes driven by the same joint maths
 function makePerson(look) {
-  const m = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 });
+  look = Object.assign(randomLook(), look);
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.58, 0.24), m(look.shirt)); torso.position.y = 1.24;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), m(look.skin)); head.position.y = 1.67;
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 8, 0, Math.PI * 2, 0, 1.4), m(look.hair)); hair.position.y = 1.69;
-  const limb = (w, h, d, col, px, py) => { const pv = new THREE.Group(); pv.position.set(px, py, 0); const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m(col)); me.position.y = -h / 2; pv.add(me); body.add(pv); me.castShadow = true; return pv; };
-  const legL = limb(0.17, 0.9, 0.19, look.pants, 0.11, 0.93), legR = limb(0.17, 0.9, 0.19, look.pants, -0.11, 0.93);
-  const armL = limb(0.12, 0.62, 0.14, look.shirt, 0.29, 1.5), armR = limb(0.12, 0.62, 0.14, look.shirt, -0.29, 1.5);
-  [torso, head, hair].forEach(o => { o.castShadow = true; body.add(o); });
+  const parts = RIG.P.map(([name, geo, key]) => {
+    const skin = key === 'skin' || (key === 'sleeve' && !look.longSleeves) || (key === 'shin' && (look.skirt || look.shorts));
+    const me = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: RIG.colourOf(look, key), roughness: skin ? 0.55 : 0.85, side: name === 'skirt' ? THREE.DoubleSide : THREE.FrontSide }));
+    me.matrixAutoUpdate = false; me.castShadow = true; me.visible = RIG.visibleFor(look, name); body.add(me); return me;
+  });
+  const mats = RIG.P.map(() => new THREE.Matrix4());
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.4, 16), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.3, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.03; g.add(shadow);
-  return { obj: g, body, legL, legR, armL, armR, apply(p) { legL.rotation.x = p.legL; legR.rotation.x = p.legR; armL.rotation.x = p.armL; armR.rotation.x = p.armR; body.position.y = p.bob; body.rotation.x = p.lying ? -Math.PI / 2 : 0; body.position.z = p.lying ? 0.9 : 0; } };
+  const person = { obj: g, body, look, apply(p) {
+    rigPose(look, p, mats); parts.forEach((me, i) => me.matrix.copy(mats[i]));
+    body.rotation.x = p.state === 'down' ? -Math.PI / 2 : 0; body.position.set(0, p.state === 'down' ? 0.12 : 0, p.state === 'down' ? -0.9 : 0);
+  } };
+  person.apply(pose(0, 0, 'walk'));
+  return person;
 }
 
 // ---------- motorbike ----------
@@ -2245,9 +2367,8 @@ function makeBike(color) {
     const t = new THREE.Mesh(tyre, [CARS.mats.tread, CARS.mats.wall, CARS.mats.wall]); t.castShadow = true; w.add(t); w.add(new THREE.Mesh(rim, CARS.mats.rimDark));
     wheels.push(w);
   }
-  const rider = makePerson({ skin: '#e0ac69', shirt: '#111', pants: '#1d2a44', hair: '#111' });
-  rider.apply({ legL: -1.1, legR: -1.1, armL: -1.25, armR: -1.25, bob: -0.12, lying: 0 }); rider.obj.position.set(0, 0.0, -0.32); rider.obj.visible = false; body.add(rider.obj);
-  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), new THREE.MeshPhysicalMaterial({ color, roughness: 0.2, clearcoat: 1 })); helmet.position.set(0, 1.55, 0); rider.body.add(helmet);
+  const rider = makePerson({ female: false, s: 1, w: 1, skin: '#e0ac69', shirt: '#151515', pants: '#1d2a44', shoes: '#151515', bag: color, hairStyle: 'helmet', longSleeves: true, skirt: false, shorts: false, backpack: false });
+  rider.apply(pose(0, 0, 'sit')); rider.obj.position.set(0, 0.42, -0.32); rider.obj.visible = false; body.add(rider.obj);
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 2.4), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.3, depthWrite: false })); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.04; car.add(blob);
   return { obj: car, body, wheels, holders, tailM, rider, len: 2.1, bike: true, paint };
 }
@@ -2360,7 +2481,7 @@ function buildCity() {
   // pedestrians (instanced body parts, animated every frame)
   buildPeds(36);
   // the player's character and speech bubble
-  C.char = { p: makePerson({ skin: '#e0ac69', shirt: '#1748c4', pants: '#1d2a44', hair: '#1a1a1a' }), pos: new THREE.Vector3(), heading: 0, phase: 0, speed: 0 };
+  C.char = { p: makePerson({ female: false, s: 1.02, w: 1.05, skin: '#d19a6a', shirt: '#1748c4', pants: '#1d2a44', hair: '#141414', shoes: '#f2f2f2', hairStyle: 'short', longSleeves: false, skirt: false, shorts: false, backpack: false }), pos: new THREE.Vector3(), heading: 0, phase: 0, speed: 0 };
   grp.add(C.char.p.obj);
   const bc = document.createElement('canvas'); bc.width = 512; bc.height = 128; C.bubbleCanvas = bc;
   const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace;
@@ -2396,24 +2517,19 @@ function segPoint(seg, u, out) {
 }
 
 // ---------- pedestrians ----------
-const PED_PARTS = [
-  ['torso', new THREE.BoxGeometry(0.44, 0.58, 0.24), [0, 1.24, 0], null, 'shirt'],
-  ['head', new THREE.SphereGeometry(0.13, 12, 10), [0, 1.67, 0], null, 'skin'],
-  ['hair', new THREE.SphereGeometry(0.135, 12, 6, 0, Math.PI * 2, 0, 1.4), [0, 1.69, 0], null, 'hair'],
-  ['legL', new THREE.BoxGeometry(0.17, 0.9, 0.19), [0.11, 0.93, 0], -0.45, 'pants'],
-  ['legR', new THREE.BoxGeometry(0.17, 0.9, 0.19), [-0.11, 0.93, 0], -0.45, 'pants'],
-  ['armL', new THREE.BoxGeometry(0.12, 0.62, 0.14), [0.29, 1.5, 0], -0.31, 'shirt'],
-  ['armR', new THREE.BoxGeometry(0.12, 0.62, 0.14), [-0.29, 1.5, 0], -0.31, 'shirt'],
-];
 function buildPeds(n) {
   const C = CITYS;
-  C.pedMeshes = PED_PARTS.map(([name, geo]) => { const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.8 }), n); im.castShadow = true; im.frustumCulled = false; C.group.add(im); return im; });
+  C.pedMeshes = RIG.P.map(([name, geo, key]) => {
+    const skin = key === 'skin';
+    const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: skin ? 0.55 : 0.85, side: name === 'skirt' ? THREE.DoubleSide : THREE.FrontSide }), n);
+    im.castShadow = !['eyeL', 'eyeR', 'nose'].includes(name); im.frustumCulled = false; C.group.add(im); return im;
+  });
   const col = new THREE.Color();
   for (let k = 0; k < n; k++) {
-    const look = { skin: pick(SKIN), shirt: pick(SHIRTS), pants: pick(PANTS), hair: pick(HAIR) };
-    PED_PARTS.forEach(([, , , , key], pi) => C.pedMeshes[pi].setColorAt(k, col.set(look[key])));
+    const look = randomLook();
+    RIG.P.forEach(([, , key], pi) => C.pedMeshes[pi].setColorAt(k, col.set(RIG.colourOf(look, key))));
     const bx = Math.floor(Math.random() * (C.N - 1)), bz = Math.floor(Math.random() * (C.N - 1));
-    C.peds.push({ bx, bz, s: Math.random() * 1000, dir: Math.random() < 0.5 ? 1 : -1, speed: 1.1 + Math.random() * 0.6, state: 'walk', t: 0, phase: Math.random() * 6, off: 0, pos: new THREE.Vector3(), heading: 0, free: null });
+    C.peds.push({ look, show: RIG.P.map(([name]) => RIG.visibleFor(look, name)), bx, bz, s: Math.random() * 1000, dir: Math.random() < 0.5 ? 1 : -1, speed: 1.05 + Math.random() * 0.55, state: 'walk', t: 0, phase: Math.random() * 6, off: 0, pos: new THREE.Vector3(), heading: 0, free: null, mats: RIG.P.map(() => new THREE.Matrix4()) });
   }
   C.pedMeshes.forEach(m => { m.instanceColor.needsUpdate = true; });
 }
@@ -2430,7 +2546,7 @@ function pedPos(p, out) {
   const ix = -hz * p.dir, iz = hx * p.dir; out.set(x + ix * p.off * (p.dir), 0.16, z + iz * p.off * (p.dir));
   return Math.atan2(hx, hz);
 }
-const _rx = new THREE.Matrix4(), _ty = new THREE.Matrix4(), _out = new THREE.Matrix4(), _pm = new THREE.Matrix4(), _pp = new THREE.Matrix4(), _pq = new THREE.Quaternion(), _pe = new THREE.Euler(), _pv = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1);
+const _zero = new THREE.Matrix4().makeScale(0, 0, 0), _rx = new THREE.Matrix4(), _ty = new THREE.Matrix4(), _out = new THREE.Matrix4(), _pm = new THREE.Matrix4(), _pp = new THREE.Matrix4(), _pq = new THREE.Quaternion(), _pe = new THREE.Euler(), _pv = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1);
 function stepPeds(dt) {
   const C = CITYS, focus = C.driving ? C.driving.pos : C.char.pos, threat = C.driving, tv = threat ? threat.vel.length() : 0;
   C.peds.forEach((p, k) => {
@@ -2451,17 +2567,14 @@ function stepPeds(dt) {
       if (dist < (threat.bike ? 1.1 : 1.9) && tv > 3) { p.state = 'down'; p.t = 3.2; p.heading = Math.atan2(dx, dz); if (audio.bus) audio.burst(audio.bus.env, 'lowpass', 900, 200, 0.25, 0.4); G.shake = 0.3; }
       else if (dist < 10 && tv > 4 && p.state !== 'flee') { const fw = new THREE.Vector3(Math.sin(threat.heading), 0, Math.cos(threat.heading)); if ((dx * fw.x + dz * fw.z) > 0) { p.state = 'flee'; p.t = 2.5; p.off = 1.6; } }
     }
-    // draw: one matrix per body part
-    const ps = pose(p.phase, p.state === 'flee' ? 0.9 : p.state === 'walk' ? 0.55 : 0, p.state === 'down' ? 'down' : p.state === 'talk' ? 'wave' : 'walk');
-    _pm.compose(_pv.copy(p.pos).setY(p.pos.y + ps.bob), _pq.setFromEuler(_pe.set(ps.lying ? -Math.PI / 2 : 0, p.heading, 0, 'YXZ')), _one);
-    if (ps.lying) _pm.multiply(_pp.makeTranslation(0, 0.15, -0.9));
+    // draw: every body part from the shared rig
     const visible = p.pos.distanceToSquared(focus) < 160 * 160;
-    PED_PARTS.forEach(([name, , [x, y, z], hang], pi) => {
-      if (!visible) { C.pedMeshes[pi].setMatrixAt(k, _pp.makeScale(0, 0, 0)); return; }
-      const ang = name === 'legL' ? ps.legL : name === 'legR' ? ps.legR : name === 'armL' ? ps.armL : name === 'armR' ? ps.armR : 0;
-      _pp.makeTranslation(x, y, z); if (hang !== null) _pp.multiply(_rx.makeRotationX(ang)).multiply(_ty.makeTranslation(0, hang, 0));
-      C.pedMeshes[pi].setMatrixAt(k, _out.multiplyMatrices(_pm, _pp));
-    });
+    if (!visible) { C.pedMeshes.forEach(m => m.setMatrixAt(k, _zero)); return; }
+    const amp = p.state === 'flee' ? 0.95 : p.state === 'walk' ? 0.5 + p.speed * 0.05 : 0;
+    rigPose(p.look, pose(p.phase, amp, p.state === 'down' ? 'down' : p.state === 'talk' ? 'wave' : 'walk'), p.mats);
+    _pm.compose(_pv.copy(p.pos), _pq.setFromEuler(_pe.set(p.state === 'down' ? -Math.PI / 2 : 0, p.heading, 0, 'YXZ')), _one);
+    if (p.state === 'down') _pm.multiply(_pp.makeTranslation(0, 0.12, -0.9));
+    for (let pi = 0; pi < p.mats.length; pi++) C.pedMeshes[pi].setMatrixAt(k, p.show[pi] ? _out.multiplyMatrices(_pm, p.mats[pi]) : _zero);
   });
   C.pedMeshes.forEach(m => m.instanceMatrix.needsUpdate = true);
 }
@@ -2630,7 +2743,7 @@ function stepCharacter(dt) {
   ch.phase += dt * ch.speed * 3.1;
   const onWalk = ch.pos.y; void onWalk;
   ch.p.obj.position.set(ch.pos.x, sidewalkY(ch.pos), ch.pos.z); ch.p.obj.rotation.y = ch.heading;
-  if (C.waveT > 0) { C.waveT -= dt; ch.p.apply(pose(performance.now() / 300, 0, 'wave')); } else ch.p.apply(pose(ch.phase, ch.speed > 4 ? 0.95 : 0.55 * Math.min(1, ch.speed / 2), 'walk'));
+  if (C.waveT > 0) { C.waveT -= dt; ch.p.apply(pose(0, 0, 'wave')); } else ch.p.apply(pose(ch.phase, ch.speed > 4 ? 0.95 : 0.6 * Math.min(1, ch.speed / 2), 'walk'));
   // auto-follow camera when walking forward
   if (mag > 0.1 && !C.camDrag) { let d = ch.heading - C.camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); C.camYaw += d * Math.min(1, dt * 1.2) * Math.max(0, my); }
 }
