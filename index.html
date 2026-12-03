@@ -871,7 +871,7 @@ $('spaceClose').addEventListener('click', () => { spPause(); held.clear(); $('sp
 
 /* ---------- Street Fury 3D: the full game lives in racer.html, shown in a frame ---------- */
 function kartOpen() {
-  const f = $('racerFrame'); if (!f.getAttribute('src')) f.src = 'racer.html';
+  const f = $('racerFrame'); if (!f.getAttribute('src')) f.src = 'racer.html?v=' + Date.now();   // always load the newest version, never a cached one
   $('kart').classList.add('open');
 }
 function kartClose() {
