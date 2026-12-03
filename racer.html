@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#07080d">
 <title>Street Fury 3D</title>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <style>
 :root{--red:#ff2d3d;--blue:#2d8cff;--ink:#f1f3f8;--mute:#8d93a6;--panel:#0b0d14e6}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
@@ -143,6 +143,7 @@ body:not(.embedded) .embed{display:none}
 .subs{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 28px);max-width:44%;text-align:center;font:600 15px/1.35 -apple-system,system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 10px #000c;opacity:0;transition:opacity .25s;pointer-events:none}
 .subs.show{opacity:1}
 .osmattr{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 4px);font:600 10px -apple-system,sans-serif;color:#ffffffb0;text-shadow:0 1px 2px #000;pointer-events:none}
+.gattr{position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom) + 4px);max-width:60%;font:500 10px -apple-system,sans-serif;color:#ffffffd0;text-shadow:0 1px 2px #000;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gattr b{font-weight:800;font-size:11px}
 .osmtog{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:4px 0 2px;color:#fff}.osmtog small{color:var(--mute);font-weight:600}.osmtog input{width:20px;height:20px}
 .osmload{position:fixed;inset:0;z-index:60;background:#07080df0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;font:700 16px -apple-system,sans-serif;text-align:center;padding:20px}.osmload small{color:#ffffff90;font-weight:600}
 .spin{width:44px;height:44px;border-radius:50%;border:4px solid #ffffff30;border-top-color:#fff;animation:spn 0.9s linear infinite}@keyframes spn{to{transform:rotate(360deg)}}.subs b{color:#ffd23f;font-weight:800}
@@ -224,6 +225,7 @@ body:not(.embedded) .embed{display:none}
 <section class="screen off" id="cityPick">
   <div class="cpTitle">CHOOSE YOUR CITY — TUNISIA 🇹🇳<small>24 governorates · change it later from the pause menu</small></div>
   <label class="osmtog"><input type="checkbox" id="realMapTog"> 🗺️ Real streets from OpenStreetMap <small>(internet needed the first time for each city)</small></label>
+  <label class="osmtog"><input type="checkbox" id="google3dTog"> 🌍 Real 3D buildings & photos (Google) <small>(needs internet while you play)</small></label>
   <div id="cgridHost"></div>
   <button class="chip" id="cityBack">Back</button>
 </section>
@@ -300,6 +302,7 @@ body:not(.embedded) .embed{display:none}
   <div class="joy" id="joy" style="display:none"><i id="joyKnob"></i></div>
   <div class="subs" id="subs"></div>
   <div class="osmattr" id="osmAttr" style="display:none">© OpenStreetMap contributors</div>
+  <div class="gattr" id="gAttr" style="display:none"></div>
   <div class="footctl" id="footCtl" style="display:none"><div class="frow"><button id="sitBtn">SIT</button><button id="greetBtn">HI</button><button id="swapBtn">SWAP</button></div><div class="frow"><button id="talkBtn">TALK</button><button id="runBtn">RUN</button><button id="enterBtn">ENTER</button></div></div>
   <button class="exitbtn" id="exitBtn" style="display:none">EXIT</button>
   <div class="steerzone" id="steerZone"><i id="steerKnob"></i><span>slide to steer</span></div>
@@ -3141,7 +3144,7 @@ function buildRealCity() {
       const geo = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); geo.rotateX(-Math.PI / 2);
       const [caps, sides] = splitExtrude(geo); geo.dispose();
       walls[Math.floor(rr * 997) % walls.length].push(sides); roofs.push(caps);
-      const xs = pts.map(q => q[0]), zs = pts.map(q => q[1]); R.polys.push({ g: pts, h, bb: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] }); const pi = R.polys.length - 1, bb = R.polys[pi].bb;
+      const xs = pts.map(q => q[0]), zs = pts.map(q => q[1]); R.polys.push({ fill: true, g: pts, h, bb: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] }); const pi = R.polys.length - 1, bb = R.polys[pi].bb;
       for (let gx = Math.floor(bb[0] / 20); gx <= Math.floor(bb[1] / 20); gx++) for (let gz = Math.floor(bb[2] / 20); gz <= Math.floor(bb[3] / 20); gz++) { const k = gx + ',' + gz; if (!R.grid.has(k)) R.grid.set(k, []); R.grid.get(k).push(pi); }
       if (TH.roof === 'pitched') { const rg2 = roofGeoP.clone(); rg2.scale(wdt * 1.08, Math.min(wdt, dep) * 0.33, dep * 1.08); rg2.rotateY(Math.atan2(dx, dz)); rg2.translate(cx, h + Math.min(wdt, dep) * 0.165, cz); pitched.push(rg2); }
       else if (TH.dome && rr < TH.dome * 0.5) domes.push(new THREE.SphereGeometry(Math.min(wdt, dep) * 0.25, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(cx, h, cz));
@@ -3170,12 +3173,13 @@ function buildRealCity() {
     const px = nr.x + nr.nx * (nr.w / 2 + 1.6), pz = nr.z + nr.nz * (nr.w / 2 + 1.6); if (insideBuilding(px, pz, 0.5)) continue;
     const st = signTex(ar === s.n ? cat[0] : ar.slice(0, 18), fr, cat[1]);
     const board = add(new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.8, 0.08), new THREE.MeshStandardMaterial({ map: st, emissive: '#ffffff', emissiveMap: st, emissiveIntensity: G.night ? 0.8 : 0.05 })));
-    board.position.set(px, 2.6, pz); board.rotation.y = Math.atan2(nr.nx, nr.nz); C.nightNeon.push(board); NIGHT.neon.push(board);
-    for (const o of [-1.4, 1.4]) { const pole = add(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.6, 6), poleM)); pole.position.set(px + Math.cos(board.rotation.y) * o, 1.3, pz - Math.sin(board.rotation.y) * o); }
+    board.position.set(px, 2.6, pz); board.rotation.y = Math.atan2(nr.nx, nr.nz); board.userData.keep = true; C.nightNeon.push(board); NIGHT.neon.push(board);
+    for (const o of [-1.4, 1.4]) { const pole = add(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.6, 6), poleM)); pole.userData.keep = true; pole.position.set(px + Math.cos(board.rotation.y) * o, 1.3, pz - Math.sin(board.rotation.y) * o); }
     if (s.k === 'cafe' && C.seats.length < 72) realTerrace(add, px + nr.nx * 2.2, pz + nr.nz * 2.2, Math.atan2(nr.dx, nr.dz));
   }
   // a couple of cafés on the main streets even when none are on the map
   for (let k = 0; C.seats.length < 24 && k < 40; k++) { const r = pick(R.carRoads.filter(q => q.w >= 8)) || pick(R.carRoads); if (!r) break; const [x, z, dx, dz] = alongRoad(r, Math.random() * r.L), s = Math.random() < 0.5 ? -1 : 1, px = x - dz * s * (r.w / 2 + 4), pz = z + dx * s * (r.w / 2 + 4); if (!insideBuilding(px, pz, 3)) realTerrace(add, px, pz, Math.atan2(dx, dz)); }
+  R.env = grp.children.slice();                                    // what the real 3D replaces
   // your car's spot: the widest road nearest the centre
   const main = R.carRoads.slice().sort((a, b) => (b.w - a.w) || 0).find(r => { const [x, z] = alongRoad(r, r.L / 2); return Math.hypot(x - OX, z - OZ) < OSM_HALF * 0.7; }) || R.carRoads[0];
   if (main) { const [x, z, dx, dz] = alongRoad(main, main.L / 2), s = main.w / 2 - 1.5; R.spawn = { x: x - dz * s, z: z + dx * s, heading: Math.atan2(dx, dz) }; } else R.spawn = { x: OX, z: OZ, heading: 0 };
@@ -3230,7 +3234,7 @@ function collideReal(pos, r, vel) {                                  // push out
   for (let gx = Math.floor((pos.x - r) / 20); gx <= Math.floor((pos.x + r) / 20); gx++) for (let gz = Math.floor((pos.z - r) / 20); gz <= Math.floor((pos.z + r) / 20); gz++) {
     const list = R.grid.get(gx + ',' + gz); if (!list) continue;
     for (const i of list) {
-      if (seen.has(i)) continue; seen.add(i); const p = R.polys[i], b = p.bb;
+      if (seen.has(i)) continue; seen.add(i); const p = R.polys[i], b = p.bb; if (p.fill && CITYS.google && CITYS.google.loaded) continue;
       if (pos.x < b[0] - r || pos.x > b[1] + r || pos.z < b[2] - r || pos.z > b[3] + r) continue;
       const inside = pointInPoly(pos.x, pos.z, p.g), [cx, cz, d] = closestOnPoly(pos.x, pos.z, p.g);
       if (!inside && d >= r) continue;
@@ -3286,15 +3290,15 @@ function realTerrace(add, x, z, roadHeading) {                       // a few ca
   const ax = Math.sin(roadHeading), az = Math.cos(roadHeading);
   for (let k = -1; k <= 1; k++) {
     const tx = x + ax * k * 2.4, tz = z + az * k * 2.4; if (insideBuilding(tx, tz, 1.2)) continue;
-    const top = add(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 16), tableM)); top.position.set(tx, 0.74, tz);
-    const leg = add(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.72, 6), metal)); leg.position.set(tx, 0.37, tz);
-    const glass = add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.08, 8), new THREE.MeshStandardMaterial({ color: '#c97a2a', transparent: true, opacity: 0.85 }))); glass.position.set(tx + 0.12, 0.8, tz);
+    const top = add(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 16), tableM)); top.position.set(tx, 0.74, tz); top.userData.keep = true;
+    const leg = add(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.72, 6), metal)); leg.position.set(tx, 0.37, tz); leg.userData.keep = true;
+    const glass = add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.08, 8), new THREE.MeshStandardMaterial({ color: '#c97a2a', transparent: true, opacity: 0.85 }))); glass.position.set(tx + 0.12, 0.8, tz); glass.userData.keep = true;
     for (const s of [-1, 1]) {
       const cx = tx - az * s * 0.78, cz = tz + ax * s * 0.78, heading = Math.atan2(tx - cx, tz - cz), chair = new THREE.Group();
       const seat = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.05, 0.44), chairM); seat.position.y = 0.45; chair.add(seat);
       const back = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.48, 0.05), chairM); back.position.set(0, 0.7, -0.21); chair.add(back);
       for (const [a, c] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.45, 5), metal); l.position.set(a, 0.225, c); chair.add(l); }
-      chair.rotation.y = heading; chair.position.set(cx, 0, cz); add(chair);
+      chair.rotation.y = heading; chair.position.set(cx, 0, cz); chair.userData.keep = true; add(chair);
       CITYS.seats.push({ pos: new THREE.Vector3(cx, 0, cz), heading, taken: false });
     }
   }
@@ -3307,6 +3311,66 @@ async function prepareRealMap(id) {
   try { C.realData = await loadOSM(id, m => { $('osmMsg').textContent = m; }); }
   catch (e) { C.realData = null; flashNotice('Could not download the real map — using the built city'); }
   box.style.display = 'none';
+}
+
+// ---------- real 3D: Google Photorealistic 3D Tiles streamed through Cesium ion ----------
+// The OpenStreetMap streets stay underneath (people, traffic, collisions); the real city is drawn on top.
+const ION_TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJub25jZSI6Il9FZUROc3cwMjZjQUNGQlMiLCJqdGkiOiJhZTZlYTFlZS1iZmYyLTQ4YWQtYWM3YS0zZWY4MDQ2ODA1OWMiLCJpZCI6NTYyMTY2LCJzdWIiOiJIZWRpMTIzNCIsImlzcyI6Imh0dHBzOi8vYXBpLmNlc2l1bS5jb20iLCJhdWQiOiJTdHJlZXQgRnVyeSIsImlhdCI6MTc5NjM0MTE0M30.6nv6M_61i94Pz6zPjwsVodc-LDw-AhcDmw6I9WDLekY';
+const ION_GOOGLE_ASSET = '2275207';                                   // Cesium ion's id for Google Photorealistic 3D Tiles
+const TILES_BASE = 'https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.3.46/src/';
+const google3DWanted = id => !!OSM_CENTRES[id] && store.get('sf-realmap', true) && store.get('sf-google3d', true);
+let TILESMOD = null;
+async function loadTilesLib() {
+  if (!TILESMOD) { const [a, b, d] = await Promise.all([import(TILES_BASE + 'index.js'), import(TILES_BASE + 'plugins/index.js'), import('three/addons/loaders/DRACOLoader.js')]); TILESMOD = Object.assign({}, a, b, { DRACOLoader: d.DRACOLoader }); }
+  return TILESMOD;
+}
+async function startGoogle3D() {
+  const C = CITYS; if (!C.real || C.google || !google3DWanted(C.theme)) return;
+  let M; try { M = await loadTilesLib(); } catch (e) { console.warn('3D tiles library', e); flashNotice('Real 3D could not load — showing the map city'); return; }
+  if (!C.real || C.google) return;
+  const [lat, lon] = OSM_CENTRES[C.theme], D2R = Math.PI / 180;
+  const tiles = new M.TilesRenderer();
+  tiles.registerPlugin(new M.CesiumIonAuthPlugin({ apiToken: ION_TOKEN, assetId: ION_GOOGLE_ASSET, autoRefreshToken: true }));
+  const draco = new M.DRACOLoader(); draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+  tiles.registerPlugin(new M.GLTFExtensionsPlugin({ dracoLoader: draco }));
+  tiles.registerPlugin(new M.ReorientationPlugin({ lat: lat * D2R, lon: lon * D2R, height: 0 }));
+  tiles.errorTarget = innerWidth < 900 ? 16 : 10;                    // lighter detail on phones
+  if (tiles.lruCache) { tiles.lruCache.maxBytesSize = 280 * 1024 * 1024; tiles.lruCache.minBytesSize = 180 * 1024 * 1024; }
+  tiles.addEventListener('load-model', ({ scene: s }) => s.traverse(o => { if (o.material) { o.material.toneMapped = false; o.castShadow = false; o.receiveShadow = false; } }));
+  tiles.setCamera(camera); tiles.setResolutionFromRenderer(camera, renderer);
+  // tiles use east-north-up with +z north and +x west; the game uses +x east and +z south → turn half a circle
+  const holder = new THREE.Group(); holder.rotation.y = Math.PI; holder.position.set(C.ox, -40, C.oz); holder.add(tiles.group); C.group.add(holder);
+  C.google = { tiles, holder, draco, groundT: 0, targetY: null, loaded: false, t: 0, ray: new THREE.Raycaster() };
+  $('gAttr').style.display = ''; $('gAttr').textContent = 'Loading real 3D…';
+}
+function stepGoogle3D(dt) {
+  const C = CITYS, G3 = C.google; if (!G3) return;
+  G3.t += dt;
+  camera.updateMatrixWorld(); G3.tiles.setResolutionFromRenderer(camera, renderer); G3.tiles.update();
+  const n = G3.tiles.visibleTiles ? G3.tiles.visibleTiles.size : 0;
+  // keep the real ground under the player at height 0 (towns like Le Kef sit 800 m up a hill)
+  if ((G3.groundT -= dt) < 0) {
+    G3.groundT = 0.35; const f = C.driving ? C.driving.pos : C.char.pos;
+    G3.ray.set(new THREE.Vector3(f.x, 6000, f.z), new THREE.Vector3(0, -1, 0)); G3.ray.far = 12000;
+    const hits = G3.ray.intersectObject(G3.tiles.group, true);
+    if (hits.length) { const low = hits[hits.length - 1].point.y - G3.holder.position.y; G3.targetY = -low; if (!G3.loaded) G3.holder.position.y = G3.targetY; }
+  }
+  if (G3.targetY !== null) G3.holder.position.y += (G3.targetY - G3.holder.position.y) * Math.min(1, dt * 3);
+  if (!G3.loaded && n > 6 && G3.targetY !== null) {                 // real city has arrived: hide the drawn buildings and streets
+    G3.loaded = true; (C.real.env || []).forEach(o => { if (!o.userData.keep) o.visible = false; });
+    flashNotice('Real 3D ' + cityTheme(C.theme).name + ' loaded');
+  }
+  if (!G3.loaded && G3.t > 30 && !G3.gaveUp) { G3.gaveUp = true; flashNotice('Real 3D is not answering (quota or connection) — keeping the map city'); }
+  if (G3.loaded && Math.floor(G3.t * 2) !== Math.floor((G3.t - dt) * 2)) {   // Google Maps attribution, as their terms require
+    const at = G3.tiles.getAttributions ? G3.tiles.getAttributions([]) : []; const txt = at.filter(a => a.type === 'string').map(a => a.value).join(' · ');
+    $('gAttr').innerHTML = '<b>Google Maps</b>' + (txt ? ' · ' + txt.replace(/</g, '&lt;') : '');
+  }
+}
+function stopGoogle3D() {
+  const C = CITYS, G3 = C.google; if (!G3) return;
+  try { G3.tiles.dispose(); G3.draco.dispose(); } catch (e) { }
+  if (G3.holder.parent) G3.holder.parent.remove(G3.holder);
+  C.google = null; $('gAttr').style.display = 'none';
 }
 
 function buildCity() {
@@ -3799,7 +3863,7 @@ function swapHero() {
 }
 function clearCity() {
   const C = CITYS; if (!C.built) return;
-  endConvo(); subtitle('');
+  endConvo(); subtitle(''); stopGoogle3D();
   if (player.m.obj.parent === C.group) { C.group.remove(player.m.obj); scene.add(player.m.obj); }
   scene.remove(C.group);
   C.group.traverse(o => { if (o.geometry && !RIG.GEOS.has(o.geometry)) o.geometry.dispose(); });
@@ -3810,6 +3874,7 @@ let cityPickInGame = false;
 function openCityPick(inGame) {
   cityPickInGame = inGame; buildCityCards();
   const tg = $('realMapTog'); tg.checked = store.get('sf-realmap', true); tg.onchange = () => store.set('sf-realmap', tg.checked);
+  const tg3 = $('google3dTog'); tg3.checked = store.get('sf-google3d', true); tg3.onchange = () => { store.set('sf-google3d', tg3.checked); if (tg3.checked && !tg.checked) { tg.checked = true; store.set('sf-realmap', true); } };
   document.querySelectorAll('.ccard').forEach(c => c.classList.toggle('sel', c.dataset.city === CITYS.theme));
   if (inGame) show('pause', false);
   show('cityPick', true);
@@ -3850,6 +3915,7 @@ function enterCity() {
   C.other.pos.set(sx + 3.9, 0.16, sz - 1.2); C.other.heading = Math.PI - 0.6; C.other.speed = 0; }
   camera.position.set(C.char.pos.x, 3, C.char.pos.z + 5);
   cityControls();
+  if (C.real) startGoogle3D(); if (C.google) $('gAttr').style.display = '';
 }
 function leaveCity() {
   const C = CITYS; if (!C.built) return;
@@ -3857,7 +3923,7 @@ function leaveCity() {
   C.group.visible = false; TRACK_OBJS.forEach(o => o.visible = true);
   C.group.remove(player.m.obj); scene.add(player.m.obj);
   player.pf = perf(GAR.car); audio.setProfile(CAR_SPECS[GAR.car].engine);
-  endConvo(); subtitle('');
+  endConvo(); subtitle(''); $('gAttr').style.display = 'none';
 }
 function cityControls() {
   const city = G.mode === 'city', foot = city && !CITYS.driving;
@@ -3873,7 +3939,7 @@ function cityControls() {
 function stepCity(dt) {
   const C = CITYS;
   if (C.driving) driveCity(C.driving, dt); else stepCharacter(dt);
-  stepCityTraffic(dt); stepPeds(dt); stepOtherHero(dt);
+  stepCityTraffic(dt); stepPeds(dt); stepOtherHero(dt); stepGoogle3D(dt);
   C.barkT = Math.max(0, (C.barkT || 0) - dt);
   if (C.flags) { const ft = performance.now() / 1000; C.flags.forEach((f, i) => { f.rotation.y = Math.sin(ft * 2.2 + i) * 0.18; }); }
   if (C.sea) C.sea.material.color.setHSL(0.53, 0.68, 0.38 + Math.sin(performance.now() / 1400) * 0.02);
@@ -3968,7 +4034,7 @@ loadStep(90, 'Warming up tyres…');
 renderer.compile(scene, camera);
 loadStep(100, 'Ready');
 setTimeout(() => { show('loading', false); toMenu(); requestAnimationFrame(loop); }, 250);
-window.__G = { prepareRealMap, insideBuilding, greet, toggleSit, GOVS, cityTheme, HUMANS, chooseCity, swapHero, VOICE, CITY_THEMES, CITYS, enterVehicle, exitVehicle, talk, GAR, CONTROLS, buildPlayer, G, player, rivals, police, traffic, input, S, NS, applyTime };
+window.__G = { startGoogle3D, loadTilesLib, prepareRealMap, insideBuilding, greet, toggleSit, GOVS, cityTheme, HUMANS, chooseCity, swapHero, VOICE, CITY_THEMES, CITYS, enterVehicle, exitVehicle, talk, GAR, CONTROLS, buildPlayer, G, player, rivals, police, traffic, input, S, NS, applyTime };
 </script>
 </body>
 </html>
