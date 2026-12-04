@@ -3051,9 +3051,117 @@ function ribbon(pts, w, y) {                                          // a flat 
   return g;
 }
 const seeded = s => { const x = Math.sin(s * 9301 + 49297) * 233280; return x - Math.floor(x); };
+// ---------- realistic Tunisian facades: hand-drawn bays tiled along every wall ----------
+// one bay = 3 m wide; upper floors 3.2 m tall, ground floor 3.6 m. The texture stays near-white so each
+// building's own paint colour (material colour) tints it; shutters take the governorate's colour.
+function makeFacadeSet(TH) {
+  const R = (a, b) => a + Math.random() * (b - a);
+  const shut = TH.glass || '#1f64c8', arched = !!TH.tn && TH.roof !== 'pitched';
+  const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+  const stucco = (g, W, H) => {
+    g.fillStyle = '#f2f1ee'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 2600; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.08)'; g.fillRect(Math.random() * W, Math.random() * H, R(1, 3), R(1, 3)); }
+    for (let i = 0; i < 6; i++) { const x = Math.random() * W, y = Math.random() * H, r = R(20, 70), gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(120,100,80,0.07)'); gr.addColorStop(1, 'rgba(120,100,80,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  };
+  const streak = (g, x, y, w, len) => { const gr = g.createLinearGradient(0, y, 0, y + len); gr.addColorStop(0, 'rgba(70,58,45,0.22)'); gr.addColorStop(1, 'rgba(70,58,45,0)'); g.fillStyle = gr; g.fillRect(x, y, w, len); };
+  const openingPath = (g, x0, top, w, h, arch) => {
+    g.beginPath(); const r = w / 2;
+    if (arch) { g.moveTo(x0, top + h); g.lineTo(x0, top + r); g.arc(x0 + r, top + r, r, Math.PI, 0); g.lineTo(x0 + w, top + h); }
+    else { g.moveTo(x0, top + h); g.lineTo(x0, top); g.lineTo(x0 + w, top); g.lineTo(x0 + w, top + h); }
+    g.closePath();
+  };
+  const slats = (g, x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(0,0,0,0.22)'; for (let k = y + 3; k < y + h; k += 6) g.fillRect(x + 2, k, w - 4, 2); g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, w - 2, h - 2); };
+  const glass = (g, x0, top, w, h, arch) => {
+    openingPath(g, x0, top, w, h, arch); const gr = g.createLinearGradient(x0, top, x0 + w, top + h); gr.addColorStop(0, '#3a4a5a'); gr.addColorStop(0.5, '#18222c'); gr.addColorStop(1, '#2c3946'); g.fillStyle = gr; g.fill();
+    g.save(); openingPath(g, x0, top, w, h, arch); g.clip(); g.fillStyle = 'rgba(255,255,255,0.12)'; g.beginPath(); g.moveTo(x0, top + h * 0.7); g.lineTo(x0 + w * 0.6, top); g.lineTo(x0 + w * 0.8, top); g.lineTo(x0 + w * 0.2, top + h); g.fill(); g.restore();
+    g.strokeStyle = '#f4f4f0'; g.lineWidth = 4; openingPath(g, x0, top, w, h, arch); g.stroke();
+    g.lineWidth = 3; g.beginPath(); g.moveTo(x0 + w / 2, top + (arch ? 0 : 0)); g.lineTo(x0 + w / 2, top + h); g.moveTo(x0, top + h * 0.55); g.lineTo(x0 + w, top + h * 0.55); g.stroke();
+  };
+  const grille = (g, x0, top, w, h, arch) => {                       // Tunisian wrought-iron window guard
+    g.save(); openingPath(g, x0 - 3, top - 3, w + 6, h + 6, arch); g.clip(); g.strokeStyle = '#1c1c1e'; g.lineWidth = 2;
+    for (let x = x0 + 6; x < x0 + w; x += 11) { g.beginPath(); g.moveTo(x, top - 4); g.lineTo(x, top + h + 2); g.stroke(); }
+    for (const fy of [0.3, 0.75]) { g.beginPath(); g.moveTo(x0, top + h * fy); g.lineTo(x0 + w, top + h * fy); g.stroke(); }
+    for (let x = x0 + 11; x < x0 + w - 4; x += 22) { g.beginPath(); g.arc(x, top + h * 0.52, 5, 0, Math.PI * 2); g.stroke(); }
+    g.restore();
+  };
+  const sill = (g, cx, y, w) => { g.fillStyle = '#e4dfd4'; g.fillRect(cx - w / 2 - 8, y, w + 16, 8); g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(cx - w / 2 - 6, y + 8, w + 12, 5); };
+  // upper floors: 3 variants
+  const upper = [], ground = [];
+  for (let v = 0; v < 3; v++) {
+    const W = 256, H = 272, [c, g] = canvas(W, H), [cl, gl] = canvas(W, H); stucco(g, W, H); gl.fillStyle = '#000'; gl.fillRect(0, 0, W, H);
+    const w = 92, h = 134, x0 = (W - w) / 2, top = 58, on = Math.random() < 0.55;
+    g.fillStyle = 'rgba(0,0,0,0.12)'; openingPath(g, x0 - 5, top - 5, w + 10, h + 10, arched); g.fill();   // recess shadow
+    glass(g, x0, top, w, h, arched);
+    if (on) { gl.fillStyle = Math.random() < 0.8 ? '#ffcf8a' : '#cfe4ff'; openingPath(gl, x0, top, w, h, arched); gl.fill(); }
+    if (v === 0) { slats(g, x0 - 44, top + (arched ? 10 : 0), 42, h - (arched ? 10 : 0), shut); slats(g, x0 + w + 2, top + (arched ? 10 : 0), 42, h - (arched ? 10 : 0), shut); if (TH.tn) grille(g, x0, top, w, h, arched); }
+    if (v === 1) { g.save(); openingPath(g, x0, top, w, h, arched); g.clip(); slats(g, x0, top - 2, w, h + 4, shut); g.restore(); g.strokeStyle = '#f4f4f0'; g.lineWidth = 4; openingPath(g, x0, top, w, h, arched); g.stroke(); }
+    if (v === 2) {                                                    // little balcony with an iron railing
+      g.fillStyle = '#d9d4c8'; g.fillRect(x0 - 26, top + h - 2, w + 52, 10); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x0 - 24, top + h + 8, w + 48, 8);
+      g.strokeStyle = '#1c1c1e'; g.lineWidth = 3; g.strokeRect(x0 - 24, top + h - 48, w + 48, 46); g.lineWidth = 2; for (let x = x0 - 18; x < x0 + w + 24; x += 9) { g.beginPath(); g.moveTo(x, top + h - 48); g.lineTo(x, top + h - 2); g.stroke(); }
+      slats(g, x0 - 40, top + (arched ? 10 : 0), 38, h - 50, shut); slats(g, x0 + w + 2, top + (arched ? 10 : 0), 38, h - 50, shut);
+    } else sill(g, W / 2, top + h, w);
+    streak(g, x0 + 6, top + h + 13, w - 12, 60);
+    if (Math.random() < 0.4 && v !== 2) { g.fillStyle = '#d8d8d4'; g.fillRect(W - 60, top + h - 40, 44, 32); g.fillStyle = '#9a9a96'; for (let k = 0; k < 5; k++) g.fillRect(W - 56, top + h - 36 + k * 6, 36, 2); }   // air conditioner
+    g.fillStyle = 'rgba(0,0,0,0.06)'; g.fillRect(0, H - 6, W, 6);                                         // floor line
+    upper.push([c, cl]);
+  }
+  // ground floor: 6 m wide bays mixing a door, shop fronts and barred windows
+  const drawGround = (g, gl, ox, type, H) => {
+    const W = 256;
+    if (type === 'door') {                                            // studded Tunisian door in a stone frame
+      const w = 104, h = 222, x0 = ox + (W - w) / 2, top = H - h - 18;
+      g.fillStyle = '#e6dfcf'; openingPath(g, x0 - 14, top - 14, w + 28, h + 14, arched); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.15)'; g.lineWidth = 2; g.stroke();
+      openingPath(g, x0, top, w, h, arched); g.fillStyle = shut; g.fill();
+      g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x0 + w / 2 - 1, top + 20, 3, h - 20);
+      g.fillStyle = '#1b1b1b'; for (let y = top + 34; y < top + h - 10; y += 16) for (let x = x0 + 12; x < x0 + w - 6; x += 16) if (Math.abs(x - (x0 + w / 2)) > 6) { g.beginPath(); g.arc(x, y, 2.6, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = '#c9a24a'; g.beginPath(); g.arc(x0 + w / 2 + 14, top + h * 0.55, 5, 0, Math.PI * 2); g.fill();
+    } else if (type === 'shop') {                                     // rolling metal shutter half up, lit inside
+      const w = 210, x0 = ox + (W - w) / 2, top = 70, h = H - top - 18;
+      g.fillStyle = pick(['#1e8f4a', '#b3121a', '#1f64c8', '#e65100', '#6b3f22']); g.fillRect(x0 - 6, top - 44, w + 12, 36);
+      g.fillStyle = '#20262c'; g.fillRect(x0, top, w, h); gl.fillStyle = '#ffd9a0'; gl.fillRect(x0, top + h * 0.45, w, h * 0.55);
+      g.fillStyle = 'rgba(255,230,190,0.35)'; g.fillRect(x0, top + h * 0.45, w, h * 0.55);
+      const sh = h * 0.45, gr = g.createLinearGradient(0, top, 0, top + sh); gr.addColorStop(0, '#b9bec4'); gr.addColorStop(1, '#8e949b'); g.fillStyle = gr; g.fillRect(x0, top, w, sh);
+      g.fillStyle = 'rgba(0,0,0,0.25)'; for (let y = top + 4; y < top + sh; y += 7) g.fillRect(x0, y, w, 2);
+    } else {                                                          // barred window
+      const w = 92, h = 120, x0 = ox + (W - w) / 2, top = 70; glass(g, x0, top, w, h, arched); if (Math.random() < 0.5) { gl.fillStyle = '#ffcf8a'; openingPath(gl, x0, top, w, h, arched); gl.fill(); }
+      grille(g, x0, top, w, h, arched); sill(g, ox + W / 2, top + h, w); streak(g, x0 + 6, top + h + 13, w - 12, 60);
+    }
+  };
+  for (const [ta, tb] of [['door', 'window'], ['shop', 'shop'], ['window', 'window']]) {
+    const W = 512, H = 307, [c, g] = canvas(W, H), [cl, gl] = canvas(W, H); stucco(g, W, H); gl.fillStyle = '#000'; gl.fillRect(0, 0, W, H);
+    drawGround(g, gl, 0, ta, H); drawGround(g, gl, 256, tb, H);
+    const plinth = TH.tn ? pick(['rgba(40,70,120,0.28)', 'rgba(60,60,60,0.22)', 'rgba(0,0,0,0)']) : 'rgba(0,0,0,0)';
+    g.fillStyle = plinth; g.fillRect(0, H - 34, W, 34);
+    const gr = g.createLinearGradient(0, H - 40, 0, H); gr.addColorStop(0, 'rgba(70,55,40,0)'); gr.addColorStop(1, 'rgba(70,55,40,0.38)'); g.fillStyle = gr; g.fillRect(0, H - 40, W, 40);
+    ground.push([c, cl]);
+  }
+  const toTex = (cv, rx, ry, clampT) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = clampT ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.repeat.set(rx, ry); t.offset.set(0, -ry); t.anisotropy = 8; return t; };
+  const lit = (cv, rx, ry, clampT) => { const t = toTex(cv, rx, ry, clampT); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const out = {
+    upper: upper.map(([c, cl]) => ({ map: toTex(c, 1 / 3, -1 / 3.2), lit: lit(cl, 1 / 3, -1 / 3.2) })),
+    ground: ground.map(([c, cl]) => ({ map: toTex(c, 1 / 6, -1 / 3.6, true), lit: lit(cl, 1 / 6, -1 / 3.6, true) }))
+  };
+  // flat roofs: weathered concrete with dark water marks
+  const [rc, rg] = canvas(256, 256); rg.fillStyle = '#d8d4cb'; rg.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 3000; i++) { rg.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)'; rg.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); }
+  for (let i = 0; i < 5; i++) { const x = Math.random() * 256, y = Math.random() * 256, r = R(20, 60), gr2 = rg.createRadialGradient(x, y, 0, x, y, r); gr2.addColorStop(0, 'rgba(60,55,50,0.2)'); gr2.addColorStop(1, 'rgba(60,55,50,0)'); rg.fillStyle = gr2; rg.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  out.roof = new THREE.CanvasTexture(rc); out.roof.colorSpace = THREE.SRGBColorSpace; out.roof.wrapS = out.roof.wrapT = THREE.RepeatWrapping; out.roof.repeat.set(1 / 6, 1 / 6);
+  // asphalt with patches and cracks, and paving slabs for sidewalks
+  const [ac, ag] = canvas(256, 512); ag.fillStyle = TH.road; ag.fillRect(0, 0, 256, 512);
+  for (let i = 0; i < 9000; i++) { ag.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.07)'; ag.fillRect(Math.random() * 256, Math.random() * 512, R(1, 2.5), R(1, 2.5)); }
+  for (let i = 0; i < 4; i++) { ag.fillStyle = 'rgba(0,0,0,0.12)'; ag.fillRect(R(0, 200), R(0, 460), R(30, 90), R(20, 60)); }
+  ag.strokeStyle = 'rgba(0,0,0,0.35)'; ag.lineWidth = 1.2; for (let i = 0; i < 6; i++) { let x = R(0, 256), y = R(0, 512); ag.beginPath(); ag.moveTo(x, y); for (let k = 0; k < 8; k++) { x += R(-12, 12); y += R(4, 14); ag.lineTo(x, y); } ag.stroke(); }
+  out.asphalt = new THREE.CanvasTexture(ac); out.asphalt.colorSpace = THREE.SRGBColorSpace; out.asphalt.wrapS = out.asphalt.wrapT = THREE.RepeatWrapping; out.asphalt.anisotropy = 8;
+  const [pc, pg] = canvas(128, 128); pg.fillStyle = '#e6e2d8'; pg.fillRect(0, 0, 128, 128); for (let i = 0; i < 1200; i++) { pg.fillStyle = 'rgba(0,0,0,0.05)'; pg.fillRect(Math.random() * 128, Math.random() * 128, 2, 2); }
+  pg.strokeStyle = 'rgba(0,0,0,0.25)'; pg.lineWidth = 2; for (let k = 0; k <= 128; k += 32) { pg.beginPath(); pg.moveTo(k, 0); pg.lineTo(k, 128); pg.moveTo(0, k); pg.lineTo(128, k); pg.stroke(); }
+  out.paving = new THREE.CanvasTexture(pc); out.paving.colorSpace = THREE.SRGBColorSpace; out.paving.wrapS = out.paving.wrapT = THREE.RepeatWrapping; out.paving.repeat.set(3, 1);
+  return out;
+}
+
 function buildRealCity() {
   const C = CITYS, grp = C.group, add = o => { grp.add(o); return o; }, TH = cityTheme(C.theme), D = C.realData, OX = C.ox, OZ = C.oz;
   const MODELS_ALL = ['fury', 'voltra', 'kronos', 'rallye', 'titan'];
+  const FS = makeFacadeSet(TH);
   const R = C.real = { bounds: { x0: OX - OSM_HALF, x1: OX + OSM_HALF, z0: OZ - OSM_HALF, z1: OZ + OSM_HALF }, polys: [], grid: new Map(), roads: [], adj: new Map(), carRoads: [] };
   const toW = g => g.map(([x, z]) => [x + OX, z + OZ]);
   // ground: paving / sand in the theme's colour, plus a wider plain around it
@@ -3071,10 +3179,12 @@ function buildRealCity() {
   }
   for (const k in areaGeos) if (areaGeos[k].length) add(new THREE.Mesh(mergeGeometries(areaGeos[k], false), areaMats[k])).receiveShadow = true;
   // roads: asphalt for traffic, light paving for footways, white centre lines on the big ones
-  const asphalt = new THREE.MeshStandardMaterial({ map: (() => { const t = noiseTex(256, 256, TH.road, 26); t.repeat.set(1, 1); return t; })(), roughness: 0.9 }), foot = new THREE.MeshStandardMaterial({ color: '#d8d2c4', roughness: 0.95 }), line = new THREE.MeshBasicMaterial({ color: '#f2f2f2' });
-  const rg = [], fg = [], lg = [];
+  const asphalt = new THREE.MeshStandardMaterial({ map: FS.asphalt, roughness: 0.92 }), foot = new THREE.MeshStandardMaterial({ map: FS.paving, color: TH.walk, roughness: 0.95 }), line = new THREE.MeshBasicMaterial({ color: '#f2f2f2' });
+  const sideM = new THREE.MeshStandardMaterial({ map: FS.paving, color: TH.walk, roughness: 0.95 }), curbM = new THREE.MeshStandardMaterial({ color: '#d4cfc4', roughness: 0.8 });
+  const rg = [], fg = [], lg = [], swg = [], cbg = [], lamps = [];
   D.r.forEach((r, ri) => {
     const g = toW(r.g); (r.car ? rg : fg).push(ribbon(g, r.w, r.car ? 0.02 : 0.03));
+    if (r.car) { swg.push(ribbon(g, r.w + 5.2, 0.008)); cbg.push(ribbon(g, r.w + 0.7, 0.014)); }
     if (r.car && r.w >= 10) lg.push(ribbon(g, 0.16, 0.035));
     const road = { g, w: r.w, car: r.car, n: r.n || [], len: [] }; let L = 0; for (let i = 1; i < g.length; i++) { L += Math.hypot(g[i][0] - g[i - 1][0], g[i][1] - g[i - 1][1]); road.len.push(L); } road.L = L;
     R.roads.push(road); if (r.car && L > 15) R.carRoads.push(road);
@@ -3084,25 +3194,54 @@ function buildRealCity() {
   if (rg.length) add(new THREE.Mesh(mergeGeometries(rg, false), asphalt)).receiveShadow = true;
   if (fg.length) add(new THREE.Mesh(mergeGeometries(fg, false), foot)).receiveShadow = true;
   if (lg.length) add(new THREE.Mesh(mergeGeometries(lg, false), line));
+  if (swg.length) add(new THREE.Mesh(mergeGeometries(swg, false), sideM)).receiveShadow = true;
+  if (cbg.length) add(new THREE.Mesh(mergeGeometries(cbg, false), curbM)).receiveShadow = true;
   NIGHT.cityRoad = asphalt;
   // buildings: real footprints and heights, theme colours, merged into a few meshes
-  const lit = [], win = noiseTex(64, 128, TH.winDark, 10, g => { for (let y = 6; y < 128; y += 12) for (let x = 5; x < 64; x += 11) { lit.push([x, y, Math.random() < 0.5]); g.fillStyle = Math.random() < 0.55 ? TH.glass : '#2a303b'; g.fillRect(x, y, 7, 7); } });
-  const winLit = noiseTex(64, 128, '#000', 0, g => { lit.forEach(([x, y, on]) => { if (on) { g.fillStyle = Math.random() < 0.8 ? '#ffd28a' : '#9fd0ff'; g.fillRect(x, y, 7, 7); } }); });
-  for (const t of [win, winLit]) { t.repeat.set(1 / 9, 1 / 7); t.wrapS = t.wrapT = THREE.RepeatWrapping; }
-  const wallMats = TH.bld.map(c => new THREE.MeshStandardMaterial({ color: c, map: win, roughness: 0.75, emissive: '#ffffff', emissiveMap: winLit, emissiveIntensity: G.night ? 0.65 : 0 }));
-  NIGHT.windows.push(...wallMats); C.nightMats = wallMats;
-  const roofMat = new THREE.MeshStandardMaterial({ color: TH.roof === 'pitched' ? '#9c4630' : '#e9e4d8', roughness: 0.9 }), mosqueMat = new THREE.MeshStandardMaterial({ color: '#f6f2ea', roughness: 0.85 }), green = new THREE.MeshStandardMaterial({ color: '#1e6b3a', roughness: 0.6 });
-  const walls = TH.bld.map(() => []), roofs = [], domes = [];
+  const matCache = new Map(), nightList = [];
+  const wallMat = key => {
+    if (matCache.has(key)) return matCache.get(key);
+    let m; const [kind, ci, vi] = key.split('_');
+    if (kind === 'mosque') m = new THREE.MeshStandardMaterial({ color: '#f6f2ea', map: FS.ground[2].map, roughness: 0.85 });
+    else { const set = (kind === 'u' ? FS.upper : FS.ground)[+vi]; m = new THREE.MeshStandardMaterial({ color: TH.bld[+ci], map: set.map, emissive: '#ffffff', emissiveMap: set.lit, emissiveIntensity: G.night ? 0.7 : 0, roughness: 0.88 }); nightList.push(m); }
+    matCache.set(key, m); return m;
+  };
+  const roofMat = new THREE.MeshStandardMaterial({ color: TH.roof === 'pitched' ? '#9c4630' : '#ffffff', map: TH.roof === 'pitched' ? null : FS.roof, roughness: 0.95 }), mosqueMat = new THREE.MeshStandardMaterial({ color: '#f6f2ea', roughness: 0.85 }), green = new THREE.MeshStandardMaterial({ color: '#1e6b3a', roughness: 0.6 });
+  const walls = new Map(), roofs = [], domes = [], rims = [], tanks = [], dishes = [];
+  const bucket = k => { if (!walls.has(k)) walls.set(k, []); return walls.get(k); };
+  const GH = 3.6;
+  const pushBuilding = (g, h, seed, mosque) => {
+    const sh = new THREE.Shape(g.map(([x, z]) => new THREE.Vector2(x, -z)));
+    const ci = Math.floor(seed * 997) % TH.bld.length, vU = Math.floor(seeded(seed * 31.7) * 3), vG = Math.floor(seeded(seed * 17.3) * 3);
+    try {
+      if (mosque || h <= GH + 0.8) {
+        const geo = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); geo.rotateX(-Math.PI / 2);
+        const [caps, sides] = splitExtrude(geo); geo.dispose(); bucket(mosque ? 'mosque_0_0' : 'g_' + ci + '_' + vG).push(sides); roofs.push(caps);
+      } else {
+        const g1 = new THREE.ExtrudeGeometry(sh, { depth: GH, bevelEnabled: false }); g1.rotateX(-Math.PI / 2); const [c1, s1] = splitExtrude(g1); g1.dispose(); c1.dispose();
+        const g2 = new THREE.ExtrudeGeometry(sh, { depth: h - GH, bevelEnabled: false }); g2.rotateX(-Math.PI / 2); g2.translate(0, GH, 0); const [c2, s2] = splitExtrude(g2); g2.dispose();
+        bucket('g_' + ci + '_' + vG).push(s1); bucket('u_' + ci + '_' + vU).push(s2); roofs.push(c2);
+      }
+    } catch (e) { return false; }
+    if (TH.roof !== 'pitched' && !mosque) {                            // low parapet wall around the flat roof
+      const pos = []; for (let i = 0; i < g.length; i++) { const [ax, az] = g[i], [bx, bz] = g[(i + 1) % g.length]; pos.push(ax, h, az, bx, h, bz, bx, h + 0.7, bz, ax, h, az, bx, h + 0.7, bz, ax, h + 0.7, az); }
+      const rg2 = new THREE.BufferGeometry(); rg2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg2.computeVertexNormals(); rims.push(rg2);
+    }
+    const area = Math.abs(polyArea(g));                               // rooftop life: water tanks and satellite dishes
+    if (area > 35 && TH.roof !== 'pitched' && !mosque) {
+      const cx = g.reduce((a, p) => a + p[0], 0) / g.length, cz = g.reduce((a, p) => a + p[1], 0) / g.length;
+      const nT = seeded(seed * 7.1) < 0.7 ? 1 + Math.floor(seeded(seed * 3.3) * 2) : 0;
+      for (let k = 0; k < nT; k++) { const x = cx + (seeded(seed * (k + 5)) - 0.5) * 4, z = cz + (seeded(seed * (k + 9)) - 0.5) * 4; if (pointInPoly(x, z, g)) tanks.push([x, h, z]); }
+      if (seeded(seed * 11.9) < 0.5) { const x = cx + (seeded(seed * 13) - 0.5) * 5, z = cz + (seeded(seed * 19) - 0.5) * 5; if (pointInPoly(x, z, g)) dishes.push([x, h, z, seeded(seed * 23) * 6.28]); }
+    }
+    return true;
+  };
   const MAXB = 2600; let nb = 0;
   for (const b of D.b) {
     if (nb >= MAXB) break; let g = toW(b.g); if (g.length > 3 && g[0][0] === g[g.length - 1][0] && g[0][1] === g[g.length - 1][1]) g = g.slice(0, -1);
     const area = Math.abs(polyArea(g)); if (area < 12) continue; nb++;
     const r = seeded(b.id), h = b.h > 2 ? Math.min(120, b.h) : (b.m ? 9 : TH.hMin * 0.6 + r * (Math.min(TH.hSmall, area > 400 ? TH.hMax : TH.hSmall) - TH.hMin * 0.6));
-    const sh = new THREE.Shape(g.map(([x, z]) => new THREE.Vector2(x, -z)));
-    let geo; try { geo = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); } catch (e) { continue; }
-    geo.rotateX(-Math.PI / 2);
-    const [caps, sides] = splitExtrude(geo); geo.dispose();
-    if (b.m) { walls[0].push(sides); roofs.push(caps); } else { walls[Math.floor(r * walls.length) % walls.length].push(sides); roofs.push(caps); }
+    if (!pushBuilding(g, h, r, b.m)) continue;
     R.polys.push({ g, h }); const pi = R.polys.length - 1;
     const xs = g.map(p => p[0]), zs = g.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
     R.polys[pi].bb = [x0, x1, z0, z1];
@@ -3140,10 +3279,7 @@ function buildRealCity() {
       const probe = pts.concat([[cx, cz], [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2], [(pts[2][0] + pts[3][0]) / 2, (pts[2][1] + pts[3][1]) / 2], [(pts[1][0] + pts[2][0]) / 2, (pts[1][1] + pts[2][1]) / 2], [(pts[3][0] + pts[0][0]) / 2, (pts[3][1] + pts[0][1]) / 2]]);
       if (!probe.every(([px, pz]) => inBounds(px, pz) && roadClear(px, pz, 1.2) && !insideBuilding(px, pz, 0.6))) continue;
       const h = TH.hMin * 0.7 + seeded(rr * 57) * (TH.hSmall - TH.hMin * 0.7);
-      const sh = new THREE.Shape(pts.map(([px, pz]) => new THREE.Vector2(px, -pz)));
-      const geo = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); geo.rotateX(-Math.PI / 2);
-      const [caps, sides] = splitExtrude(geo); geo.dispose();
-      walls[Math.floor(rr * 997) % walls.length].push(sides); roofs.push(caps);
+      pushBuilding(pts, h, rr, 0);
       const xs = pts.map(q => q[0]), zs = pts.map(q => q[1]); R.polys.push({ fill: true, g: pts, h, bb: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] }); const pi = R.polys.length - 1, bb = R.polys[pi].bb;
       for (let gx = Math.floor(bb[0] / 20); gx <= Math.floor(bb[1] / 20); gx++) for (let gz = Math.floor(bb[2] / 20); gz <= Math.floor(bb[3] / 20); gz++) { const k = gx + ',' + gz; if (!R.grid.has(k)) R.grid.set(k, []); R.grid.get(k).push(pi); }
       if (TH.roof === 'pitched') { const rg2 = roofGeoP.clone(); rg2.scale(wdt * 1.08, Math.min(wdt, dep) * 0.33, dep * 1.08); rg2.rotateY(Math.atan2(dx, dz)); rg2.translate(cx, h + Math.min(wdt, dep) * 0.165, cz); pitched.push(rg2); }
@@ -3153,7 +3289,12 @@ function buildRealCity() {
     }
   }
   if (pitched.length) { const m = add(new THREE.Mesh(mergeGeometries(pitched, false), new THREE.MeshStandardMaterial({ color: '#9c4630', roughness: 0.8 }))); m.castShadow = true; }
-  walls.forEach((list, i) => { for (let s = 0; s < list.length; s += 400) { const m = add(new THREE.Mesh(mergeGeometries(list.slice(s, s + 400), false), wallMats[i])); m.castShadow = m.receiveShadow = true; } });
+  walls.forEach((list, key) => { for (let s = 0; s < list.length; s += 400) { const m = add(new THREE.Mesh(mergeGeometries(list.slice(s, s + 400), false), wallMat(key))); m.castShadow = m.receiveShadow = true; } });
+  NIGHT.windows.push(...nightList); C.nightMats = nightList;
+  if (rims.length) { const m = add(new THREE.Mesh(mergeGeometries(rims, false), new THREE.MeshStandardMaterial({ color: '#efece5', roughness: 0.9, side: THREE.DoubleSide }))); m.castShadow = true; }
+  const putProps = (geo, mat, list, fn) => { if (!list.length) return; const im = new THREE.InstancedMesh(geo, mat, list.length), mm = new THREE.Matrix4(); list.forEach((it, n) => { fn(it, mm); im.setMatrixAt(n, mm); }); im.castShadow = true; add(im); };
+  putProps(new THREE.CylinderGeometry(0.55, 0.55, 1.15, 14).translate(0, 0.9, 0), new THREE.MeshStandardMaterial({ color: '#f1efe8', roughness: 0.6 }), tanks, ([x, y, z], mm) => mm.makeTranslation(x, y, z));
+  putProps(mergeGeometries([new THREE.SphereGeometry(0.45, 12, 6, 0, Math.PI * 2, 0, 0.9).rotateX(-1.1).translate(0, 1.1, 0), new THREE.CylinderGeometry(0.03, 0.03, 1, 5).translate(0, 0.5, 0)], false), new THREE.MeshStandardMaterial({ color: '#e4e4e0', roughness: 0.5, side: THREE.DoubleSide }), dishes, ([x, y, z, a], mm) => mm.makeRotationY(a).setPosition(x, y, z));
   for (let s = 0; s < roofs.length; s += 600) { const m = add(new THREE.Mesh(mergeGeometries(roofs.slice(s, s + 600), false), roofMat)); m.receiveShadow = true; }
   if (domes.length) { const m = add(new THREE.Mesh(mergeGeometries(domes, false), mosqueMat)); m.castShadow = true; }
   // trees (skip any that would stand inside a building)
@@ -3318,7 +3459,7 @@ async function prepareRealMap(id) {
 const ION_TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJub25jZSI6Il9FZUROc3cwMjZjQUNGQlMiLCJqdGkiOiJhZTZlYTFlZS1iZmYyLTQ4YWQtYWM3YS0zZWY4MDQ2ODA1OWMiLCJpZCI6NTYyMTY2LCJzdWIiOiJIZWRpMTIzNCIsImlzcyI6Imh0dHBzOi8vYXBpLmNlc2l1bS5jb20iLCJhdWQiOiJTdHJlZXQgRnVyeSIsImlhdCI6MTc5NjM0MTE0M30.6nv6M_61i94Pz6zPjwsVodc-LDw-AhcDmw6I9WDLekY';
 const ION_GOOGLE_ASSET = '2275207';                                   // Cesium ion's id for Google Photorealistic 3D Tiles
 const TILES_BASE = 'https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.3.46/src/';
-const google3DWanted = id => !!OSM_CENTRES[id] && store.get('sf-realmap', true) && store.get('sf-google3d', true);
+const google3DWanted = id => !!OSM_CENTRES[id] && store.get('sf-realmap', true) && store.get('sf-google3d', false);
 let TILESMOD = null;
 async function loadTilesLib() {
   if (!TILESMOD) { const [a, b, d] = await Promise.all([import(TILES_BASE + 'index.js'), import(TILES_BASE + 'plugins/index.js'), import('three/addons/loaders/DRACOLoader.js')]); TILESMOD = Object.assign({}, a, b, { DRACOLoader: d.DRACOLoader }); }
@@ -3334,8 +3475,8 @@ async function startGoogle3D() {
   const draco = new M.DRACOLoader(); draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
   tiles.registerPlugin(new M.GLTFExtensionsPlugin({ dracoLoader: draco }));
   tiles.registerPlugin(new M.ReorientationPlugin({ lat: lat * D2R, lon: lon * D2R, height: 0 }));
-  tiles.errorTarget = innerWidth < 900 ? 16 : 10;                    // lighter detail on phones
-  if (tiles.lruCache) { tiles.lruCache.maxBytesSize = 280 * 1024 * 1024; tiles.lruCache.minBytesSize = 180 * 1024 * 1024; }
+  tiles.errorTarget = 6;                                             // sharp detail near the camera
+  if (tiles.lruCache) { tiles.lruCache.maxBytesSize = 380 * 1024 * 1024; tiles.lruCache.minBytesSize = 250 * 1024 * 1024; }
   tiles.addEventListener('load-model', ({ scene: s }) => s.traverse(o => { if (o.material) { o.material.toneMapped = false; o.castShadow = false; o.receiveShadow = false; } }));
   tiles.setCamera(camera); tiles.setResolutionFromRenderer(camera, renderer);
   // tiles use east-north-up with +z north and +x west; the game uses +x east and +z south → turn half a circle
@@ -3365,6 +3506,13 @@ function stepGoogle3D(dt) {
     const at = G3.tiles.getAttributions ? G3.tiles.getAttributions([]) : []; const txt = at.filter(a => a.type === 'string').map(a => a.value).join(' · ');
     $('gAttr').innerHTML = '<b>Google Maps</b>' + (txt ? ' · ' + txt.replace(/</g, '&lt;') : '');
   }
+}
+// pull the camera in front of any real wall between it and the player (checked every few frames)
+const _gcRay = new THREE.Raycaster(); let _gcN = 0, _gcLast = 1;
+function googleCamClear(from, to) {
+  const G3 = CITYS.google, dir = to.clone().sub(from), L = dir.length(); if (L < 0.01) return to; dir.divideScalar(L);
+  if ((_gcN++ % 3) === 0) { _gcRay.set(from, dir); _gcRay.far = L + 0.5; const h = _gcRay.intersectObject(G3.tiles.group, true); _gcLast = h.length ? Math.max(0.15, (h[0].distance - 0.5) / L) : 1; }
+  return from.clone().addScaledVector(dir, L * _gcLast);
 }
 function stopGoogle3D() {
   const C = CITYS, G3 = C.google; if (!G3) return;
@@ -3874,7 +4022,7 @@ let cityPickInGame = false;
 function openCityPick(inGame) {
   cityPickInGame = inGame; buildCityCards();
   const tg = $('realMapTog'); tg.checked = store.get('sf-realmap', true); tg.onchange = () => store.set('sf-realmap', tg.checked);
-  const tg3 = $('google3dTog'); tg3.checked = store.get('sf-google3d', true); tg3.onchange = () => { store.set('sf-google3d', tg3.checked); if (tg3.checked && !tg.checked) { tg.checked = true; store.set('sf-realmap', true); } };
+  const tg3 = $('google3dTog'); tg3.checked = store.get('sf-google3d', false); tg3.onchange = () => { store.set('sf-google3d', tg3.checked); if (tg3.checked && !tg.checked) { tg.checked = true; store.set('sf-realmap', true); } };
   document.querySelectorAll('.ccard').forEach(c => c.classList.toggle('sel', c.dataset.city === CITYS.theme));
   if (inGame) show('pause', false);
   show('cityPick', true);
@@ -3923,7 +4071,7 @@ function leaveCity() {
   C.group.visible = false; TRACK_OBJS.forEach(o => o.visible = true);
   C.group.remove(player.m.obj); scene.add(player.m.obj);
   player.pf = perf(GAR.car); audio.setProfile(CAR_SPECS[GAR.car].engine);
-  endConvo(); subtitle(''); $('gAttr').style.display = 'none';
+  endConvo(); subtitle(''); $('gAttr').style.display = 'none'; sky.position.set(0, 0, 0);
 }
 function cityControls() {
   const city = G.mode === 'city', foot = city && !CITYS.driving;
@@ -3962,7 +4110,9 @@ function cityCamera(dt) {
   if (C.driving) {
     const v = C.driving, sp = Math.abs(v.vF || 0), fwd = new THREE.Vector3(Math.sin(v.heading), 0, Math.cos(v.heading));
     const dist = (v.bike ? 5 : 7) + sp * 0.04;
-    camera.position.lerp(v.pos.clone().addScaledVector(fwd, -dist).add(new THREE.Vector3(0, v.bike ? 2 : 2.6, 0)), 1 - Math.exp(-dt * 7));
+    const g3 = C.google && C.google.loaded; let wantD = v.pos.clone().addScaledVector(fwd, -dist - (g3 ? 2 : 0)).add(new THREE.Vector3(0, (v.bike ? 2 : 2.6) + (g3 ? 2.2 : 0), 0));
+    if (g3) wantD = googleCamClear(v.pos.clone().setY(1.6), wantD);
+    camera.position.lerp(wantD, 1 - Math.exp(-dt * 7));
     camera.lookAt(v.pos.clone().addScaledVector(fwd, 5).add(new THREE.Vector3(0, 1, 0)));
     camera.fov += (((innerWidth < innerHeight) ? 70 : 58) + sp * 0.12 + (v.nitroOn ? 10 : 0) - camera.fov) * Math.min(1, dt * 4);
   } else {
@@ -3975,7 +4125,9 @@ function cityCamera(dt) {
       camera.fov += ((innerWidth < innerHeight ? 58 : 42) - camera.fov) * Math.min(1, dt * 3);
     } else {
       const back = new THREE.Vector3(-Math.sin(C.camYaw), 0, -Math.cos(C.camYaw)), sway = Math.sin(ch.phase * 2) * 0.03 * Math.min(1, ch.speed / 3);
-      const want = ch.pos.clone().addScaledVector(back, 4.4).add(new THREE.Vector3(0, 2.2 + sway, 0));
+      const g3 = C.google && C.google.loaded;
+      let want = ch.pos.clone().addScaledVector(back, g3 ? 6.5 : 4.4).add(new THREE.Vector3(0, (g3 ? 4.2 : 2.2) + sway, 0));
+      if (g3) want = googleCamClear(ch.pos.clone().setY(ch.pos.y + 1.7), want);
       camera.position.lerp(want, 1 - Math.exp(-dt * 7));
       camera.lookAt(ch.pos.x, ch.pos.y + 1.45, ch.pos.z);
       camera.fov += ((innerWidth < innerHeight ? 68 : 55) + Math.min(1, ch.speed / 6) * 6 - camera.fov) * Math.min(1, dt * 4);
@@ -3983,6 +4135,7 @@ function cityCamera(dt) {
   }
   if (G.shake > 0) { camera.position.add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(G.shake * 0.4)); G.shake = Math.max(0, G.shake - dt * 2.5); }
   camera.updateProjectionMatrix();
+  sky.position.copy(camera.position);                                // the sky box travels with you, so it never shows a black edge
 }
 function cityMinimap() {
   if (CITYS.real && CITYS.real.mapCanvas) {
