@@ -134,6 +134,8 @@ body:not(.embedded) .embed{display:none}
 .footctl{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom) + 22px);display:flex;flex-direction:column;gap:10px;align-items:flex-end;pointer-events:none}
 .frow{display:flex;gap:10px;align-items:flex-end;justify-content:flex-end}
 #greetBtn{width:58px;height:58px;background:#1f64c8d9;font-size:13px;visibility:hidden}
+#orderBtn{width:78px;height:58px;background:#b5651d;font-size:12px;visibility:hidden}
+#leavePlaceBtn{width:78px;height:58px;background:#b3122a;font-size:12px;visibility:hidden}
 #sitBtn{width:58px;height:58px;background:#6b3f22e0;font-size:12px;visibility:hidden}
 .footctl button{pointer-events:auto;touch-action:none;border-radius:50%;font-weight:900;color:#fff;box-shadow:inset 0 0 0 2px #ffffff40}
 #talkBtn{width:68px;height:68px;background:#6a2bd1cc;font-size:13px;visibility:hidden}
@@ -211,6 +213,7 @@ body:not(.embedded) .embed{display:none}
     </div>
     <div class="opts">
       <label class="chip">🌗 <select id="tod"><option value="day">Day</option><option value="night">Night</option></select></label>
+      <label class="chip">🌦️ <select id="weather"><option value="auto">Dynamic weather</option><option value="clear">Clear</option><option value="mist">Fog / mist</option><option value="rain">Rain</option></select></label>
       <label class="chip">AI <select id="diff"><option value="0.92">Easy</option><option value="1" selected>Normal</option><option value="1.08">Hard</option></select></label>
       <label class="chip">🎵 <select id="styleMenu"><option value="edm">EDM</option><option value="techno">Techno</option><option value="cinematic">Cinematic</option><option value="file">My music…</option></select></label>
       <button class="chip" id="helpBtn">Controls</button>
@@ -303,7 +306,7 @@ body:not(.embedded) .embed{display:none}
   <div class="subs" id="subs"></div>
   <div class="osmattr" id="osmAttr" style="display:none">© OpenStreetMap contributors</div>
   <div class="gattr" id="gAttr" style="display:none"></div>
-  <div class="footctl" id="footCtl" style="display:none"><div class="frow"><button id="sitBtn">SIT</button><button id="greetBtn">HI</button><button id="swapBtn">SWAP</button></div><div class="frow"><button id="talkBtn">TALK</button><button id="runBtn">RUN</button><button id="enterBtn">ENTER</button></div></div>
+  <div class="footctl" id="footCtl" style="display:none"><div class="frow"><button id="sitBtn">SIT</button><button id="greetBtn">HI</button><button id="swapBtn">SWAP</button></div><div class="frow"><button id="talkBtn">TALK</button><button id="orderBtn">ORDER</button><button id="runBtn">RUN</button><button id="enterBtn">ENTER</button><button id="leavePlaceBtn">EXIT</button></div></div>
   <button class="exitbtn" id="exitBtn" style="display:none">EXIT</button>
   <div class="steerzone" id="steerZone"><i id="steerKnob"></i><span>slide to steer</span></div>
   <div class="ctl" id="ctl">
@@ -316,6 +319,8 @@ body:not(.embedded) .embed{display:none}
 </div>
 <div id="msg"></div>
 <div id="pbars" class="off"><div class="pb"><small>BUSTED</small><div><i id="bustBar"></i></div></div><div class="pb"><small>EVADE</small><div><i id="evadeBar"></i></div></div></div>
+
+<section class="screen off panel" id="orderPanel"><div class="card"><h2 id="orderTitle">قهوة الحومة</h2><p class="note" id="orderPrompt">شنوة تحب تاخو؟ الكل على حساب اللعبة.</p><div id="orderChoices" class="menuBtns"></div><button class="pbtn alt" id="orderClose">رجوع</button></div></section>
 
 <section class="screen off panel" id="pause">
   <div class="card"><h2>Paused</h2>
@@ -681,6 +686,79 @@ loadStep(45, 'Planting forests…');
   }
 }
 const TRACK_OBJS = scene.children.filter(o => o !== sky && o !== sun && o !== sun.target && o !== hemi && !CLOUDS.includes(o) && o !== NIGHT.stars && o !== ground);
+/* =====================================================================
+   DYNAMIC WEATHER: clear skies, mist and rain
+   ===================================================================== */
+const WEATHER = { mode: store.get('sf-weather', 'auto'), current: 'clear', timer: 26, rain: null, drops: null, puddles: [], wind: -1.7 };
+const WEATHER_LABELS = { clear: 'Clear skies', mist: 'Fog / mist', rain: 'Rain' };
+
+// A single lightweight line cloud keeps rain affordable on phones.
+{
+  const max = 520, pos = new Float32Array(max * 2 * 3), vel = new Float32Array(max * 2);
+  for (let i = 0; i < max; i++) {
+    const x = (Math.random() - 0.5) * 42, z = (Math.random() - 0.5) * 42, y = Math.random() * 26 - 2;
+    const n = i * 6; pos[n] = x; pos[n + 1] = y; pos[n + 2] = z; pos[n + 3] = x + WEATHER.wind * 0.13; pos[n + 4] = y - 1.45; pos[n + 5] = z;
+    vel[i * 2] = 15 + Math.random() * 12; vel[i * 2 + 1] = 0.45 + Math.random() * 0.55;
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.LineBasicMaterial({ color: '#b9d7ef', transparent: true, opacity: 0.46, depthWrite: false, fog: true });
+  WEATHER.rain = new THREE.LineSegments(geo, mat); WEATHER.rain.frustumCulled = false; WEATHER.rain.visible = false; scene.add(WEATHER.rain);
+  WEATHER.drops = { pos, vel, max };
+}
+// Subtle wet patches catch headlight and sky reflections when rain is active.
+for (let i = 0; i < 24; i++) {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(0.8 + Math.random() * 1.7, 20), new THREE.MeshStandardMaterial({ color: '#24313a', transparent: true, opacity: 0.22, roughness: 0.08, metalness: 0.12, depthWrite: false, side: THREE.DoubleSide }));
+  const k = Math.floor(Math.random() * NS), side = (Math.random() - 0.5) * (ROAD_H * 1.65);
+  m.position.copy(S[k]).addScaledVector(NOR[k], side); m.position.y += 0.045; m.rotation.x = -Math.PI / 2; m.scale.y = 0.42; m.visible = false; scene.add(m); WEATHER.puddles.push(m);
+}
+function weatherBase() {
+  const night = !!G.night;
+  return { near: night ? 70 : 260, far: night ? 950 : 1500, fog: night ? '#070b16' : '#cad9e6', hemi: night ? 0.32 : 0.55, sun: night ? 0.4 : 2.6 };
+}
+function applyWeatherVisuals(kind = WEATHER.current) {
+  WEATHER.current = kind;
+  const b = weatherBase(), rain = kind === 'rain', mist = kind === 'mist';
+  scene.fog.color.set(mist ? (G.night ? '#182236' : '#b8c6cc') : (rain ? (G.night ? '#101827' : '#9caeb8') : b.fog));
+  scene.fog.near = mist ? 28 : rain ? Math.min(b.near, 72) : b.near;
+  scene.fog.far = mist ? 430 : rain ? Math.min(b.far, 820) : b.far;
+  hemi.intensity = mist ? b.hemi * 0.82 : rain ? b.hemi * 0.9 : b.hemi;
+  sun.intensity = mist ? b.sun * 0.55 : rain ? b.sun * 0.72 : b.sun;
+  su.turbidity.value = mist ? 11 : rain ? 9 : 5;
+  su.rayleigh.value = mist ? 2.3 : rain ? 1.8 : 1.4;
+  asphalt.roughness = rain ? 0.28 : (G.night ? 0.55 : 0.9);
+  asphalt.metalness = rain ? 0.12 : 0.02;
+  WEATHER.rain.visible = rain;
+  WEATHER.rain.material.opacity = G.night ? 0.62 : 0.43;
+  WEATHER.puddles.forEach(p => { p.visible = rain; p.material.opacity = G.night ? 0.32 : 0.2; });
+  if ($('weather')) $('weather').value = WEATHER.mode;
+}
+function setWeather(mode, announce = false) {
+  WEATHER.mode = mode; store.set('sf-weather', mode);
+  if (mode === 'auto') { WEATHER.timer = 18 + Math.random() * 18; }
+  else { applyWeatherVisuals(mode); if (announce) flashNotice(WEATHER_LABELS[mode]); }
+}
+function stepWeather(dt) {
+  if (WEATHER.mode === 'auto') {
+    WEATHER.timer -= dt;
+    if (WEATHER.timer <= 0) {
+      const choices = WEATHER.current === 'rain' ? ['clear', 'mist'] : WEATHER.current === 'mist' ? ['clear', 'rain'] : ['clear', 'mist', 'rain'];
+      applyWeatherVisuals(choices[Math.floor(Math.random() * choices.length)]);
+      WEATHER.timer = 22 + Math.random() * 35;
+      if (WEATHER.current !== 'clear') flashNotice(WEATHER_LABELS[WEATHER.current]);
+    }
+  }
+  if (!WEATHER.rain.visible) return;
+  const d = WEATHER.drops, a = d.pos, origin = camera.position;
+  for (let i = 0; i < d.max; i++) {
+    const n = i * 6, vy = d.vel[i * 2];
+    a[n] += WEATHER.wind * dt; a[n + 3] += WEATHER.wind * dt; a[n + 1] -= vy * dt; a[n + 4] -= vy * dt;
+    if (a[n + 1] < -3) { const x = (Math.random() - 0.5) * 42, z = (Math.random() - 0.5) * 42, y = 18 + Math.random() * 12; a[n] = origin.x + x; a[n + 3] = origin.x + x + WEATHER.wind * 0.13; a[n + 1] = origin.y + y; a[n + 4] = origin.y + y - 1.45; a[n + 2] = origin.z + z; a[n + 5] = origin.z + z; }
+  }
+  d.pos.needsUpdate = true; WEATHER.rain.position.set(0, 0, 0);
+  // Keep the rain volume centered on the active camera for an endless local shower.
+  for (let i = 0; i < d.max; i++) { const n = i * 6; if (a[n] < origin.x - 25 || a[n] > origin.x + 25 || a[n + 2] < origin.z - 25 || a[n + 2] > origin.z + 25) { const x = (Math.random() - 0.5) * 42, z = (Math.random() - 0.5) * 42, y = 15 + Math.random() * 14; a[n] = origin.x + x; a[n + 3] = origin.x + x + WEATHER.wind * 0.13; a[n + 1] = origin.y + y; a[n + 4] = origin.y + y - 1.45; a[n + 2] = origin.z + z; a[n + 5] = origin.z + z; } }
+}
+
 loadStep(65, 'Tuning the cars…');
 
 /* =====================================================================
@@ -1390,11 +1468,11 @@ const music = {
    CARS IN THE GARAGE: specs, upgrades, paint (saved on this device)
    ===================================================================== */
 const CAR_SPECS = {
-  fury:   { name: 'Fury GT',   type: 'Mid-engine supercar',   engine: 'v8t', thrust: 1.0,  top: 1.0,  grip: 1.0,  steer: 1.0,  brake: 1.0,  nitro: 1.0,  paint: ['#1748c4', 'metallic', 'silver'] },
-  voltra: { name: 'Voltra E',  type: 'Electric sports sedan', engine: 'ev',  thrust: 1.12, top: 0.92, grip: 0.97, steer: 0.95, brake: 1.0,  nitro: 1.15, paint: ['#e8e8ea', 'pearl', 'black'] },
-  kronos: { name: 'Kronos GT', type: 'Luxury grand tourer',   engine: 'v6t', thrust: 0.94, top: 1.07, grip: 0.92, steer: 0.88, brake: 1.08, nitro: 0.9,  paint: ['#2b2f36', 'gloss', 'silver'] },
-  rallye: { name: 'Rallye R',  type: 'Hot hatch',             engine: 'i4t', thrust: 0.9,  top: 0.86, grip: 1.14, steer: 1.18, brake: 1.12, nitro: 1.0,  paint: ['#d4141b', 'gloss', 'black'] },
-  titan:  { name: 'Titan V8',  type: 'Muscle car',            engine: 'v8',  thrust: 1.1,  top: 0.97, grip: 0.86, steer: 0.86, brake: 0.9,  nitro: 1.25, paint: ['#f2b705', 'matte', 'black'] },
+  fury:   { name: 'Fury GT',   type: 'Mid-engine supercar', brand: 'Italian exotic',   engine: 'v8t', thrust: 1.0,  top: 1.0,  grip: 1.0,  steer: 1.0,  brake: 1.0,  nitro: 1.0,  paint: ['#1748c4', 'metallic', 'silver'] },
+  voltra: { name: 'Voltra E',  type: 'Electric sports sedan', brand: 'German performance EV', engine: 'ev',  thrust: 1.12, top: 0.92, grip: 0.97, steer: 0.95, brake: 1.0,  nitro: 1.15, paint: ['#e8e8ea', 'pearl', 'black'] },
+  kronos: { name: 'Kronos GT', type: 'Luxury grand tourer', brand: 'British grand tourer',   engine: 'v6t', thrust: 0.94, top: 1.07, grip: 0.92, steer: 0.88, brake: 1.08, nitro: 0.9,  paint: ['#2b2f36', 'gloss', 'silver'] },
+  rallye: { name: 'Rallye R',  type: 'Hot hatch', brand: 'Japanese tuner',             engine: 'i4t', thrust: 0.9,  top: 0.86, grip: 1.14, steer: 1.18, brake: 1.12, nitro: 1.0,  paint: ['#d4141b', 'gloss', 'black'] },
+  titan:  { name: 'Titan V8',  type: 'Muscle car', brand: 'American muscle',            engine: 'v8',  thrust: 1.1,  top: 0.97, grip: 0.86, steer: 0.86, brake: 0.9,  nitro: 1.25, paint: ['#f2b705', 'matte', 'black'] },
 };
 const UPGRADES = ['engine', 'brakes', 'handling', 'nitro'], UP_COST = [2500, 5000, 8000];
 const GAR = Object.assign({ car: 'fury', credits: 10000, paint: {}, up: {} }, store.get('sf-garage', {}));
@@ -1605,6 +1683,7 @@ function applyTime(night) {
   headSpot.intensity = night ? 420 : 0;
   renderer.toneMappingExposure = night ? 1.05 : 1.0;
   asphalt.roughness = night ? 0.55 : 0.9;
+  if (typeof applyWeatherVisuals === 'function') applyWeatherVisuals(WEATHER.current);
 }
 let composer = null, ssaoPass = null, cinematicPass = null;
 try {
@@ -1992,7 +2071,7 @@ function loop(ts) {
   }
   if (G.mode === 'city') {
     if (G.state !== 'paused') { stepCity(dt); G.time += dt; FX.smoke.update(dt); FX.glow.update(dt); }
-    particleScale(); cityCamera(dt);
+    particleScale(); cityCamera(dt); stepWeather(dt);
     sun.position.copy(player.pos).add(sunOff); sun.target.position.copy(player.pos);
     audio.update(player.rpm || 900, player.throttle || 0, Math.abs(player.vF || 0) * 3.6, player.slip || 0, player.nitroOn, G.state !== 'paused' && !!CITYS.driving, 0);
     if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('msg').innerHTML = ''; }
@@ -2030,6 +2109,7 @@ function loop(ts) {
   }
   if (G.state !== 'paused') { FX.smoke.update(dt); FX.glow.update(dt); }
   particleScale();
+  stepWeather(dt);
   updateCamera(dt, false);
   sun.position.copy(player.pos).add(sunOff); sun.target.position.copy(player.pos);
   const P = player;
@@ -2051,7 +2131,7 @@ addEventListener('keydown', e => {
   if (KEYS[e.code]) { input[KEYS[e.code]] = true; e.preventDefault(); }
   if (e.code === 'KeyC' && !e.repeat) G.cam = (G.cam + 1) % 3;
   if (e.code === 'KeyR' && !e.repeat) toggleReverse();
-  if (G.mode === 'city' && G.state === 'race' && !e.repeat) { if (e.code === 'KeyE' || e.code === 'KeyF') { CITYS.driving ? exitVehicle() : enterVehicle(); } if (e.code === 'KeyT') talk(); if (e.code === 'KeyQ') swapHero(); if (e.code === 'KeyG') greet(); if (e.code === 'KeyX') toggleSit(); }
+  if (G.mode === 'city' && G.state === 'race' && !e.repeat) { if (e.code === 'KeyE' || e.code === 'KeyF') { if(CITYS.inside) leavePlace(); else if(nearestPlace(3.2)) enterPlace(); else if(CITYS.driving) exitVehicle(); else enterVehicle(); } if (e.code === 'KeyT') talk(); if (e.code === 'KeyQ') swapHero(); if (e.code === 'KeyG') greet(); if (e.code === 'KeyX') toggleSit(); }
   if (e.code === 'Escape') setPause(G.state !== 'paused');
 });
 addEventListener('keyup', e => { if (KEYS[e.code]) input[KEYS[e.code]] = false; });
@@ -2157,7 +2237,7 @@ function renderGarage() {
       <div class="gname"><b>${esc(spec.name)}</b><small>${esc(spec.type)}${spec.engine === 'ev' ? ' · electric' : ''}</small></div>
       <button data-act="next" aria-label="Next car">›</button></div>` +
       Object.entries(r).map(([n, v]) => `<div class="stat"><span>${n}</span><div><i style="width:${Math.round(Math.max(0.06, Math.min(1, v)) * 100)}%"></i></div></div>`).join('') +
-      `<p class="note">${CAR_ORDER.indexOf(k) + 1} of ${CAR_ORDER.length} · original designs inspired by real car types</p>`;
+      `<p class="note">${CAR_ORDER.indexOf(k) + 1} of ${CAR_ORDER.length} · ${spec.brand} · no official logos</p>`;
   } else if (gTab === 'paint') {
     body.innerHTML = `<div class="sw">${SWATCHES.map(c => `<button data-color="${c}" class="${c === pt.color ? 'sel' : ''}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('')}</div>
       <div class="opts2">${FINISHES.map(([f, n]) => `<button data-finish="${f}" class="${f === pt.finish ? 'sel' : ''}">${n}</button>`).join('')}</div>`;
@@ -2249,7 +2329,7 @@ function toggleReverse() { if (G.state !== 'race') return; if (G.mode === 'city'
 const CITYS = {
   built: false, group: null, ox: CX + 2600, oz: CZ + 2600, N: 6, SP: 80, RW: 8, SW: 4,
   rects: [], vehicles: [], traffic: [], peds: [], driving: null, char: null, chars: null, other: null, ci: 0, met: 0, camYaw: 0, convo: null, barkT: 0, pools: null,
-  theme: store.get('sf-city', 'tunis'), nightMats: [], nightNeon: [], flags: [], seats: []
+  theme: store.get('sf-city', 'tunis'), nightMats: [], nightNeon: [], flags: [], seats: [], places: [], inside: null, interior: null, orders: 0
 };
 const CITY_THEMES = {
   downtown: { name: 'Downtown', road: '#3a3d43', walk: '#a9aaa6', grass: '#4c8a2c', ground: '#55594f', lineY: '#e8b923', bld: ['#d8d3c8', '#8c96a3', '#b4794f', '#e9e9ea', '#5f6b7a', '#c2b59b'], hMin: 10, hMax: 80, hSmall: 48, tree: 'round', neon: 0.55, roof: 'flat', winDark: '#3b4250', glass: '#9fc4e8', park: 7, peds: 'city' },
@@ -2894,12 +2974,12 @@ const NAMES_TN_M = ['Amine', 'Youssef', 'Skander', 'Hamza', 'Aziz', 'Wael', 'Fir
 const NAMES_TN_F = ['Mariem', 'Ines', 'Sarra', 'Amira', 'Nour', 'Rania', 'Khaoula', 'Chaima', 'Asma', 'Emna', 'Olfa', 'Hela', 'Salma', 'Rim'];
 const CHATS_TN = [
   { me: 'عسلامة، لاباس؟', them: ['لاباس الحمد لله، وانت شنحوالك؟', 'بخير يعيشك، الحمد لله!', 'الحمد لله، ماشي الحال.'] },
-  { me: 'وين نلقى قهوة باهية هوني؟', them: ['امشي طول، القهوة في الكوان على يمينك.', 'قهوة الحاج في الحومة الجاية، ما أحلاها!'] },
-  { me: 'الطقس يهبل اليوم، موش هكا؟', them: ['إيه والله، نهار يهبل!', 'سخانة برشا، نحب نمشي للبحر.'] },
+  { me: 'وين نلقى قهوة بنينة هوني؟', them: ['امشي دغري، القهوة في الكوان على يمينك.', 'قهوة الحاج في الحومة الجاية، بنينة برشا!'] },
+  { me: 'الجو ياسر باهي اليوم، موش هكّا؟', them: ['إي والله، نهار ياسر باهي!', 'سخانة برشا، نمشيو للبحر.'] },
   { me: 'شفت كرهبة سبور تعدات من هوني؟', them: ['إيه، وحدة حمرا طايرة طيران!', 'لا والله، كان البوليسية.'] },
   { me: 'منين الثنية للبحر؟', them: ['طول طول، بعد الرومبوان.', 'قريب برشا، خمسة دقايق على ساقيك.'] },
-  { me: 'هاذي كرهبتك؟', them: ['يا ريت! متاعي القديمة هاذيكا.', 'لا، أنا نركب في اللواج.'] },
-  { me: 'وين نلقى بلاصة ناكل فيها لبلابي؟', them: ['عند عم صالح، لبلابي ولا أحلى!', 'في السوق، بحذا الجامع.'] },
+  { me: 'هاذي كرهبتك؟', them: ['يا ريت! متاعي القديمة هاذيكة.', 'لا، نركب في اللواج.'] },
+  { me: 'وين نلقى بلاصة ناكل فيها لبلابي؟', them: ['عند عم صالح، لبلابي بنين برشا!', 'في السوق، بحذا الجامع.'] },
   { me: 'شنوة الأخبار في الحومة؟', them: ['كل شي لاباس، الحمد لله.', 'ما ثماش جديد، العادة.'] }
 ];
 const CHATS_TN_FR = [
@@ -2908,10 +2988,10 @@ const CHATS_TN_FR = [
 ];
 const BYES_TN = ['يعيشك، بالسلامة!', 'برّا بالسلامة!', 'نتلاقاو مبعد.', 'يعطيك الصحة!'];
 const BARKS_TN = {
-  near: ['رد بالك!', 'شبيك مخبول؟', 'بالشوية!', 'يا ولد الحلال، بالشوية!'],
+  near: ['رد بالك!', 'شنوّة تعمل؟', 'بالشويّة!', 'يا ولد الحلال، بالراحة!'],
   hit: ['آي!', 'يا ربي!', 'آه، ظهري!'],
   jack: ['هاي كرهبتي!', 'يا سارق، رجعها!', 'الله لا تربحك!'],
-  bump: ['سامحني.', 'رد بالك يا خويا.', 'Pardon !']
+  bump: ['سامحني.', 'رد بالك يا خويا.', 'آسف، ما فقتش بيك.']
 };
 const GREET_TN = { me: ['عسلامة!', 'أهلا!', 'صباح الخير!'], them: ['عسلامة، مرحبا!', 'أهلا وسهلا!', 'يعيشك، عسلامة!'] };
 const GREET_EN = { me: ['Hey there!', 'Hi!', 'Hello!'], them: ['Hi!', 'Hey, how are you?', 'Hello!'] };
@@ -2973,6 +3053,7 @@ function buildCafe(add, lx, lz, ls, sx, bMat, rects, seats) {
   const name = pick([['قهوة الحومة', 'CAFÉ'], ['قهوة الحاج', 'CAFÉ'], ['قهوة البحر', 'CAFÉ'], ['قهوة الصباح', 'CAFÉ'], ['قهوة الياسمين', 'CAFÉ']]);
   const sg = add(new THREE.Mesh(new THREE.PlaneGeometry(Math.min(6, bd * 0.7), 1.5), new THREE.MeshStandardMaterial({ map: signTex(name[0], name[1], '#6b3f22'), emissive: '#ffffff', emissiveMap: signTex(name[0], name[1], '#6b3f22'), emissiveIntensity: G.night ? 0.8 : 0.05 })));
   sg.position.set(front + sx * 0.06, 3.75, lz); sg.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2; CITYS.nightNeon.push(sg); NIGHT.neon.push(sg);
+  CITYS.places.push({ type: 'cafe', name: name[0], pos: new THREE.Vector3(front + sx * 2.0, 0.2, lz), heading: sx > 0 ? Math.PI / 2 : -Math.PI / 2 });
   const tableM = new THREE.MeshStandardMaterial({ color: '#e9e4d8', roughness: 0.6 }), chairM = new THREE.MeshStandardMaterial({ color: pick(['#2b2f36', '#7a0f1e', '#1e6b3a', '#c9b38a']), roughness: 0.7 }), metal = new THREE.MeshStandardMaterial({ color: '#8a8f96', metalness: 0.6, roughness: 0.4 });
   const tw = ls - bw;
   for (const fx of [0.32, 0.72]) for (const fz of [-0.3, 0, 0.3]) {
@@ -3612,6 +3693,7 @@ function buildCity() {
       else if (TH.dome && Math.random() < TH.dome) { const dr = Math.min(w, d) * 0.28, dm = add(new THREE.Mesh(new THREE.SphereGeometry(dr, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: Math.random() < 0.3 ? '#2a6fbf' : '#fbfbf8', roughness: 0.7 }))); dm.position.set(lx, h + 0.16, lz); dm.castShadow = true; }
       else if (!TH.tn && Math.random() < 0.5) { const ac = add(new THREE.Mesh(new THREE.BoxGeometry(3, 1.5, 3), new THREE.MeshStandardMaterial({ color: '#9aa0a8' }))); ac.position.set(lx + (Math.random() - 0.5) * w * 0.5, h + 0.9, lz + (Math.random() - 0.5) * d * 0.5); }
       if (Math.random() < TH.neon) { let n; if (TH.tn) { const sgn = pick(SHOP_SIGNS), st = signTex(sgn[0], sgn[1], sgn[2]); n = add(new THREE.Mesh(new THREE.BoxGeometry(Math.min(7, w * 0.7), 1.6, 0.25), new THREE.MeshStandardMaterial({ map: st, emissive: '#ffffff', emissiveMap: st, emissiveIntensity: G.night ? 0.8 : 0.05 }))); n.position.set(lx, 3.4, lz + (Math.random() < 0.5 ? d / 2 + 0.15 : -d / 2 - 0.15)); } else { const nc = pick(neonCols); n = add(new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, 1.3, 0.3), new THREE.MeshStandardMaterial({ color: nc, emissive: nc, emissiveIntensity: G.night ? 3.5 : 0.3 }))); n.position.set(lx, 6 + Math.random() * 6, lz + (Math.random() < 0.5 ? d / 2 + 0.2 : -d / 2 - 0.2)); } NIGHT.neon.push(n); C.nightNeon.push(n); }
+      if (TH.tn && Math.random() < 0.72) { const typ = Math.random() < 0.28 ? 'cafe' : 'shop'; C.places.push({ type: typ, name: typ === 'cafe' ? 'قهوة الحومة' : 'الحانوت', pos: new THREE.Vector3(lx, 0.2, lz + d / 2 + 2.2), heading: Math.PI }); }
       C.rects.push({ x0: lx - w / 2 - 0.2, x1: lx + w / 2 + 0.2, z0: lz - d / 2 - 0.2, z1: lz + d / 2 + 0.2 });
     }
     for (let k = 0; k < 4; k++) treeSpots.push([x0 + 2 + (k % 2) * (size - 4), z0 + 2 + Math.floor(k / 2) * (size - 4), 0.55]);
@@ -3906,6 +3988,14 @@ function stepCityTraffic(dt) {
   }
 }
 
+// ---------- buildings, cafés and free orders ----------
+const ORDER_MENU = { cafe: [['قهوة عربي','9ahwa arbi'],['كاس تاي','kes tey'],['لبلابي','lablabi'],['بريك بالبيض','brik bel beyd']], shop: [['ماء بارد','ma 3aychek'],['بمبالوني','bambalouni'],['باغيت و تن','baguette w thon'],['عصير فريش','jus frais']] };
+function nearestPlace(maxD=3.4) { const C=CITYS,p=C.char&&C.char.pos; if(!p) return null; let best=null,bd=maxD; for(const q of C.places||[]){const d=Math.hypot(q.pos.x-p.x,q.pos.z-p.z);if(d<bd){bd=d;best=q;}} return best; }
+function buildInterior(place) { const C=CITYS,O=new THREE.Vector3(C.ox+1250,0,C.oz+1250),g=new THREE.Group(); C.group.add(g); const wall=new THREE.MeshStandardMaterial({color:place.type==='cafe'?'#8c5a3c':'#52677a',roughness:.82}), floor=new THREE.Mesh(new THREE.PlaneGeometry(18,14),new THREE.MeshStandardMaterial({color:'#4a4039',roughness:.9})); floor.rotation.x=-Math.PI/2;floor.position.copy(O);g.add(floor); for(const [x,z,ry] of [[0,-7,0],[0,7,0],[-9,0,Math.PI/2],[9,0,Math.PI/2]]){const w=new THREE.Mesh(new THREE.BoxGeometry(18,4.2,.25),wall);w.position.set(O.x+x,2.1,O.z+z);w.rotation.y=ry;g.add(w);} const c=new THREE.Mesh(new THREE.BoxGeometry(8,1.2,1.2),new THREE.MeshStandardMaterial({color:place.type==='cafe'?'#6b3f22':'#243b53',roughness:.55}));c.position.set(O.x,1,O.z-4.4);g.add(c); const sign=new THREE.Mesh(new THREE.PlaneGeometry(6,1.2),new THREE.MeshStandardMaterial({map:signTex(place.name,place.type==='cafe'?'CAFÉ':'SHOP',place.type==='cafe'?'#6b3f22':'#1f64c8'),emissive:'#fff',emissiveIntensity:.25}));sign.position.set(O.x,3.2,O.z-6.82);sign.rotation.y=Math.PI;g.add(sign); g.visible=false; C.interior={group:g,origin:O,place}; return C.interior; }
+function enterPlace(){const C=CITYS,p=nearestPlace();if(!p||C.inside)return;const I=C.interior&&C.interior.place.type===p.type?C.interior:buildInterior(p);C.inside={place:p,origin:I.origin};C.char.pos.set(I.origin.x,.16,I.origin.z+4.5);C.char.heading=Math.PI;C.camYaw=Math.PI;I.group.visible=true;flashNotice('دخلت '+p.name);cityControls();}
+function leavePlace(){const C=CITYS;if(!C.inside)return;const p=C.inside.place;C.char.pos.set(p.pos.x+Math.cos(p.heading)*2.2,.16,p.pos.z+Math.sin(p.heading)*2.2);C.char.heading=p.heading;C.camYaw=p.heading;if(C.interior)C.interior.group.visible=false;C.inside=null;show('orderPanel',false);flashNotice('خرجت للشارع');cityControls();}
+function openOrderMenu(){const C=CITYS,p=C.inside?C.inside.place:nearestPlace();if(!p)return;$('orderTitle').textContent=p.name;$('orderPrompt').textContent='شنوة تحب تاخو؟ الأوردر مجاني وعلى حساب اللعبة.';const h=$('orderChoices');h.innerHTML='';(ORDER_MENU[p.type]||ORDER_MENU.shop).forEach(x=>{const b=document.createElement('button');b.className='mbtn';b.innerHTML=`${x[0]} <small>${x[1]} · 0 د.ت</small>`;b.onclick=()=>{C.orders++;show('orderPanel',false);subtitle(C.char.look.name,`تفضل، ${x[0]}. بالشفا!`);flashNotice('أوردر مجاني — يعيشك!');setTimeout(()=>subtitle(''),2600);};h.appendChild(b);});show('orderPanel',true);}
+
 // ---------- walking, entering and leaving vehicles ----------
 function nearestVehicle(maxD) {
   const C = CITYS, p = C.char.pos; let best = null, bd = maxD;
@@ -3999,7 +4089,7 @@ function stepCharacter(dt) {
   ch.roll += (Math.max(-0.2, Math.min(0.2, -turn / Math.max(dt, 1e-3) * ch.speed * 0.014)) - ch.roll) * Math.min(1, dt * 6);   // lean into turns
   const vel = new THREE.Vector3(Math.sin(ch.heading), 0, Math.cos(ch.heading)).multiplyScalar(ch.speed);
   ch.pos.addScaledVector(vel, dt);
-  collideCity(ch.pos, 0.4, null);
+  if(C.inside){ch.pos.x=Math.max(C.inside.origin.x-7.4,Math.min(C.inside.origin.x+7.4,ch.pos.x));ch.pos.z=Math.max(C.inside.origin.z-5.7,Math.min(C.inside.origin.z+5.7,ch.pos.z));} else collideCity(ch.pos,0.4,null);
   for (const v of C.vehicles.concat(C.traffic)) { const op = v.pos; const dx = ch.pos.x - op.x, dz = ch.pos.z - op.z, d = Math.hypot(dx, dz), rr = v.bike ? 0.9 : 1.7; if (d < rr && d > 0.01) { ch.pos.x += dx / d * (rr - d); ch.pos.z += dz / d * (rr - d); } }
   // shoulder past people (they complain if you run into them) and the other hero
   for (const q of C.peds.concat(C.other ? [C.other] : [])) {
@@ -4042,7 +4132,7 @@ function clearCity() {
   scene.remove(C.group);
   C.group.traverse(o => { if (o.geometry && !RIG.GEOS.has(o.geometry)) o.geometry.dispose(); });
   NIGHT.windows = NIGHT.windows.filter(m => !C.nightMats.includes(m)); NIGHT.neon = NIGHT.neon.filter(n => !C.nightNeon.includes(n));
-  Object.assign(C, { real: null, flags: [], seats: [], built: false, group: null, rects: [], vehicles: [], traffic: [], peds: [], driving: null, char: null, chars: null, other: null, met: 0, sea: null, humanPool: null });
+  Object.assign(C, { real: null, flags: [], seats: [], places: [], inside: null, interior: null, built: false, group: null, rects: [], vehicles: [], traffic: [], peds: [], driving: null, char: null, chars: null, other: null, met: 0, sea: null, humanPool: null });
 }
 let cityPickInGame = false;
 function openCityPick(inGame) {
@@ -4106,6 +4196,7 @@ function cityControls() {
   document.querySelector('.gauge').style.display = foot ? 'none' : ''; document.querySelector('.meters').style.display = foot ? 'none' : '';
   $('joy').style.display = foot ? '' : 'none';
   $('pauseCity').style.display = city ? '' : 'none';
+  const inside=city&&!!CITYS.inside; $('orderBtn').style.visibility=city&&(inside||!!nearestPlace(3.2))?'visible':'hidden'; $('orderBtn').textContent=inside?'ORDER':'ENTER'; $('leavePlaceBtn').style.visibility=inside?'visible':'hidden';
   $('osmAttr').style.display = city && CITYS.real ? '' : 'none';
 }
 
@@ -4118,8 +4209,8 @@ function stepCity(dt) {
   if (C.flags) { const ft = performance.now() / 1000; C.flags.forEach((f, i) => { f.rotation.y = Math.sin(ft * 2.2 + i) * 0.18; }); }
   if (C.sea) C.sea.material.color.setHSL(0.53, 0.68, 0.38 + Math.sin(performance.now() / 1400) * 0.02);
   // context buttons
-  if (!C.driving) {
-    const v = nearestVehicle(4.2), p = nearestPed(3.2);
+  if (!C.driving && !C.inside) {
+    const v = nearestVehicle(4.2), p = nearestPed(3.2), place = nearestPlace(3.2);
     $('enterBtn').style.visibility = v ? 'visible' : 'hidden'; $('enterBtn').textContent = v && v.bike ? 'RIDE' : 'ENTER';
     $('talkBtn').style.visibility = p && !C.convo && !C.char.seated ? 'visible' : 'hidden';
     $('greetBtn').style.visibility = !C.convo && !C.char.seated && nearestPed(4.5) ? 'visible' : 'hidden';
@@ -4194,6 +4285,9 @@ function cityMinimap() {
   runB.addEventListener('pointerdown', e => { e.preventDefault(); input.run = true; runB.classList.add('on'); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => runB.addEventListener(ev, () => { input.run = false; runB.classList.remove('on'); }));
   $('enterBtn').addEventListener('click', () => { audio.init(); enterVehicle(); });
+  $('orderBtn').addEventListener('click', () => { audio.init(); CITYS.inside ? openOrderMenu() : enterPlace(); });
+  $('leavePlaceBtn').addEventListener('click', leavePlace);
+  $('orderClose').addEventListener('click', () => show('orderPanel', false));
   $('talkBtn').addEventListener('click', () => talk());
   $('swapBtn').addEventListener('click', () => swapHero());
   $('greetBtn').addEventListener('click', () => greet());
@@ -4209,11 +4303,13 @@ function cityMinimap() {
 /* ---------- boot ---------- */
 resize(); buildMinimap(); syncSliders(); syncControls(); garageSub(); applyTime(store.get('sf-night', false));
 $('tod').addEventListener('change', e => applyTime(e.target.value === 'night'));
+$('weather').addEventListener('change', e => setWeather(e.target.value, true));
+setWeather(WEATHER.mode);
 loadStep(90, 'Warming up tyres…');
 renderer.compile(scene, camera);
 loadStep(100, 'Ready');
 setTimeout(() => { show('loading', false); toMenu(); requestAnimationFrame(loop); }, 250);
-window.__G = { startGoogle3D, loadTilesLib, prepareRealMap, insideBuilding, greet, toggleSit, GOVS, cityTheme, HUMANS, chooseCity, swapHero, VOICE, CITY_THEMES, CITYS, enterVehicle, exitVehicle, talk, GAR, CONTROLS, buildPlayer, G, player, rivals, police, traffic, input, S, NS, applyTime };
+window.__G = { startGoogle3D, loadTilesLib, prepareRealMap, insideBuilding, greet, toggleSit, GOVS, cityTheme, HUMANS, chooseCity, swapHero, VOICE, CITY_THEMES, CITYS, enterVehicle, exitVehicle, talk, GAR, CONTROLS, buildPlayer, G, player, rivals, police, traffic, input, S, NS, applyTime, WEATHER, setWeather, enterPlace, leavePlace, openOrderMenu };
 </script>
 </body>
 </html>
