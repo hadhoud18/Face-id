@@ -347,6 +347,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -360,9 +362,11 @@ const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ==
    RENDERER + WORLD
    ===================================================================== */
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.useLegacyLights = false;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.8;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 $('stage').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 8000);
@@ -463,9 +467,10 @@ const asphaltTex = noiseTex(512, 512, '#3a3d43', 30, (g, w, h) => {
   g.fillRect(w * 0.25 - 4, 0, 8, h * 0.4); g.fillRect(w * 0.75 - 4, 0, 8, h * 0.4);                            // dashed lane lines
   g.fillStyle = '#f2c230'; g.fillRect(w / 2 - 11, 0, 7, h); g.fillRect(w / 2 + 4, 0, 7, h);                    // double yellow centre
 });
-const asphalt = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.9, ...POLY });
+const asphalt = new THREE.MeshStandardMaterial({ map: asphaltTex, bumpMap: asphaltTex, bumpScale: 0.12, roughness: 0.88, metalness: 0.02, ...POLY });
 strip(ROAD_H, -ROAD_H, asphalt, { vScale: 14 });
-const shoulderM = new THREE.MeshStandardMaterial({ map: noiseTex(64, 64, '#55585e', 26), roughness: 0.95, ...POLY });
+const shoulderTex = noiseTex(128, 128, '#55585e', 26);
+const shoulderM = new THREE.MeshStandardMaterial({ map: shoulderTex, bumpMap: shoulderTex, bumpScale: 0.18, roughness: 0.96, ...POLY });
 strip(ROAD_H, LIMIT + 0.6, shoulderM, { vScale: 6, yOff: -0.01 }); strip(-ROAD_H, -LIMIT - 0.6, shoulderM, { vScale: 6, yOff: -0.01 });
 // rumble strips
 const rumble = new THREE.MeshStandardMaterial({ map: noiseTex(32, 64, '#e8e8e8', 8, g => { g.fillStyle = '#d0141f'; g.fillRect(0, 0, 32, 32); }), roughness: 0.6, ...POLY, polygonOffsetFactor: -3 });
@@ -475,7 +480,7 @@ const railM = new THREE.MeshStandardMaterial({ map: noiseTex(64, 16, '#c8ccd2', 
 strip(LIMIT + 0.6, 0, railM, { wall: 0.95, vScale: 4 }); strip(-LIMIT - 0.6, 0, railM, { wall: 0.95, vScale: 4 });
 // embankments down to the ground (not on the bridge)
 const grassTex = noiseTex(256, 256, '#4c8a2c', 36, g => { for (let i = 0; i < 1600; i++) { g.fillStyle = `rgba(${30 + Math.random() * 40},${90 + Math.random() * 70},20,.5)`; g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); } });
-const bankM = new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1, side: THREE.DoubleSide });
+const bankM = new THREE.MeshStandardMaterial({ map: grassTex, bumpMap: grassTex, bumpScale: 0.16, roughness: 1, side: THREE.DoubleSide });
 const bankW = k => (LIMIT + 0.6 + Math.max(10, S[k].y * 2.6));
 const notBridge = k => inRange(k, BR0, BR1);
 strip(LIMIT + 0.6, k => bankW(k), bankM, { outerY: -0.05, vScale: 12, skip: notBridge });
@@ -894,7 +899,7 @@ function makeCars(THREE) {
   function sportsCar(color, opts = {}) {
     const key = MODELS[opts.model] ? opts.model : 'fury', M = MODELS[key], B = M.body, C = M.cab, st = M.style, L = B.L, HW = B.HW;
     const car = new THREE.Group(), body = new THREE.Group(); car.add(body); car.rotation.order = 'YXZ';
-    const paint = new THREE.MeshPhysicalMaterial({ color, iridescenceIOR: 1.35, iridescenceThicknessRange: [180, 520] });
+    const paint = new THREE.MeshPhysicalMaterial({ color, metalness: 0.62, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.045, iridescence: 0.18, iridescenceIOR: 1.35, iridescenceThicknessRange: [180, 520] });
     const applyFinish = f => { Object.assign(paint, FINISH[f] || FINISH.metallic); paint.userData.base = paint.roughness; paint.needsUpdate = true; };
     applyFinish(opts.finish || 'metallic');
     const rimM = new THREE.MeshStandardMaterial(); const applyRim = r => { const [c, m, ro] = RIMS[r] || RIMS.silver; rimM.color.set(c); rimM.metalness = m; rimM.roughness = ro; };
@@ -1598,16 +1603,34 @@ function applyTime(night) {
   NIGHT.neon.forEach(n => n.material.emissiveIntensity = n.material.emissiveMap ? (night ? 0.8 : 0.05) : (night ? 3.5 : 0.3));
   CARS.mats.head.emissiveIntensity = night ? 6 : 2.2; CARS.mats.tail.emissiveIntensity = night ? 4 : 1.4; CARS.mats.drl.emissiveIntensity = night ? 4 : 2.6; TAIL_BASE = night ? 3 : 1.4;
   headSpot.intensity = night ? 420 : 0;
-  renderer.toneMappingExposure = night ? 0.95 : 0.8;
+  renderer.toneMappingExposure = night ? 1.05 : 1.0;
   asphalt.roughness = night ? 0.55 : 0.9;
 }
-let composer = null;
+let composer = null, ssaoPass = null, cinematicPass = null;
 try {
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 512), 0.5, 0.45, 0.9));
+  // Contact occlusion makes tyres, guard rails and car panels sit in the world instead of looking pasted on.
+  ssaoPass = new SSAOPass(scene, camera, innerWidth, innerHeight);
+  ssaoPass.kernelRadius = 9;
+  ssaoPass.minDistance = 0.001;
+  ssaoPass.maxDistance = 0.16;
+  composer.addPass(ssaoPass);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.28, 0.32, 0.86);
+  composer.addPass(bloom);
+  // Very light lens treatment: restrained vignette and grain keep the image cinematic without hiding detail.
+  cinematicPass = new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, time: { value: 0 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float time; varying vec2 vUv;
+      float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+      void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; float d=distance(vUv,vec2(.5));
+        float vig=smoothstep(.86,.28,d); float grain=(hash(vUv*vec2(1920.,1080.)+time)-.5)*.012;
+        c*=mix(.90,1.0,vig); c+=grain; gl_FragColor=vec4(c,1.0); }`
+  });
+  composer.addPass(cinematicPass);
   composer.addPass(new OutputPass());
-} catch (e) { composer = null; }
+} catch (e) { composer = null; ssaoPass = null; cinematicPass = null; }
 
 /* =====================================================================
    PLAYER PHYSICS (arcade bicycle model with grip, drift, gears)
@@ -2015,7 +2038,10 @@ function loop(ts) {
   drawHUD();
   render();
 }
-function render() { if (G.night && composer) composer.render(); else renderer.render(scene, camera); }
+function render() {
+  if (composer) { if (cinematicPass) cinematicPass.uniforms.time.value = performance.now() * 0.001; composer.render(); }
+  else renderer.render(scene, camera);
+}
 
 /* =====================================================================
    INPUT: keyboard + multi-touch buttons
