@@ -136,6 +136,14 @@ h1{font-size:26px;font-weight:600;text-align:center}
 .keypad button[data-k="5"]{background:#30d158;color:#04210d}
 @media (max-height:700px){.keypad button{height:44px}.keypad{gap:8px 12px}}
 /* Street Fury (full-screen game in a frame) */
+.speedview{gap:10px;padding-left:10px;padding-right:10px}
+.spstage{position:relative;width:100%;max-width:900px;flex:1;min-height:200px;background:#000;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#spdCanvas{width:100%;height:100%;object-fit:contain;touch-action:none;display:block}
+.spmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000a;color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;text-align:center;max-width:80%}
+.spstats{display:flex;gap:10px;width:100%;max-width:520px}.spstats div{flex:1;background:#ffffff12;border-radius:14px;padding:8px;text-align:center}.spstats b{display:block;font-size:22px}.spstats span{font-size:11px;color:#ffffffa0}
+.spctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.spctl button{background:#ffffff1c;border:0;color:#fff;font:600 14px -apple-system,system-ui,sans-serif;padding:10px 14px;border-radius:12px;cursor:pointer}.spctl button.on{background:#ff3b30}
+.spset{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;font-size:13px;color:#ffffffcc;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}.spset input[type=number]{width:52px;background:#ffffff1c;border:0;color:#fff;border-radius:8px;padding:5px;font-size:14px;text-align:center}.spset input[type=range]{width:90px;vertical-align:middle}
+#spdVideo{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .kartview{padding:0;background:#07080d;gap:0}
 #racerFrame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 .kdone[hidden]{display:none}
@@ -241,6 +249,15 @@ h1{font-size:26px;font-weight:600;text-align:center}
   <div class="appview kartview" id="kart">
     <iframe id="racerFrame" title="Street Fury 3D" allow="autoplay; fullscreen; gamepad"></iframe>
     <button class="kdone" id="kartClose" hidden>Done</button>
+  </div>
+  <div class="appview speedview" id="speed">
+    <div class="avbar"><span></span><b>Speed Cam</b><button id="speedClose">Done</button></div>
+    <div class="spstage"><canvas id="spdCanvas"></canvas><div class="spmsg" id="spdMsg">Loading…</div></div>
+    <div class="spstats"><div><b id="spdCount">0</b><span>vehicles</span></div><div><b id="spdNow">–</b><span>fastest now (km/h)</span></div><div><b id="spdMax">–</b><span>top speed (km/h)</span></div></div>
+    <div class="spctl"><button id="spdCam">📷 Camera</button><button id="spdFile">🎞️ Video</button><button id="spdRec">⏺ Record</button><button id="spdCsv">⬇️ CSV</button></div>
+    <div class="spset"><label>Limit <input id="spdLimit" type="number" value="50" min="10" max="200"> km/h</label><label>Lens <input id="spdFov" type="range" min="40" max="100" value="64"></label><label><input type="checkbox" id="spdTrap"> Speed trap A→B <input id="spdDist" type="number" value="20" min="2" max="500"> m</label></div>
+    <input type="file" id="spdInput" accept="video/*" hidden>
+    <video id="spdVideo" playsinline muted></video>
   </div>
   <div class="sheet" id="sheet"><div class="sheetbox">
     <b>Face ID &amp; Passcode</b>
@@ -479,7 +496,9 @@ ICONS['Space Raid'] = I('#c7f0d8',
   '<path d="M5 14h3v-2h4v2h6l4 3-4 3h-6v2h-4v-2H5z" fill="#43523d"/><rect x="24" y="16" width="5" height="2" fill="#43523d"/><path d="M27 6h3v2h-3zM26 26h4v2h-4zM8 27h2v2H8z" fill="#43523d"/>');
 ICONS['Street Fury'] = I('linear-gradient(135deg,#ff2d3d,#5a0b16)',
   '<path d="M4 21c1-3 3-5 6-6l4-3h8l4 3c2 .5 3.5 1.5 4 3v4H4z" fill="#1748c4"/><path d="M14.5 12.8h7l3 2.6H11.6z" fill="#0b0f14"/><circle cx="10" cy="22" r="3" fill="#111"/><circle cx="25" cy="22" r="3" fill="#111"/><circle cx="10" cy="22" r="1.3" fill="#c9ccd1"/><circle cx="25" cy="22" r="1.3" fill="#c9ccd1"/><path d="M2 26h30" stroke="#fff" stroke-width="1" stroke-dasharray="3 2" opacity=".6"/>');
-const GRID = ['Tic-Tac-Toe','Calculator','Snake','Space Raid','Street Fury','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
+ICONS['Speed Cam'] = I('linear-gradient(135deg,#0b3d2e,#06140f)',
+  '<path d="M5 24a12 12 0 0 1 24 0" fill="none" stroke="#3ddc84" stroke-width="3" stroke-linecap="round"/><path d="M17 24l7-8" stroke="#ffb000" stroke-width="2.6" stroke-linecap="round"/><circle cx="17" cy="24" r="2.4" fill="#fff"/><rect x="6" y="6" width="9" height="6" rx="1" fill="none" stroke="#3ddc84" stroke-width="1.6"/><path d="M8 26h3M23 26h3" stroke="#3ddc8499" stroke-width="1.4"/>');
+const GRID = ['Tic-Tac-Toe','Calculator','Snake','Space Raid','Street Fury','Speed Cam','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
 const DOCK = ['Phone','Safari','Mail','Music'];
 const appHtml = n => `<button class="app" data-app="${n}"><div class="icon" style="background:${ICONS[n].bg}"><svg viewBox="0 0 34 34">${ICONS[n].svg}</svg></div><span>${n}</span></button>`;
 $('grid').innerHTML = GRID.map(appHtml).join('');
@@ -498,6 +517,7 @@ $('sHome').addEventListener('click', e => {
   if (a.dataset.app === 'Snake') { $('snake').classList.add('open'); snakeOpen(); return; }
   if (a.dataset.app === 'Space Raid') { $('space').classList.add('open'); spOpen(); return; }
   if (a.dataset.app === 'Street Fury') { kartOpen(); return; }
+  if (a.dataset.app === 'Speed Cam') { speedOpen(); return; }
   const t = $('toast'); t.textContent = a.dataset.app + ' opened'; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1200);
 });
@@ -882,9 +902,166 @@ function kartClose() {
 $('kartClose').addEventListener('click', kartClose);
 addEventListener('message', e => { if (e.data === 'sf-exit') kartClose(); });
 
+/* ---------- Speed Cam: detect vehicles with an on-device AI model and estimate their speed ---------- */
+const SPD = { state: 'idle', model: null, stream: null, tracks: [], nextId: 1, log: [], busy: false, raf: 0, fps: 0, lastT: 0, rec: null, chunks: [], trap: { a: 0.45, b: 0.75 }, drag: null, src: null };
+const SPD_CLASSES = { car: 'Car', motorcycle: 'Motorcycle', bus: 'Bus', truck: 'Truck', bicycle: 'Bicycle' };
+// real width of each vehicle seen from the front / from the side (metres): used to judge how far away it is
+const SPD_SIZE = { Car: [1.8, 4.4], Truck: [2.5, 8], Bus: [2.55, 11], Motorcycle: [0.8, 2.0], Bicycle: [0.6, 1.7] };
+const spdLoadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+async function spdLoadModel() {
+  if (SPD.model) return SPD.model;
+  spdMsg('Loading the vehicle detector… (first time ~20 MB)');
+  if (!window.tf) await spdLoadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
+  if (!window.cocoSsd) await spdLoadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
+  await tf.setBackend('webgl').catch(() => tf.setBackend('cpu')); await tf.ready();
+  SPD.model = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
+  return SPD.model;
+}
+const spdMsg = t => { const m = $('spdMsg'); m.textContent = t || ''; m.style.display = t ? '' : 'none'; };
+async function speedOpen() {
+  $('speed').classList.add('open');
+  try { await spdLoadModel(); } catch (e) { spdMsg('Could not load the detector — check your internet connection'); return; }
+  if (!SPD.src) spdStartCamera();
+}
+async function spdStartCamera() {
+  spdStopSource();
+  try {
+    SPD.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+  } catch (e) { spdMsg('Camera blocked — allow camera access, or pick a video'); return; }
+  const v = $('spdVideo'); v.srcObject = SPD.stream; v.src = ''; v.loop = false; await v.play().catch(() => {});
+  SPD.src = 'camera'; spdBegin();
+}
+function spdStartFile(file) {
+  spdStopSource(); const v = $('spdVideo'); v.srcObject = null; v.src = URL.createObjectURL(file); v.loop = true;
+  v.onloadeddata = () => { v.play().catch(() => {}); SPD.src = 'file'; spdBegin(); };
+}
+function spdStopSource() {
+  cancelAnimationFrame(SPD.raf); SPD.raf = 0;
+  if (SPD.stream) { SPD.stream.getTracks().forEach(t => t.stop()); SPD.stream = null; }
+  const v = $('spdVideo'); v.pause(); if (v.src && v.src.startsWith('blob:')) URL.revokeObjectURL(v.src);
+  SPD.src = null;
+}
+function spdBegin() {
+  SPD.tracks = []; SPD.nextId = 1; spdMsg('Point the camera at the road — keep the phone still');
+  setTimeout(() => { if (SPD.src) spdMsg(''); }, 2500);
+  const loop = () => { SPD.raf = requestAnimationFrame(loop); spdFrame(); }; loop();
+}
+function speedClose() {
+  if (SPD.rec) spdToggleRec();
+  spdStopSource(); $('speed').classList.remove('open');
+}
+// each frame: draw the picture, run the detector when it is free, update tracks and labels
+function spdFrame() {
+  const v = $('spdVideo'), c = $('spdCanvas'); if (!v.videoWidth) return;
+  if (c.width !== v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; }
+  const g = c.getContext('2d'); g.drawImage(v, 0, 0, c.width, c.height);
+  if (SPD.model && !SPD.busy && !v.paused) {
+    SPD.busy = true; const t = performance.now() / 1000;
+    SPD.model.detect(v, 30, 0.35).then(dets => { spdTrack(dets.filter(d => SPD_CLASSES[d.class]), t); const dt = t - SPD.lastT; SPD.lastT = t; if (dt > 0) SPD.fps = SPD.fps * 0.8 + (1 / dt) * 0.2; }).catch(() => {}).finally(() => { SPD.busy = false; });
+  }
+  spdDraw(g, c.width, c.height);
+}
+function spdIoU(a, b) {
+  const x0 = Math.max(a[0], b[0]), y0 = Math.max(a[1], b[1]), x1 = Math.min(a[0] + a[2], b[0] + b[2]), y1 = Math.min(a[1] + a[3], b[1] + b[3]);
+  const i = Math.max(0, x1 - x0) * Math.max(0, y1 - y0); return i / (a[2] * a[3] + b[2] * b[3] - i || 1);
+}
+function spdTrack(dets, t) {
+  const v = $('spdVideo'), W = v.videoWidth, fov = +$('spdFov').value * Math.PI / 180, f = (W / 2) / Math.tan(fov / 2);
+  const used = new Set();
+  for (const tr of SPD.tracks) {                                      // match each track to its best new box
+    let best = -1, bs = 0.25;
+    dets.forEach((d, i) => { if (used.has(i)) return; const s = spdIoU(tr.box, d.bbox); if (s > bs) { bs = s; best = i; } });
+    if (best >= 0) { used.add(best); spdUpdate(tr, dets[best], t, f, W); tr.miss = 0; } else tr.miss++;
+  }
+  dets.forEach((d, i) => { if (used.has(i)) return; const tr = { id: SPD.nextId++, cls: SPD_CLASSES[d.class], box: d.bbox.slice(), hist: [], speed: 0, max: 0, trapA: null, trapB: null, trap: 0, first: t, miss: 0 }; spdUpdate(tr, d, t, f, W); SPD.tracks.push(tr); });
+  SPD.tracks = SPD.tracks.filter(tr => { if (tr.miss > 12) { spdFinish(tr); return false; } return true; });
+  const now = SPD.tracks.filter(tr => tr.hist.length > 4).reduce((m, tr) => Math.max(m, tr.trap || tr.speed), 0);
+  $('spdNow').textContent = now ? Math.round(now) : '–';
+  $('spdCount').textContent = SPD.log.length + SPD.tracks.filter(tr => tr.hist.length > 4).length;
+}
+// position on the ground from the box: distance from its apparent width (pinhole camera), sideways from its centre
+function spdUpdate(tr, d, t, f, W) {
+  const [x, y, w, h] = d.bbox; tr.box = tr.box.map((b, k) => b * 0.4 + d.bbox[k] * 0.6);
+  const [front, side] = SPD_SIZE[tr.cls], r = w / Math.max(1, h), k = Math.min(1, Math.max(0, (r - 1.3) / 1.3)), real = front + (side - front) * k;
+  const Z = f * real / Math.max(4, w), X = ((x + w / 2) - W / 2) * Z / f;
+  tr.hist.push({ t, X, Z, v: y + h }); while (tr.hist.length && t - tr.hist[0].t > 1.0) tr.hist.shift();
+  if (tr.hist.length >= 5 && t - tr.hist[0].t > 0.35) {              // straight-line fit of position over the last second
+    const n = tr.hist.length, mt = tr.hist.reduce((a, p) => a + p.t, 0) / n; let sxx = 0, sx = 0, sz = 0;
+    for (const p of tr.hist) { const dt = p.t - mt; sxx += dt * dt; }
+    const mX = tr.hist.reduce((a, p) => a + p.X, 0) / n, mZ = tr.hist.reduce((a, p) => a + p.Z, 0) / n;
+    for (const p of tr.hist) { const dt = p.t - mt; sx += dt * (p.X - mX); sz += dt * (p.Z - mZ); }
+    const kmh = Math.hypot(sx / sxx, sz / sxx) * 3.6;
+    if (kmh < 260) { tr.speed = tr.speed ? tr.speed * 0.7 + kmh * 0.3 : kmh; tr.max = Math.max(tr.max, tr.speed); }
+  }
+  if ($('spdTrap').checked) {                                         // speed trap: time between crossing the two lines
+    const H = $('spdCanvas').height, ya = SPD.trap.a * H, yb = SPD.trap.b * H, prev = tr.lastV, cur = y + h;
+    if (prev !== undefined) {
+      if ((prev - ya) * (cur - ya) <= 0 && tr.trapA === null) tr.trapA = t;
+      if ((prev - yb) * (cur - yb) <= 0 && tr.trapB === null) tr.trapB = t;
+      if (tr.trapA !== null && tr.trapB !== null && !tr.trap) { const dt = Math.abs(tr.trapB - tr.trapA); if (dt > 0.05) { tr.trap = (+$('spdDist').value || 20) / dt * 3.6; tr.max = Math.max(tr.max, tr.trap); } }
+    }
+    tr.lastV = cur;
+  }
+}
+function spdFinish(tr) {
+  if (tr.hist.length < 5 && !tr.trap) return;
+  SPD.log.push({ id: tr.id, cls: tr.cls, first: new Date(Date.now() - (performance.now() / 1000 - tr.first) * 1000).toLocaleTimeString(), max: Math.round(tr.max), trap: tr.trap ? Math.round(tr.trap) : '' });
+  const top = SPD.log.reduce((m, l) => Math.max(m, l.max), 0); $('spdMax').textContent = top || '–';
+}
+function spdDraw(g, W, H) {
+  const limit = +$('spdLimit').value || 50, s = W / 640;
+  if ($('spdTrap').checked) {
+    for (const [k, lab] of [['a', 'A'], ['b', 'B']]) { const y = SPD.trap[k] * H; g.setLineDash([16 * s, 10 * s]); g.strokeStyle = '#ffd23f'; g.lineWidth = 3 * s; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.setLineDash([]); g.fillStyle = '#ffd23f'; g.font = `bold ${16 * s}px -apple-system,sans-serif`; g.fillText('LINE ' + lab + (k === 'b' ? '  (' + ($('spdDist').value || 20) + ' m from A)' : ''), 10 * s, y - 8 * s); }
+  }
+  for (const tr of SPD.tracks) {
+    if (tr.miss > 3) continue;
+    const [x, y, w, h] = tr.box, sp = tr.trap || tr.speed, ready = tr.hist.length > 4 || tr.trap, fast = ready && sp > limit;
+    g.strokeStyle = fast ? '#ffb000' : '#3ddc84'; g.lineWidth = (fast ? 4 : 2.5) * s; g.strokeRect(x, y, w, h);
+    const label = tr.cls + (ready ? ` (${Math.round(sp)} km/h${tr.trap ? ' ✓' : ''})` : '');
+    g.font = `bold ${13 * s}px -apple-system,sans-serif`; const tw = g.measureText(label).width + 10 * s;
+    g.fillStyle = fast ? '#ffb000' : '#123d26'; g.fillRect(x, y - 20 * s, tw, 20 * s); g.fillStyle = fast ? '#1a1200' : '#7dffb0'; g.fillText(label, x + 5 * s, y - 6 * s);
+  }
+  g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(8 * s, H - 30 * s, 210 * s, 22 * s); g.fillStyle = '#fff'; g.font = `${12 * s}px -apple-system,sans-serif`;
+  g.fillText(`AI ${SPD.fps.toFixed(0)} fps · limit ${limit} km/h${SPD.rec ? '  ● REC' : ''}`, 14 * s, H - 14 * s);
+}
+// drag the speed-trap lines with a finger
+function spdPointer(e, type) {
+  if (!$('spdTrap').checked) return; const c = $('spdCanvas'), r = c.getBoundingClientRect(), p = e.touches ? e.touches[0] : e; if (!p && type !== 'end') return;
+  if (type === 'end') { SPD.drag = null; return; }
+  const scale = Math.min(r.width / c.width, r.height / c.height), offY = (r.height - c.height * scale) / 2, y = ((p.clientY - r.top - offY) / scale) / c.height;
+  if (type === 'start') { const da = Math.abs(y - SPD.trap.a), db = Math.abs(y - SPD.trap.b); SPD.drag = Math.min(da, db) < 0.08 ? (da < db ? 'a' : 'b') : null; }
+  if (SPD.drag) { SPD.trap[SPD.drag] = Math.min(0.97, Math.max(0.03, y)); e.preventDefault(); }
+}
+function spdToggleRec() {
+  const btn = $('spdRec');
+  if (SPD.rec) { SPD.rec.stop(); return; }
+  const c = $('spdCanvas'); if (!c.captureStream || !window.MediaRecorder) { spdMsg('Recording is not supported on this browser'); return; }
+  const type = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+  SPD.chunks = []; SPD.rec = new MediaRecorder(c.captureStream(30), type ? { mimeType: type } : undefined);
+  SPD.rec.ondataavailable = e => { if (e.data.size) SPD.chunks.push(e.data); };
+  SPD.rec.onstop = () => { const blob = new Blob(SPD.chunks, { type: SPD.rec.mimeType || 'video/mp4' }); SPD.rec = null; btn.textContent = '⏺ Record'; btn.classList.remove('on'); spdDownload(blob, 'speed_output.' + (blob.type.includes('mp4') ? 'mp4' : 'webm')); };
+  SPD.rec.start(500); btn.textContent = '⏹ Stop'; btn.classList.add('on');
+}
+function spdDownload(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+function spdCsv() {
+  SPD.tracks.forEach(spdFinish); SPD.tracks.forEach(tr => tr.hist = []);
+  const rows = [['id', 'type', 'first_seen', 'max_kmh', 'trap_kmh']].concat(SPD.log.map(l => [l.id, l.cls, l.first, l.max, l.trap]));
+  spdDownload(new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' }), 'speed_log.csv');
+}
+$('speedClose').addEventListener('click', speedClose);
+$('spdCam').addEventListener('click', () => spdStartCamera());
+$('spdFile').addEventListener('click', () => $('spdInput').click());
+$('spdInput').addEventListener('change', e => { const f = e.target.files[0]; if (f) spdStartFile(f); e.target.value = ''; });
+$('spdRec').addEventListener('click', spdToggleRec);
+$('spdCsv').addEventListener('click', spdCsv);
+const spdC = $('spdCanvas');
+spdC.addEventListener('touchstart', e => spdPointer(e, 'start'), { passive: false }); spdC.addEventListener('touchmove', e => spdPointer(e, 'move'), { passive: false }); spdC.addEventListener('touchend', e => spdPointer(e, 'end'));
+spdC.addEventListener('mousedown', e => spdPointer(e, 'start')); addEventListener('mousemove', e => { if (SPD.drag) spdPointer(e, 'move'); }); addEventListener('mouseup', e => spdPointer(e, 'end'));
+
+
 function openHome(how) {
   ++loopId; mode = 'home';
-  snakePause(); spPause(); kartClose();
+  snakePause(); spPause(); kartClose(); if ($('speed').classList.contains('open')) speedClose();
   $('space').classList.remove('open');
   $('ttt').classList.remove('open'); $('calc').classList.remove('open'); $('snake').classList.remove('open');
   const d = new Date(), h = d.getHours();
