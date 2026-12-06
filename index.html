@@ -223,6 +223,15 @@ h1{font-size:26px;font-weight:600;text-align:center}
 .fgset{background:#ffffff0d;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:7px;font-size:13px;color:#ffffffcc}.fgset label{display:flex;align-items:center;gap:8px}.fgset input[type=range]{flex:1}
 .fgh{font:600 13px -apple-system,sans-serif;color:#ffffffb0;margin-top:4px}#fgLog{display:flex;flex-direction:column;gap:6px;padding-bottom:calc(env(safe-area-inset-bottom) + 16px)}.fgev{display:flex;gap:10px;align-items:center;background:#ff453a1f;border-radius:12px;padding:6px}.fgev img{width:96px;border-radius:8px}.fgev b{display:block;font-size:14px}.fgev span{font-size:12px;color:#ffffffa0}.fgnone{font-size:13px;color:#ffffff70}
 #fgVideo{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.bkview{gap:8px;padding-left:10px;padding-right:10px;overflow-y:auto;justify-content:flex-start}.bkview>*{width:100%;max-width:900px;flex:none}
+#bkHead{background:#000;border-radius:12px;padding:8px 12px;overflow:hidden}#bkHead small{color:#5ac8fa;font:700 13px -apple-system,sans-serif;letter-spacing:1px}#bkHead small b{margin-left:12px;color:#5ac8fa}
+#bkTitle{color:#ffd23f;font:800 22px -apple-system,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bkSub{color:#ffffffc0;font:600 13px -apple-system,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bkstage{position:relative;background:#000;border-radius:14px;overflow:hidden;min-height:200px}#bkVideo{width:100%;display:block;max-height:60vh;object-fit:cover}#bkCanvas{width:100%;height:auto;display:block}
+#bkMsg{font-size:13px;color:#ffd23f;text-align:center;min-height:16px}.bkctl{display:flex;gap:8px}.bkctl button,#bkAll{flex:1;background:#ffffff1c;border:0;color:#fff;font:600 15px -apple-system,sans-serif;padding:11px;border-radius:12px}#bkShoot{background:#0a84ff}
+#bkSearch,#bkKey{background:#ffffff1c;border:0;color:#fff;border-radius:10px;padding:10px;font-size:16px;box-sizing:border-box}#bkKeyRow{display:flex;gap:8px}#bkKeyRow input{flex:1}#bkKeyRow button{background:#0a84ff;border:0;color:#fff;border-radius:10px;padding:0 14px;font-weight:600}
+.bkrow{display:flex;align-items:center;gap:10px;background:#ffffff10;border-radius:12px;padding:8px 10px;margin-bottom:5px}.bkrow.on{background:#0a84ff33;outline:1px solid #0a84ff}.bkrow i{font-style:normal;width:26px;height:26px;border-radius:7px;color:#000;font:700 13px -apple-system,sans-serif;display:flex;align-items:center;justify-content:center;flex:none}
+.bkrow div{flex:1;min-width:0}.bkrow b{display:block;font-size:15px}.bkrow span{font-size:12px;color:#ffffffa0}.bkrow button{background:none;border:0;color:#5ac8fa;font-size:20px}.bkrow.sm{padding:6px 10px}.bkrow.sm button{color:#ffffff70;font-size:15px}
+.bkh{display:flex;justify-content:space-between;align-items:center;font:600 13px -apple-system,sans-serif;color:#ffffffb0;margin-top:4px}.bkh button{background:none;border:0;color:#5ac8fa;font-size:13px}.bknone{font-size:13px;color:#ffffff70}#bkLib{padding-bottom:calc(env(safe-area-inset-bottom) + 16px)}
 .kartview{padding:0;background:#07080d;gap:0}
 #racerFrame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 .kdone[hidden]{display:none}
@@ -406,6 +415,18 @@ h1{font-size:26px;font-weight:600;text-align:center}
       <label><input type="checkbox" id="fgSound" checked> Alarm sound</label><label><input type="checkbox" id="fgNotify"> Notification</label></div>
     <div class="fgh">Alerts</div><div id="fgLog"></div>
     <input type="file" id="fgInput" accept="video/*" hidden><video id="fgVideo" playsinline muted></video>
+  </div>
+  <div class="appview bkview" id="books">
+    <div class="avbar"><span></span><b>Book Scan</b><button id="booksClose">Done</button></div>
+    <div id="bkHead" style="display:none"><small>BOOK SPINE SCAN<b id="bkCount"></b></small><div id="bkTitle"></div><div id="bkSub"></div></div>
+    <div class="bkstage"><video id="bkVideo" playsinline muted></video><canvas id="bkCanvas" style="display:none"></canvas></div>
+    <div id="bkMsg"></div>
+    <div class="bkctl"><button id="bkShoot">📸 Scan shelf</button><button id="bkPhoto">🖼️ From Photos</button></div>
+    <div id="bkKeyRow" style="display:none"><input id="bkKey" placeholder="Paste free Gemini key (aistudio.google.com/apikey)" autocomplete="off"><button id="bkKeySave">Save</button></div>
+    <input id="bkSearch" placeholder="🔍 Find a book on the shelf (title or author)">
+    <div id="bkList"></div><button id="bkAll" style="display:none">＋ Add all to My library</button>
+    <div class="bkh"><span>My library (<b id="bkLibN">0</b>)</span><button id="bkCsv">⬇️ CSV</button></div><div id="bkLib"></div>
+    <input type="file" id="bkInput" accept="image/*" hidden>
   </div>
   <div class="sheet" id="sheet"><div class="sheetbox">
     <b>Face ID &amp; Passcode</b>
@@ -652,7 +673,9 @@ ICONS['Auto Trader'] = I('linear-gradient(135deg,#0a2a4a,#04101e)',
   '<path d="M6 25l6-7 5 4 9-11" fill="none" stroke="#3ddc84" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 11h5v5" fill="none" stroke="#3ddc84" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="7" y="6" width="2" height="6" fill="#ff6961"/><rect x="11" y="8" width="2" height="5" fill="#3ddc84"/><path d="M6 28h22" stroke="#ffffff55" stroke-width="1.4"/>');
 ICONS['Fence Guard'] = I('linear-gradient(135deg,#1b5e20,#0b2410)',
   '<path d="M5 27V12M11 27V10M17 27V12M23 27V10M29 27V12M3 16h28M3 23h28" stroke="#9be7a1" stroke-width="1.8" stroke-linecap="round"/><circle cx="20" cy="6.5" r="2.2" fill="#ff453a"/><path d="M20 9l-1 6 4 3M19 12l-4 1M20 11l4-1M19 15l-3 4" stroke="#ff453a" stroke-width="1.8" stroke-linecap="round" fill="none"/>');
-const GRID = ['Tic-Tac-Toe','Calculator','Snake','Space Raid','Street Fury','Speed Cam','Expiry Scan','Auto Trader','Fence Guard','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
+ICONS['Book Scan'] = I('linear-gradient(135deg,#7a3e12,#2b1405)',
+  '<rect x="6" y="8" width="4" height="19" rx="1" fill="#ffb000"/><rect x="11" y="6" width="4" height="21" rx="1" fill="#5ac8fa"/><rect x="16" y="9" width="3.5" height="18" rx="1" fill="#ff6961"/><rect x="21" y="7" width="4" height="20" rx="1" transform="rotate(8 23 17)" fill="#3ddc84"/><path d="M4 28h26" stroke="#fff" stroke-width="1.6"/><rect x="10" y="5" width="6" height="23" rx="1.5" fill="none" stroke="#fff" stroke-width="1.4"/>');
+const GRID = ['Tic-Tac-Toe','Calculator','Snake','Space Raid','Street Fury','Speed Cam','Expiry Scan','Auto Trader','Fence Guard','Book Scan','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
 const DOCK = ['Phone','Safari','Mail','Music'];
 const appHtml = n => `<button class="app" data-app="${n}"><div class="icon" style="background:${ICONS[n].bg}"><svg viewBox="0 0 34 34">${ICONS[n].svg}</svg></div><span>${n}</span></button>`;
 $('grid').innerHTML = GRID.map(appHtml).join('');
@@ -678,6 +701,7 @@ $('sHome').addEventListener('click', e => {
   if (a.dataset.app === 'Camera') { cameraOpen(false); return; }
   if (a.dataset.app === 'Photos') { cameraOpen(true); return; }
   if (a.dataset.app === 'Fence Guard') { fenceOpen(); return; }
+  if (a.dataset.app === 'Book Scan') { booksOpen(); return; }
   const t = $('toast'); t.textContent = a.dataset.app + ' opened'; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1200);
 });
@@ -1871,6 +1895,119 @@ $('fgRec').addEventListener('click', () => {
   FG.rec.start(500); btn.textContent = '⏹ Stop'; btn.classList.add('on');
 });
 
+/* ---------- Book Scan: read the titles on book spines (Gemini vision) and mark each book on the photo ---------- */
+const BK = { stream: null, img: null, books: [], sel: -1, cycle: 0, lib: [], busy: false };
+try { BK.lib = JSON.parse(localStorage.getItem('book-lib-v1') || '[]'); } catch (e) {}
+const bkSaveLib = () => { try { localStorage.setItem('book-lib-v1', JSON.stringify(BK.lib)); } catch (e) {} };
+const BK_COLS = ['#3ddc84', '#ffb000', '#0a84ff', '#bf5af2', '#ff453a', '#5ac8fa', '#ffd60a', '#ff9f0a', '#64d2ff', '#30d158'];
+const bkMsg = t => { $('bkMsg').textContent = t || ''; };
+async function booksOpen() {
+  $('books').classList.add('open'); bkLib(); $('bkKeyRow').style.display = expAiKey() ? 'none' : '';
+  if (!BK.img) bkLive();
+}
+function booksClose() { bkStopCam(); clearInterval(BK.cycle); $('books').classList.remove('open'); }
+function bkStopCam() { if (BK.stream) { BK.stream.getTracks().forEach(t => t.stop()); BK.stream = null; } }
+async function bkLive() {
+  BK.img = null; BK.books = []; bkList(); clearInterval(BK.cycle); $('bkHead').style.display = 'none';
+  $('bkVideo').style.display = ''; $('bkCanvas').style.display = 'none'; $('bkShoot').textContent = '📸 Scan shelf';
+  try { BK.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }); $('bkVideo').srcObject = BK.stream; await $('bkVideo').play().catch(() => {}); bkMsg('Fill the picture with the book spines, then Scan'); }
+  catch (e) { bkMsg('Camera blocked — use 🖼️ From Photos'); }
+}
+function bkShowImage(src) {           // freeze a photo (camera frame or library picture) and read it
+  const W = src.videoWidth || src.naturalWidth || src.width, H = src.videoHeight || src.naturalHeight || src.height, k = Math.min(1, 2048 / Math.max(W, H));
+  const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  BK.img = c; bkStopCam(); $('bkVideo').style.display = 'none'; $('bkCanvas').style.display = ''; $('bkShoot').textContent = '📷 New scan'; bkDraw(); bkRead();
+}
+async function bkRead() {
+  const key = expAiKey(); if (!key) { bkMsg('Add your free Gemini key below to read the spines'); $('bkKeyRow').style.display = ''; return; }
+  BK.busy = true; bkMsg('✨ Reading the book spines…'); BK.books = []; bkList();
+  const prompt = `This photo shows books on a shelf. For EVERY book spine you can see, from left to right (or top to bottom for a stack), return:
+- "title": the book title exactly as printed on the spine (fix obvious capitalisation; "" if unreadable)
+- "author": the author ("" if not shown)
+- "publisher": publisher shown at the bottom of the spine ("" if none)
+- "direction": "top_to_bottom", "bottom_to_top" or "horizontal" — how the spine text reads
+- "box_2d": [ymin, xmin, ymax, xmax] of the whole spine, integers 0-1000 relative to the image
+Include spines even if only partly readable. Never invent titles. Reply with JSON only: {"books":[...]}`;
+  try {
+    const data = BK.img.toDataURL('image/jpeg', 0.88).split(',')[1]; let txt = '';
+    for (let attempt = 0; attempt < 2 && !txt; attempt++) {
+      const model = await expModel(key, attempt > 0);
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data } }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } }) });
+      if (res.status === 404 && attempt === 0) continue;
+      const j = await res.json(); if (!res.ok) throw new Error((j.error && j.error.message) || 'AI error ' + res.status);
+      txt = ((j.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join('');
+    }
+    const raw = (JSON.parse(txt.replace(/^```(json)?|```$/g, '').trim()).books) || [];
+    BK.books = raw.filter(b => Array.isArray(b.box_2d) && b.box_2d.length === 4).map((b, i) => ({ n: i + 1, title: String(b.title || '').trim(), author: String(b.author || '').trim(), publisher: String(b.publisher || '').trim(), dir: b.direction || '', box: b.box_2d.map(Number) }))
+      .sort((a, b) => (a.box[1] + a.box[3]) - (b.box[1] + b.box[3])).map((b, i) => ({ ...b, n: i + 1 }));
+    bkMsg(BK.books.length ? '' : 'No book spines found — get closer and try again');
+    bkList(); bkCycle();
+  } catch (e) { bkMsg('Could not read: ' + String(e.message || e).slice(0, 100)); }
+  BK.busy = false; bkDraw();
+}
+function bkDraw() {
+  const c = $('bkCanvas'), im = BK.img; if (!im) return; c.width = im.width; c.height = im.height;
+  const g = c.getContext('2d'), s = c.width / 900; g.drawImage(im, 0, 0);
+  const q = ($('bkSearch').value || '').trim().toLowerCase();
+  BK.books.forEach((b, i) => {
+    const [y0, x0, y1, x1] = b.box, X = x0 / 1000 * c.width, Y = y0 / 1000 * c.height, W = (x1 - x0) / 1000 * c.width, H = (y1 - y0) / 1000 * c.height;
+    const hit = q && (b.title + ' ' + b.author).toLowerCase().includes(q), on = i === BK.sel || hit, col = BK_COLS[i % BK_COLS.length];
+    if (q && !hit) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(X, Y, W, H); }
+    g.strokeStyle = on ? '#fff' : col; g.lineWidth = (on ? 6 : 3) * s; g.strokeRect(X, Y, W, H);
+    g.fillStyle = col; g.fillRect(X, Y - 26 * s, 26 * s, 24 * s); g.fillStyle = '#000'; g.font = `bold ${16 * s}px -apple-system,sans-serif`; g.textAlign = 'center'; g.fillText(b.n, X + 13 * s, Y - 8 * s); g.textAlign = 'left';
+    if (on && b.title) {                                                            // big label over the selected spine
+      const label = b.title.toUpperCase() + (b.author ? ' BY ' + b.author.toUpperCase() : ''); g.font = `600 ${24 * s}px -apple-system,sans-serif`;
+      const tw = Math.min(c.width - 10, g.measureText(label).width + 20 * s), lx = Math.min(Math.max(5, X + W / 2 - tw / 2), c.width - tw - 5), ly = Math.min(c.height - 50 * s, Y + H * 0.45);
+      g.fillStyle = 'rgba(10,20,40,.85)'; g.fillRect(lx, ly, tw, 40 * s); g.strokeStyle = '#5ac8fa'; g.lineWidth = 2 * s; g.strokeRect(lx, ly, tw, 40 * s); g.fillStyle = '#fff'; g.fillText(label, lx + 10 * s, ly + 28 * s, tw - 20 * s);
+    }
+  });
+  if (BK.busy) { const y = (performance.now() / 6 % c.height); g.fillStyle = 'rgba(90,200,250,.35)'; g.fillRect(0, y, c.width, 6 * s); requestAnimationFrame(bkDraw); }
+}
+function bkCycle() {                  // "BOOK SPINE SCAN 8/37": step through the books like the video
+  clearInterval(BK.cycle); if (!BK.books.length) { $('bkHead').style.display = 'none'; return; }
+  $('bkHead').style.display = ''; BK.sel = -1;
+  const step = () => { BK.sel = (BK.sel + 1) % BK.books.length; bkHeadShow(); bkDraw(); };
+  step(); BK.cycle = setInterval(step, 1800);
+}
+function bkHeadShow() { const b = BK.books[BK.sel]; if (!b) return; $('bkCount').textContent = `${b.n}/${BK.books.length} books`; $('bkTitle').textContent = `${b.n}  ${(b.title || '(unreadable)').toUpperCase()}`; $('bkSub').textContent = [b.author, b.publisher].filter(Boolean).join(' — ').toUpperCase(); }
+function bkList() {
+  const box = $('bkList'); box.innerHTML = '';
+  BK.books.forEach((b, i) => {
+    const row = document.createElement('div'); row.className = 'bkrow' + (i === BK.sel ? ' on' : '');
+    row.innerHTML = `<i style="background:${BK_COLS[i % BK_COLS.length]}">${b.n}</i><div><b></b><span></span></div><button aria-label="Add to library">＋</button>`;
+    row.querySelector('b').textContent = b.title || '(unreadable)'; row.querySelector('span').textContent = [b.author, b.publisher].filter(Boolean).join(' · ');
+    row.onclick = e => { if (e.target.tagName === 'BUTTON') return; clearInterval(BK.cycle); BK.sel = i; bkHeadShow(); bkDraw(); box.querySelectorAll('.bkrow').forEach((r, k) => r.classList.toggle('on', k === i)); };
+    row.querySelector('button').onclick = () => { bkAdd([b]); };
+    box.appendChild(row);
+  });
+  $('bkAll').style.display = BK.books.length ? '' : 'none';
+}
+function bkAdd(list) {
+  let n = 0; for (const b of list) { if (!b.title) continue; if (BK.lib.some(x => x.title.toLowerCase() === b.title.toLowerCase() && (x.author || '') === (b.author || ''))) continue; BK.lib.push({ title: b.title, author: b.author, publisher: b.publisher, added: new Date().toISOString().slice(0, 10) }); n++; }
+  bkSaveLib(); bkLib(); bkMsg(n ? `Added ${n} book${n > 1 ? 's' : ''} to My library ✓` : 'Already in My library'); setTimeout(() => bkMsg(''), 2000);
+}
+function bkLib() {
+  const box = $('bkLib'); $('bkLibN').textContent = BK.lib.length; box.innerHTML = BK.lib.length ? '' : '<div class="bknone">Scan a shelf and tap ＋ to keep books here</div>';
+  BK.lib.slice().sort((a, b) => a.title.localeCompare(b.title)).forEach(b => { const r = document.createElement('div'); r.className = 'bkrow sm'; r.innerHTML = '<div><b></b><span></span></div><button aria-label="Remove">✕</button>'; r.querySelector('b').textContent = b.title; r.querySelector('span').textContent = [b.author, b.publisher].filter(Boolean).join(' · '); r.querySelector('button').onclick = () => { BK.lib = BK.lib.filter(x => x !== b); bkSaveLib(); bkLib(); }; box.appendChild(r); });
+}
+$('booksClose').addEventListener('click', booksClose);
+$('bkShoot').addEventListener('click', () => { if (BK.img) { bkLive(); return; } const v = $('bkVideo'); if (!v.videoWidth) { bkMsg('Camera not ready'); return; } bkShowImage(v); });
+$('bkPhoto').addEventListener('click', () => $('bkInput').click());
+$('bkInput').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const im = new Image(); im.onload = () => { bkShowImage(im); URL.revokeObjectURL(im.src); }; im.src = URL.createObjectURL(f); });
+$('bkSearch').addEventListener('input', () => { clearInterval(BK.cycle); BK.sel = -1; bkDraw(); });
+$('bkAll').addEventListener('click', () => bkAdd(BK.books));
+$('bkCanvas').addEventListener('click', e => {        // tap a spine on the photo
+  const c = $('bkCanvas'), r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 1000, y = (e.clientY - r.top) / r.height * 1000;
+  const i = BK.books.findIndex(b => x >= b.box[1] && x <= b.box[3] && y >= b.box[0] && y <= b.box[2]); if (i < 0) return;
+  clearInterval(BK.cycle); BK.sel = i; bkHeadShow(); bkDraw(); $('bkList').querySelectorAll('.bkrow').forEach((rw, k) => rw.classList.toggle('on', k === i));
+});
+$('bkCsv').addEventListener('click', () => {
+  const rows = [['Title', 'Author', 'Publisher', 'Added']].concat(BK.lib.map(b => [b.title, b.author, b.publisher, b.added]));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(x => '"' + String(x || '').replace(/"/g, '""') + '"').join(',')).join('\n')], { type: 'text/csv' })); a.download = 'my_library.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+});
+$('bkKeySave').addEventListener('click', () => { const v = $('bkKey').value.trim(); if (!v) return; try { localStorage.setItem(EXP_AIKEY, v); localStorage.removeItem(EXP_AIMODEL); } catch (e) {} $('bkKey').value = ''; $('bkKeyRow').style.display = 'none'; if (BK.img) bkRead(); });
+
 $('speedClose').addEventListener('click', speedClose);
 $('spdCam').addEventListener('click', () => spdStartCamera());
 $('spdFile').addEventListener('click', () => $('spdInput').click());
@@ -1884,7 +2021,7 @@ spdC.addEventListener('mousedown', e => spdPointer(e, 'start')); addEventListene
 
 function openHome(how) {
   ++loopId; mode = 'home';
-  snakePause(); spPause(); kartClose(); if ($('speed').classList.contains('open')) speedClose(); if ($('expiry').classList.contains('open')) expiryClose(); if ($('trader').classList.contains('open')) traderClose(); if ($('messages').classList.contains('open')) messagesClose(); if ($('camera').classList.contains('open')) cameraClose(); if ($('fence').classList.contains('open')) fenceClose();
+  snakePause(); spPause(); kartClose(); if ($('speed').classList.contains('open')) speedClose(); if ($('expiry').classList.contains('open')) expiryClose(); if ($('trader').classList.contains('open')) traderClose(); if ($('messages').classList.contains('open')) messagesClose(); if ($('camera').classList.contains('open')) cameraClose(); if ($('fence').classList.contains('open')) fenceClose(); if ($('books').classList.contains('open')) booksClose();
   $('space').classList.remove('open');
   $('ttt').classList.remove('open'); $('calc').classList.remove('open'); $('snake').classList.remove('open');
   const d = new Date(), h = d.getHours();
