@@ -144,6 +144,26 @@ h1{font-size:26px;font-weight:600;text-align:center}
 .spctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.spctl button{background:#ffffff1c;border:0;color:#fff;font:600 14px -apple-system,system-ui,sans-serif;padding:10px 14px;border-radius:12px;cursor:pointer}.spctl button.on{background:#ff3b30}
 .spset{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;font-size:13px;color:#ffffffcc;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}.spset input[type=number]{width:52px;background:#ffffff1c;border:0;color:#fff;border-radius:8px;padding:5px;font-size:14px;text-align:center}.spset input[type=range]{width:90px;vertical-align:middle}
 #spdVideo{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.expview{gap:10px;padding-left:12px;padding-right:12px;overflow-y:auto;justify-content:flex-start}
+.expstage{position:relative;width:100%;max-width:560px;aspect-ratio:4/3;flex:none;background:#000;border-radius:16px;overflow:hidden}
+#expVideo{width:100%;height:100%;object-fit:cover;display:block}
+.expframe{position:absolute;left:8%;right:8%;top:30%;height:40%;border:3px solid #ffd23f;border-radius:12px;box-shadow:0 0 0 999px #0007}
+.expframe span{position:absolute;top:-24px;left:0;right:0;text-align:center;color:#ffd23f;font:600 12px -apple-system,system-ui,sans-serif}
+.expmsg{min-height:18px;font-size:13px;color:#ffd23f;text-align:center}
+.expctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.expctl button,.expres button.go{background:#ffffff1c;border:0;color:#fff;font:600 15px -apple-system,system-ui,sans-serif;padding:11px 16px;border-radius:12px;cursor:pointer}
+#expScan{background:#ffd23f;color:#1a1400}#expScan:disabled{opacity:.5}
+.expres{width:100%;max-width:560px;background:#ffffff12;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;flex:none}
+.expres img{max-height:70px;max-width:100%;border-radius:8px;align-self:center}
+.expres input,.expres select{background:#ffffff1c;border:0;color:#fff;border-radius:10px;padding:10px;font-size:16px;width:100%;box-sizing:border-box;color-scheme:dark}
+.exprow2{display:flex;gap:8px}.exprow2>*{flex:1}
+#expCands{display:flex;gap:6px;flex-wrap:wrap}.expchip{background:#ffffff1c;border:1px solid #ffffff30;color:#fff;border-radius:20px;padding:7px 11px;font-size:14px}.expchip.on{background:#ffd23f;color:#1a1400;border-color:#ffd23f}
+#expRaw{white-space:pre-wrap;font:11px ui-monospace,monospace;color:#ffffffa0;max-height:120px;overflow:auto}
+.explist{width:100%;max-width:560px;display:flex;flex-direction:column;gap:6px;flex:none;padding-bottom:calc(env(safe-area-inset-bottom) + 16px)}
+.expsum{font-size:13px;color:#ffffffb0;display:flex;justify-content:space-between;align-items:center}.expsum button{background:none;border:0;color:#5ac8fa;font-size:13px}
+.exprow{display:flex;align-items:center;gap:10px;background:#ffffff10;border-radius:12px;padding:10px 12px;border-left:5px solid #3ddc84}
+.exprow div{flex:1;min-width:0}.exprow b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.exprow span{font-size:12px;color:#ffffffa0}
+.exprow em{font-style:normal;font-weight:700;font-size:13px}.exprow button{background:none;border:0;color:#ffffff70;font-size:16px}
+.exprow.o{border-color:#ffb000}.exprow.o em{color:#ffb000}.exprow.r{border-color:#ff453a}.exprow.r em{color:#ff453a}.exprow.x{border-color:#8e8e93;background:#ff453a22}.exprow.x em{color:#ff6961}.exprow.g em{color:#3ddc84}
 .kartview{padding:0;background:#07080d;gap:0}
 #racerFrame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 .kdone[hidden]{display:none}
@@ -258,6 +278,24 @@ h1{font-size:26px;font-weight:600;text-align:center}
     <div class="spset"><label>Limit <input id="spdLimit" type="number" value="50" min="10" max="200"> km/h</label><label>Lens <input id="spdFov" type="range" min="40" max="100" value="64"></label><label><input type="checkbox" id="spdTrap"> Speed trap A→B <input id="spdDist" type="number" value="20" min="2" max="500"> m</label></div>
     <input type="file" id="spdInput" accept="video/*" hidden>
     <video id="spdVideo" playsinline muted></video>
+  </div>
+  <div class="appview expview" id="expiry">
+    <div class="avbar"><span></span><b>Expiry Scan</b><button id="expiryClose">Done</button></div>
+    <div class="expstage"><video id="expVideo" playsinline muted></video><div class="expframe"><span>Put the date line inside the frame</span></div></div>
+    <div class="expmsg" id="expMsg"></div>
+    <div class="expctl"><button id="expScan">🔍 Scan date</button><button id="expPhoto">🖼️ Photo</button><button id="expCsv">⬇️ CSV</button></div>
+    <div class="expres" id="expResult" style="display:none">
+      <img id="expShot" alt="">
+      <div id="expCands"></div>
+      <div class="exprow2"><input id="expDate" type="date"><input id="expQty" placeholder="Qty (cases)" inputmode="numeric"></div>
+      <input id="expName" placeholder="Product name (e.g. Sysco Classic Mayo)">
+      <button class="go" id="expAdd" style="background:#3ddc84;color:#062">✓ Save product</button>
+      <button class="go" id="expRawBtn" style="font-size:12px;padding:6px">Show text read</button><div id="expRaw" style="display:none"></div>
+    </div>
+    <div class="explist"><div class="expsum"><span id="expSum"></span><button id="expClear">Clear all</button></div><div id="expList"></div>
+      <label style="font-size:12px;color:#ffffff90;text-align:center;margin-top:6px">Dates like 03/04/27 mean <select id="expOrder" style="background:#ffffff1c;color:#fff;border:0;border-radius:6px"><option value="MDY">Month/Day (US)</option><option value="DMY">Day/Month</option></select></label>
+    </div>
+    <input type="file" id="expInput" accept="image/*" capture="environment" hidden>
   </div>
   <div class="sheet" id="sheet"><div class="sheetbox">
     <b>Face ID &amp; Passcode</b>
@@ -498,7 +536,9 @@ ICONS['Street Fury'] = I('linear-gradient(135deg,#ff2d3d,#5a0b16)',
   '<path d="M4 21c1-3 3-5 6-6l4-3h8l4 3c2 .5 3.5 1.5 4 3v4H4z" fill="#1748c4"/><path d="M14.5 12.8h7l3 2.6H11.6z" fill="#0b0f14"/><circle cx="10" cy="22" r="3" fill="#111"/><circle cx="25" cy="22" r="3" fill="#111"/><circle cx="10" cy="22" r="1.3" fill="#c9ccd1"/><circle cx="25" cy="22" r="1.3" fill="#c9ccd1"/><path d="M2 26h30" stroke="#fff" stroke-width="1" stroke-dasharray="3 2" opacity=".6"/>');
 ICONS['Speed Cam'] = I('linear-gradient(135deg,#0b3d2e,#06140f)',
   '<path d="M5 24a12 12 0 0 1 24 0" fill="none" stroke="#3ddc84" stroke-width="3" stroke-linecap="round"/><path d="M17 24l7-8" stroke="#ffb000" stroke-width="2.6" stroke-linecap="round"/><circle cx="17" cy="24" r="2.4" fill="#fff"/><rect x="6" y="6" width="9" height="6" rx="1" fill="none" stroke="#3ddc84" stroke-width="1.6"/><path d="M8 26h3M23 26h3" stroke="#3ddc8499" stroke-width="1.4"/>');
-const GRID = ['Tic-Tac-Toe','Calculator','Snake','Space Raid','Street Fury','Speed Cam','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
+ICONS['Expiry Scan'] = I('linear-gradient(135deg,#ffd23f,#ff8a00)',
+  '<rect x="7" y="9" width="20" height="18" rx="3" fill="#fff"/><rect x="7" y="9" width="20" height="5" rx="2" fill="#c0392b"/><path d="M11 6v5M23 6v5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M12 20l3.5 3.5L23 16" fill="none" stroke="#1a1400" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>');
+const GRID = ['Tic-Tac-Toe','Calculator','Snake','Space Raid','Street Fury','Speed Cam','Expiry Scan','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
 const DOCK = ['Phone','Safari','Mail','Music'];
 const appHtml = n => `<button class="app" data-app="${n}"><div class="icon" style="background:${ICONS[n].bg}"><svg viewBox="0 0 34 34">${ICONS[n].svg}</svg></div><span>${n}</span></button>`;
 $('grid').innerHTML = GRID.map(appHtml).join('');
@@ -518,6 +558,7 @@ $('sHome').addEventListener('click', e => {
   if (a.dataset.app === 'Space Raid') { $('space').classList.add('open'); spOpen(); return; }
   if (a.dataset.app === 'Street Fury') { kartOpen(); return; }
   if (a.dataset.app === 'Speed Cam') { speedOpen(); return; }
+  if (a.dataset.app === 'Expiry Scan') { expiryOpen(); return; }
   const t = $('toast'); t.textContent = a.dataset.app + ' opened'; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1200);
 });
@@ -1048,6 +1089,147 @@ function spdCsv() {
   const rows = [['id', 'type', 'first_seen', 'max_kmh', 'trap_kmh']].concat(SPD.log.map(l => [l.id, l.cls, l.first, l.max, l.trap]));
   spdDownload(new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' }), 'speed_log.csv');
 }
+/* ---------- Expiry Scan: read best-before dates from product labels with on-device OCR ---------- */
+const EXP_MON = { JAN:1, JANV:1, JA:1, FEB:2, FEV:2, FEVR:2, FE:2, MAR:3, MARS:3, MR:3, APR:4, AVR:4, AVRIL:4, AL:4, MAY:5, MAI:5, MA:5, JUN:6, JUIN:6, JN:6, JUL:7, JUIL:7, JL:7, AUG:8, AOUT:8, AOU:8, AU:8, SEP:9, SEPT:9, SE:9, OCT:10, OC:10, NOV:11, NO:11, DEC:12, DE:12 };
+const EXP_GOOD = /(BEST\s*B(Y|EFORE)|B\.?B\.?|BBD|EXP(IRY|IRES|\.)?|USE\s*BY|USE\s*BEFORE|SELL\s*BY|MEILLEUR\s*AVANT|M\.?A\.?|DLC|DLUO|ENJOY\s*BY|BEST\s*IF\s*USED)/;
+const EXP_BAD = /(PACK(ED)?|PROD(UCED|UCTION)?|MFG|MANUF|EMBALL|FABRIQU|DATE\s*DE\s*PROD|LOT)/;
+function expFix(t) {                      // common OCR slips inside numbers: O→0, I/l→1, S→5, B→8 next to digits
+  return t.toUpperCase().replace(/[‘’`]/g, "'").replace(/(?<=\d)[OQ]|[OQ](?=\d)/g, '0').replace(/(?<=\d)[IL|]|[IL|](?=\d{1,3}\b)/g, '1').replace(/(?<=\d)S(?=\d)/g, '5');
+}
+function expMake(y, m, d) {
+  y = +y; m = +m; d = +d; if (y < 100) y += 2000;
+  if (y < 2020 || y > 2040 || m < 1 || m > 12 || d < 1 || d > 31) return null;
+  const dt = new Date(y, m - 1, d); if (dt.getMonth() !== m - 1) return null; return dt;
+}
+// returns [{date, iso, kind:'expiry'|'pack'|'date', score, text}] best first
+function expParse(raw, order) {
+  const t = expFix(raw), out = [], mon = Object.keys(EXP_MON).sort((a, b) => b.length - a.length).join('|');
+  const add = (dt, idx, len) => {
+    if (!dt) return; const before = t.slice(Math.max(0, idx - 28), idx), around = t.slice(Math.max(0, idx - 28), idx + len + 4);
+    let score = 1, kind = 'date';
+    if (EXP_GOOD.test(before)) { score = 3; kind = 'expiry'; } else if (EXP_BAD.test(before)) { score = 0; kind = 'pack'; }
+    const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    if (!out.some(o => o.iso === iso && o.score >= score)) out.push({ date: dt, iso, kind, score, text: around.replace(/\s+/g, ' ').trim() });
+  };
+  const S = '[\\s\\-/.,]{0,3}', S1 = '[\\s\\-/.,]{1,3}';
+  let m;
+  const re = [
+    [new RegExp(`\\b(20\\d\\d)${S}(${mon})${S}(\\d{1,2})\\b`, 'g'), a => expMake(a[1], EXP_MON[a[2]], a[3])],          // 2027 JA 15 (Canadian)
+    [new RegExp(`\\b(\\d{1,2})${S}(${mon})${S}(20\\d\\d|\\d\\d)\\b`, 'g'), a => expMake(a[3], EXP_MON[a[2]], a[1])],    // 15 JAN 2027
+    [new RegExp(`\\b(${mon})${S}(\\d{1,2})${S1}(20\\d\\d|\\d\\d)\\b`, 'g'), a => expMake(a[3], EXP_MON[a[1]], a[2])],    // JAN 15 2027
+    [/\b(20\d\d)[\-\/.](\d{1,2})[\-\/.](\d{1,2})\b/g, a => expMake(a[1], a[2], a[3])],                                   // 2027-01-15
+    [/\b(\d{1,2})[\-\/.](\d{1,2})[\-\/.](20\d\d|\d\d)\b/g, a => {                                                          // 01/15/27 or 15/01/27
+      let p = +a[1], q = +a[2]; if (p > 12) return expMake(a[3], q, p); if (q > 12) return expMake(a[3], p, q);
+      return order === 'DMY' ? expMake(a[3], q, p) : expMake(a[3], p, q);
+    }],
+    [/\b(\d{2})(\d{2})(20\d\d)\b/g, a => order === 'DMY' ? expMake(a[3], a[2], a[1]) : expMake(a[3], a[1], a[2])],       // 01152027
+    [new RegExp(`\\b(20\\d\\d|\\d\\d)${S}(${mon})${S}(\\d{1,2})\\b`, 'g'), a => expMake(a[1], EXP_MON[a[2]], a[3])],      // 27 JA 15
+  ];
+  for (const [r, f] of re) { r.lastIndex = 0; while ((m = r.exec(t))) add(f(m), m.index, m[0].length); }
+  return out.sort((a, b) => b.score - a.score || b.date - a.date);
+}
+
+const EXP = { stream: null, worker: null, busy: false, items: [], cands: [] };
+const EXP_KEY = 'expiry-items-v1';
+try { EXP.items = JSON.parse(localStorage.getItem(EXP_KEY) || '[]'); } catch (e) { EXP.items = []; }
+const expSave = () => { try { localStorage.setItem(EXP_KEY, JSON.stringify(EXP.items)); } catch (e) {} };
+const expMsg = t => { $('expMsg').textContent = t || ''; };
+const expLoadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+async function expWorker() {
+  if (EXP.worker) return EXP.worker;
+  expMsg('Loading the text reader… (first time ~10 MB)');
+  if (!window.Tesseract) await expLoadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  EXP.worker = await Tesseract.createWorker('eng');
+  await EXP.worker.setParameters({ tessedit_pageseg_mode: '11' });   // sparse text: labels have scattered words
+  expMsg('');
+  return EXP.worker;
+}
+async function expiryOpen() {
+  $('expiry').classList.add('open'); expRender();
+  try {
+    EXP.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    const v = $('expVideo'); v.srcObject = EXP.stream; await v.play().catch(() => {});
+  } catch (e) { expMsg('Camera blocked — allow camera access, or use 🖼️ Photo'); }
+  expWorker().catch(() => expMsg('Could not load the text reader — check your internet connection'));
+}
+function expiryClose() {
+  if (EXP.stream) { EXP.stream.getTracks().forEach(t => t.stop()); EXP.stream = null; }
+  $('expVideo').srcObject = null; $('expiry').classList.remove('open');
+}
+// cut the part inside the yellow frame, make it grey, stretch the contrast and enlarge it so small print reads better
+function expCrop(src, sw, sh, whole) {
+  const fx = whole ? 0 : 0.08, fy = whole ? 0 : 0.30, cw = sw * (1 - 2 * fx), ch = sh * (whole ? 1 : 0.40);
+  const scale = Math.min(2.5, 2400 / cw), c = document.createElement('canvas'); c.width = cw * scale; c.height = ch * scale;
+  const g = c.getContext('2d'); g.drawImage(src, sw * fx, sh * fy, cw, ch, 0, 0, c.width, c.height);
+  const im = g.getImageData(0, 0, c.width, c.height), d = im.data; let lo = 255, hi = 0;
+  for (let i = 0; i < d.length; i += 4) { const y = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; d[i] = y; if (y < lo) lo = y; if (y > hi) hi = y; }
+  const k = 255 / Math.max(40, hi - lo);
+  for (let i = 0; i < d.length; i += 4) { const y = Math.min(255, Math.max(0, (d[i] - lo) * k)); d[i] = d[i + 1] = d[i + 2] = y; }
+  g.putImageData(im, 0, 0); return c;
+}
+async function expScan(img) {
+  if (EXP.busy) return; EXP.busy = true; $('expScan').disabled = true;
+  try {
+    let c;
+    if (img) c = expCrop(img, img.naturalWidth || img.width, img.naturalHeight || img.height, true);
+    else { const v = $('expVideo'); if (!v.videoWidth) { expMsg('Camera not ready yet'); return; } c = expCrop(v, v.videoWidth, v.videoHeight, false); }
+    $('expShot').src = c.toDataURL('image/jpeg', 0.7);
+    const w = await expWorker(); expMsg('Reading the label…');
+    const { data } = await w.recognize(c);
+    EXP.cands = expParse(data.text, $('expOrder').value);
+    $('expRaw').textContent = data.text.trim().replace(/\n{2,}/g, '\n') || '(no text found)';
+    if (!$('expName').value) { const line = data.text.split('\n').map(s => s.trim()).find(s => /[A-Za-z]{4,}/.test(s) && !EXP_GOOD.test(s.toUpperCase()) && !EXP_BAD.test(s.toUpperCase())); if (line) $('expName').value = line.slice(0, 40); }
+    expShowCands();
+    expMsg(EXP.cands.length ? '' : 'No date found — move closer, fill the frame with the date line, and try again');
+  } catch (e) { expMsg('Could not read — try again'); }
+  finally { EXP.busy = false; $('expScan').disabled = false; }
+}
+function expShowCands() {
+  const box = $('expCands'); box.innerHTML = '';
+  EXP.cands.slice(0, 4).forEach((c, i) => {
+    const b = document.createElement('button'); b.className = 'expchip' + (i === 0 ? ' on' : '');
+    b.textContent = (c.kind === 'expiry' ? '⏳ ' : c.kind === 'pack' ? '📦 ' : '📅 ') + c.date.toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' }) + (c.kind === 'pack' ? ' (pack)' : '');
+    b.onclick = () => { box.querySelectorAll('.expchip').forEach(x => x.classList.remove('on')); b.classList.add('on'); $('expDate').value = c.iso; };
+    box.appendChild(b);
+  });
+  if (EXP.cands[0]) $('expDate').value = EXP.cands[0].iso;
+  $('expResult').style.display = '';
+}
+const expDays = iso => { const t = new Date(); t.setHours(0, 0, 0, 0); const [y, m, d] = iso.split('-').map(Number); return Math.round((new Date(y, m - 1, d) - t) / 864e5); };
+function expAdd() {
+  const date = $('expDate').value; if (!date) { expMsg('Pick or type a date first'); return; }
+  EXP.items.push({ id: Date.now(), name: $('expName').value.trim() || 'Product', qty: $('expQty').value.trim(), date, added: new Date().toISOString().slice(0, 10) });
+  expSave(); $('expName').value = ''; $('expQty').value = ''; $('expDate').value = ''; $('expCands').innerHTML = ''; $('expResult').style.display = 'none'; expMsg('Saved ✓'); setTimeout(() => expMsg(''), 1500); expRender();
+}
+function expRender() {
+  const list = $('expList'); list.innerHTML = '';
+  const items = EXP.items.slice().sort((a, b) => a.date.localeCompare(b.date));
+  let bad = 0;
+  for (const it of items) {
+    const d = expDays(it.date), cls = d < 0 ? 'x' : d <= 3 ? 'r' : d <= 7 ? 'o' : 'g'; if (d <= 3) bad++;
+    const row = document.createElement('div'); row.className = 'exprow ' + cls;
+    row.innerHTML = `<div><b></b><span></span></div><em>${d < 0 ? 'EXPIRED ' + (-d) + 'd ago' : d === 0 ? 'TODAY' : d + ' days'}</em><button aria-label="Delete">✕</button>`;
+    row.querySelector('b').textContent = it.name + (it.qty ? ' × ' + it.qty : '');
+    row.querySelector('span').textContent = new Date(it.date + 'T12:00').toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' });
+    row.querySelector('button').onclick = () => { EXP.items = EXP.items.filter(x => x.id !== it.id); expSave(); expRender(); };
+    list.appendChild(row);
+  }
+  $('expSum').textContent = items.length ? `${items.length} products · ${bad} expired or ≤3 days` : 'No products yet — scan a label';
+}
+function expCsv() {
+  const rows = [['Product', 'Qty', 'Expiry date', 'Days left', 'Scanned on']].concat(EXP.items.slice().sort((a, b) => a.date.localeCompare(b.date)).map(i => [i.name, i.qty, i.date, expDays(i.date), i.added]));
+  const csv = rows.map(r => r.map(x => '"' + String(x ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'expiry_list.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+$('expiryClose').addEventListener('click', expiryClose);
+$('expScan').addEventListener('click', () => expScan());
+$('expPhoto').addEventListener('click', () => $('expInput').click());
+$('expInput').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { expScan(im); URL.revokeObjectURL(im.src); }; im.src = URL.createObjectURL(f); e.target.value = ''; });
+$('expAdd').addEventListener('click', expAdd);
+$('expCsv').addEventListener('click', expCsv);
+$('expClear').addEventListener('click', () => { if (EXP.items.length && confirm('Delete the whole list?')) { EXP.items = []; expSave(); expRender(); } });
+$('expRawBtn').addEventListener('click', () => { const r = $('expRaw'); r.style.display = r.style.display === 'none' ? '' : 'none'; });
+
 $('speedClose').addEventListener('click', speedClose);
 $('spdCam').addEventListener('click', () => spdStartCamera());
 $('spdFile').addEventListener('click', () => $('spdInput').click());
@@ -1061,7 +1243,7 @@ spdC.addEventListener('mousedown', e => spdPointer(e, 'start')); addEventListene
 
 function openHome(how) {
   ++loopId; mode = 'home';
-  snakePause(); spPause(); kartClose(); if ($('speed').classList.contains('open')) speedClose();
+  snakePause(); spPause(); kartClose(); if ($('speed').classList.contains('open')) speedClose(); if ($('expiry').classList.contains('open')) expiryClose();
   $('space').classList.remove('open');
   $('ttt').classList.remove('open'); $('calc').classList.remove('open'); $('snake').classList.remove('open');
   const d = new Date(), h = d.getHours();
