@@ -214,6 +214,15 @@ h1{font-size:26px;font-weight:600;text-align:center}
 .camnone{grid-column:1/-1;text-align:center;color:#8e8e93;padding:40px 20px}
 #camViewMedia{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden}#camViewMedia img,#camViewMedia video{max-width:100%;max-height:100%}
 .camacts{display:flex;justify-content:space-around;padding:12px 0 calc(env(safe-area-inset-bottom) + 14px)}.camacts button{background:none;border:0;color:#0a84ff;font-size:16px}#camDelete{color:#ff453a}
+.fgview{gap:8px;padding-left:10px;padding-right:10px;overflow-y:auto;justify-content:flex-start}.fgview>*{width:100%;max-width:900px;flex:none}
+.fgbar{background:#2e7d32;color:#fff;text-align:center;font:800 20px -apple-system,sans-serif;letter-spacing:1px;padding:8px;border-radius:12px}.fgbar.on{background:#d32f2f;animation:fgblink .6s infinite alternate}@keyframes fgblink{to{background:#ff453a}}
+.fgstage{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9}#fgCanvas{width:100%;height:100%;object-fit:contain;display:block;touch-action:manipulation}
+.fgmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000b;color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;text-align:center;max-width:80%}
+.fgstats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.fgstats div{background:#ffffff12;border-radius:12px;padding:7px;text-align:center}.fgstats b{display:block;font-size:19px}.fgstats span{font-size:10px;color:#ffffffa0;text-transform:uppercase}
+#fgHist{height:56px;background:#ffffff0d;border-radius:10px}.fgctl{display:flex;gap:6px;flex-wrap:wrap}.fgctl button{flex:1;min-width:30%;background:#ffffff1c;border:0;color:#fff;font:600 14px -apple-system,sans-serif;padding:10px 6px;border-radius:12px}.fgctl button.on{background:#ff3b30}
+.fgset{background:#ffffff0d;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:7px;font-size:13px;color:#ffffffcc}.fgset label{display:flex;align-items:center;gap:8px}.fgset input[type=range]{flex:1}
+.fgh{font:600 13px -apple-system,sans-serif;color:#ffffffb0;margin-top:4px}#fgLog{display:flex;flex-direction:column;gap:6px;padding-bottom:calc(env(safe-area-inset-bottom) + 16px)}.fgev{display:flex;gap:10px;align-items:center;background:#ff453a1f;border-radius:12px;padding:6px}.fgev img{width:96px;border-radius:8px}.fgev b{display:block;font-size:14px}.fgev span{font-size:12px;color:#ffffffa0}.fgnone{font-size:13px;color:#ffffff70}
+#fgVideo{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .kartview{padding:0;background:#07080d;gap:0}
 #racerFrame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 .kdone[hidden]{display:none}
@@ -383,6 +392,20 @@ h1{font-size:26px;font-weight:600;text-align:center}
     <div id="camGal"><div class="cambar"><button id="camGalBack">‹ Back</button><b>Photos</b><span style="width:50px"></span></div><div id="camGrid"></div></div>
     <div id="camView"><div class="cambar"><button id="camViewBack">‹ All Photos</button><b id="camViewDate" style="font-size:13px;font-weight:500"></b><span style="width:50px"></span></div><div id="camViewMedia"></div>
       <div class="camacts"><button id="camShare">⬆️ Save / Share</button><button id="camDelete">🗑 Delete</button></div></div>
+  </div>
+  <div class="appview fgview" id="fence">
+    <div class="avbar"><span></span><b>Fence Guard</b><button id="fenceClose">Done</button></div>
+    <div class="fgbar" id="fgBar">NO INTRUSION</div>
+    <div class="fgstage"><canvas id="fgCanvas"></canvas><div class="fgmsg" id="fgMsg">Loading…</div></div>
+    <div class="fgstats"><div><b id="fgLift">0.00</b><span>lift (H)</span></div><div><b id="fgRatio">0.0×</b><span>× threshold</span></div><div><b id="fgHoldV">0.0 s</b><span>to alert</span></div><div><b id="fgPeople">0</b><span>people</span></div></div>
+    <div class="fgh">Climb score history (15 s) — red line = threshold</div><canvas id="fgHist"></canvas>
+    <div class="fgctl"><button id="fgCam">📷 Camera</button><button id="fgVid">🎞️ Video</button><button id="fgRec">⏺ Record</button><button id="fgZone">✏️ Fence zone</button><button id="fgZoneClear">✕ Clear zone</button></div>
+    <div class="fgset">
+      <label>Threshold <input type="range" id="fgThr" min="10" max="50" value="20"><b id="fgThrV">0.20 H</b></label>
+      <label>Alert after <input type="range" id="fgHold" min="1" max="30" value="4"><b id="fgHoldS">0.4 s</b></label>
+      <label><input type="checkbox" id="fgSound" checked> Alarm sound</label><label><input type="checkbox" id="fgNotify"> Notification</label></div>
+    <div class="fgh">Alerts</div><div id="fgLog"></div>
+    <input type="file" id="fgInput" accept="video/*" hidden><video id="fgVideo" playsinline muted></video>
   </div>
   <div class="sheet" id="sheet"><div class="sheetbox">
     <b>Face ID &amp; Passcode</b>
@@ -627,7 +650,9 @@ ICONS['Expiry Scan'] = I('linear-gradient(135deg,#ffd23f,#ff8a00)',
   '<rect x="7" y="9" width="20" height="18" rx="3" fill="#fff"/><rect x="7" y="9" width="20" height="5" rx="2" fill="#c0392b"/><path d="M11 6v5M23 6v5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M12 20l3.5 3.5L23 16" fill="none" stroke="#1a1400" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>');
 ICONS['Auto Trader'] = I('linear-gradient(135deg,#0a2a4a,#04101e)',
   '<path d="M6 25l6-7 5 4 9-11" fill="none" stroke="#3ddc84" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 11h5v5" fill="none" stroke="#3ddc84" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="7" y="6" width="2" height="6" fill="#ff6961"/><rect x="11" y="8" width="2" height="5" fill="#3ddc84"/><path d="M6 28h22" stroke="#ffffff55" stroke-width="1.4"/>');
-const GRID = ['Tic-Tac-Toe','Calculator','Snake','Space Raid','Street Fury','Speed Cam','Expiry Scan','Auto Trader','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
+ICONS['Fence Guard'] = I('linear-gradient(135deg,#1b5e20,#0b2410)',
+  '<path d="M5 27V12M11 27V10M17 27V12M23 27V10M29 27V12M3 16h28M3 23h28" stroke="#9be7a1" stroke-width="1.8" stroke-linecap="round"/><circle cx="20" cy="6.5" r="2.2" fill="#ff453a"/><path d="M20 9l-1 6 4 3M19 12l-4 1M20 11l4-1M19 15l-3 4" stroke="#ff453a" stroke-width="1.8" stroke-linecap="round" fill="none"/>');
+const GRID = ['Tic-Tac-Toe','Calculator','Snake','Space Raid','Street Fury','Speed Cam','Expiry Scan','Auto Trader','Fence Guard','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
 const DOCK = ['Phone','Safari','Mail','Music'];
 const appHtml = n => `<button class="app" data-app="${n}"><div class="icon" style="background:${ICONS[n].bg}"><svg viewBox="0 0 34 34">${ICONS[n].svg}</svg></div><span>${n}</span></button>`;
 $('grid').innerHTML = GRID.map(appHtml).join('');
@@ -652,6 +677,7 @@ $('sHome').addEventListener('click', e => {
   if (a.dataset.app === 'Messages') { messagesOpen(); return; }
   if (a.dataset.app === 'Camera') { cameraOpen(false); return; }
   if (a.dataset.app === 'Photos') { cameraOpen(true); return; }
+  if (a.dataset.app === 'Fence Guard') { fenceOpen(); return; }
   const t = $('toast'); t.textContent = a.dataset.app + ' opened'; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1200);
 });
@@ -1689,6 +1715,162 @@ $('camViewBack').addEventListener('click', () => { $('camView').classList.remove
 $('camShare').addEventListener('click', camShare);
 $('camDelete').addEventListener('click', async () => { const it = CAM.viewing; if (!it || !confirm('Delete this ' + it.type + '?')) return; await camTx('readwrite', st => st.delete(it.id)); CAM.items = CAM.items.filter(x => x !== it); camThumb(); $('camViewBack').click(); });
 
+/* ---------- Fence Guard: detect a person climbing a fence (pose AI + feet lift vs ground / body height) ---------- */
+const FG = { det: null, stream: null, raf: 0, busy: false, people: {}, zone: [], drawing: false, alert: false, log: [], hist: [], lastAlert: 0, fps: 0, lastT: 0, rec: null };
+const FG_THR = () => +$('fgThr').value / 100, FG_HOLD = () => +$('fgHold').value / 10;
+const fgLoadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+async function fgLoad() {
+  if (FG.det) { fgMsg(''); return FG.det; }
+  fgMsg('Loading the body-pose AI… (first time ~15 MB)');
+  if (!window.tf) await fgLoadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
+  if (!window.poseDetection) await fgLoadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js');
+  await tf.setBackend('webgl').catch(() => tf.setBackend('cpu')); await tf.ready();
+  FG.det = await poseDetection.createDetector(poseDetection.SupportedModels.MoveNet, { modelType: poseDetection.movenet.modelType.MULTIPOSE_LIGHTNING, enableTracking: true, trackerType: poseDetection.TrackerType.BoundingBox, minPoseScore: 0.2 });
+  fgMsg(''); return FG.det;
+}
+const fgMsg = t => { const m = $('fgMsg'); m.textContent = t || ''; m.style.display = t ? '' : 'none'; };
+try { FG.zone = JSON.parse(localStorage.getItem('fence-zone-v1') || '[]'); } catch (e) {}
+async function fenceOpen() {
+  $('fence').classList.add('open'); fgLog();
+  try { await fgLoad(); } catch (e) { fgMsg('Could not load the pose AI — check your internet connection'); return; }
+  if (!FG.src) fgCamera();
+}
+function fenceClose() { if (FG.rec) FG.rec.stop(); fgStopSrc(); $('fence').classList.remove('open'); }
+function fgStopSrc() {
+  cancelAnimationFrame(FG.raf); FG.raf = 0; if (FG.stream) { FG.stream.getTracks().forEach(t => t.stop()); FG.stream = null; }
+  const v = $('fgVideo'); v.pause(); if (v.src && v.src.startsWith('blob:')) URL.revokeObjectURL(v.src); FG.src = null;
+}
+async function fgCamera() {
+  fgStopSrc();
+  try { FG.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); }
+  catch (e) { fgMsg('Camera blocked — allow camera access, or pick a video'); return; }
+  const v = $('fgVideo'); v.srcObject = FG.stream; v.removeAttribute('src'); v.loop = false; await v.play().catch(() => {}); FG.src = 'camera'; fgBegin();
+}
+function fgFile(f) { fgStopSrc(); const v = $('fgVideo'); v.srcObject = null; v.src = URL.createObjectURL(f); v.loop = true; v.onloadeddata = () => { v.play().catch(() => {}); FG.src = 'file'; fgBegin(); }; }
+function fgBegin() { FG.people = {}; FG.hist = []; const loop = () => { FG.raf = requestAnimationFrame(loop); fgFrame(); }; loop(); }
+function fgFrame() {
+  const v = $('fgVideo'), c = $('fgCanvas'); if (!v.videoWidth) return;
+  if (c.width !== v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; }
+  const g = c.getContext('2d'); g.drawImage(v, 0, 0, c.width, c.height);
+  if (FG.det && !FG.busy && !v.paused && !FG.drawing) {
+    FG.busy = true; const t = performance.now() / 1000;
+    FG.det.estimatePoses(v, { maxPoses: 6, flipHorizontal: false }, t * 1e6).then(poses => { fgUpdate(poses, t); const dt = t - FG.lastT; FG.lastT = t; if (dt > 0) FG.fps = FG.fps * 0.8 + 0.2 / dt; }).catch(() => {}).finally(() => { FG.busy = false; });
+  }
+  fgDraw(g, c.width, c.height);
+}
+const FG_KP = n => n;   // MoveNet keypoint order: 0 nose,5/6 shoulders,11/12 hips,13/14 knees,15/16 ankles
+const fgPt = (p, i) => p.keypoints[i] && p.keypoints[i].score > 0.25 ? p.keypoints[i] : null;
+function fgInZone(x, y) {
+  const z = FG.zone; if (z.length < 3) return true;           // no zone drawn: whole picture counts
+  const W = $('fgCanvas').width, H = $('fgCanvas').height; let inside = false;
+  for (let i = 0, j = z.length - 1; i < z.length; j = i++) { const xi = z[i][0] * W, yi = z[i][1] * H, xj = z[j][0] * W, yj = z[j][1] * H; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside; }
+  return inside;
+}
+// lift = how far the feet are above this person's own ground line, measured in body heights
+function fgUpdate(poses, t) {
+  const seen = new Set();
+  for (const p of poses) {
+    const id = p.id ?? Math.random(), la = fgPt(p, 15), ra = fgPt(p, 16), top = fgPt(p, 0) || fgPt(p, 5) || fgPt(p, 6);
+    if (!(la || ra) || !top) continue;
+    const footY = la && ra ? (la.y + ra.y) / 2 : (la || ra).y, footX = la && ra ? (la.x + ra.x) / 2 : (la || ra).x;
+    const bodyH = Math.max(20, footY - top.y) * (fgPt(p, 0) ? 1.08 : 1.25);
+    let P = FG.people[id];
+    if (!P) P = FG.people[id] = { id, n: Object.keys(FG.people).length + 1, ground: footY, H: bodyH, lift: 0, over: 0, state: 'WALKING', last: t, box: p.box, peak: 0, start: t };
+    const dt = Math.min(0.5, t - P.last); P.last = t; seen.add(id);
+    P.H = P.H * 0.9 + bodyH * 0.1;                                                     // smoothed body height
+    if (footY >= P.ground) P.ground = footY; else if (P.lift < FG_THR()) P.ground += (footY - P.ground) * Math.min(1, dt / 2.5);   // freeze the ground line while the feet are up   // ground follows down fast, up slowly
+    P.lift = Math.max(0, (P.ground - footY) / P.H); P.peak = Math.max(P.peak, P.lift);
+    P.kp = p.keypoints; P.foot = [footX, footY];
+    const b = p.box; if (b) P.box = [b.xMin * (b.width <= 1 ? $('fgCanvas').width : 1), b.yMin * (b.height <= 1 ? $('fgCanvas').height : 1), b.width * (b.width <= 1 ? $('fgCanvas').width : 1), b.height * (b.height <= 1 ? $('fgCanvas').height : 1)];
+    const inZone = fgInZone(footX, footY);
+    if (P.lift > FG_THR() && inZone) P.over += dt; else P.over = Math.max(0, P.over - dt * 2);   // hysteresis
+    const was = P.state; P.state = P.over >= FG_HOLD() ? 'CLIMBING' : P.lift > FG_THR() && inZone ? 'LIFTING' : 'WALKING';
+    if (P.state === 'CLIMBING' && was !== 'CLIMBING') fgAlarm(P);
+  }
+  for (const id in FG.people) if (!seen.has(+id) && !seen.has(id) && t - FG.people[id].last > 2) delete FG.people[id];
+  const ppl = Object.values(FG.people).filter(P => t - P.last < 0.6), top = ppl.reduce((m, P) => Math.max(m, P.lift), 0);
+  FG.alert = ppl.some(P => P.state === 'CLIMBING');
+  FG.hist.push([t, top]); while (FG.hist.length && t - FG.hist[0][0] > 15) FG.hist.shift();
+  const bar = $('fgBar'); bar.textContent = FG.alert ? '⚠ INTRUSION — CLIMBING' : 'NO INTRUSION'; bar.className = 'fgbar' + (FG.alert ? ' on' : '');
+  $('fgLift').textContent = top.toFixed(2); $('fgRatio').textContent = (top / FG_THR()).toFixed(1) + '×'; $('fgPeople').textContent = ppl.length;
+  $('fgHoldV').textContent = Math.max(0, ...ppl.map(P => P.over)).toFixed(1) + ' s';
+  fgHist();
+}
+function fgAlarm(P) {
+  const now = Date.now(); if (now - FG.lastAlert < 4000) return; FG.lastAlert = now;
+  const c = $('fgCanvas'), s = document.createElement('canvas'), k = 360 / c.width; s.width = 360; s.height = c.height * k; s.getContext('2d').drawImage(c, 0, 0, s.width, s.height);
+  FG.log.unshift({ t: now, who: P.n, peak: +P.peak.toFixed(2), img: s.toDataURL('image/jpeg', 0.6) }); FG.log = FG.log.slice(0, 20); fgLog();
+  if ($('fgSound').checked) { try { const a = new (window.AudioContext || window.webkitAudioContext)(); [0, 0.25, 0.5].forEach(d => { const o = a.createOscillator(), gn = a.createGain(); o.type = 'square'; o.frequency.value = 880; gn.gain.value = 0.15; o.connect(gn); gn.connect(a.destination); o.start(a.currentTime + d); o.stop(a.currentTime + d + 0.18); }); } catch (e) {} }
+  if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
+  if ($('fgNotify').checked && window.Notification && Notification.permission === 'granted') { try { new Notification('Fence Guard', { body: `Person #${P.n} is climbing the fence` }); } catch (e) {} }
+}
+function fgDraw(g, W, H) {
+  const s = W / 640;
+  if (FG.zone.length) {                                                              // fence zone
+    g.beginPath(); FG.zone.forEach(([x, y], i) => i ? g.lineTo(x * W, y * H) : g.moveTo(x * W, y * H)); if (!FG.drawing) g.closePath();
+    g.fillStyle = FG.alert ? 'rgba(255,59,48,.18)' : 'rgba(10,132,255,.14)'; if (FG.zone.length > 2) g.fill(); g.strokeStyle = FG.alert ? '#ff453a' : '#0a84ff'; g.lineWidth = 3 * s; g.stroke();
+    FG.zone.forEach(([x, y]) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(x * W, y * H, 5 * s, 0, 7); g.fill(); });
+  }
+  const now = performance.now() / 1000, bones = [[5, 7], [7, 9], [6, 8], [8, 10], [5, 6], [5, 11], [6, 12], [11, 12], [11, 13], [13, 15], [12, 14], [14, 16]];
+  for (const P of Object.values(FG.people)) {
+    if (now - P.last > 0.6 || !P.kp) continue;
+    const col = P.state === 'CLIMBING' ? '#ff453a' : P.state === 'LIFTING' ? '#ffb000' : '#3ddc84';
+    g.strokeStyle = '#5ac8fa'; g.lineWidth = 2.5 * s;
+    for (const [a, b] of bones) { const A = P.kp[a], B = P.kp[b]; if (A.score > 0.25 && B.score > 0.25) { g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke(); } }
+    if (P.box) { g.strokeStyle = col; g.lineWidth = 2 * s; g.strokeRect(...P.box); }
+    g.strokeStyle = '#0a84ff'; g.lineWidth = 2 * s; g.beginPath(); g.moveTo(P.foot[0] - 30 * s, P.ground); g.lineTo(P.foot[0] + 30 * s, P.ground); g.stroke();   // ground line
+    if (P.lift > 0.05) { g.strokeStyle = col; g.beginPath(); g.moveTo(P.foot[0], P.ground); g.lineTo(P.foot[0], P.foot[1]); g.stroke(); }
+    const bx = P.box ? P.box[0] : P.foot[0] - 40 * s, by = P.box ? P.box[1] : P.foot[1] - P.H;
+    g.fillStyle = col; g.fillRect(bx, by - 46 * s, 112 * s, 44 * s); g.fillStyle = '#fff';
+    g.font = `bold ${10 * s}px -apple-system,sans-serif`; g.fillText('PERSON #' + P.n, bx + 6 * s, by - 33 * s);
+    g.font = `bold ${15 * s}px -apple-system,sans-serif`; g.fillText(P.state, bx + 6 * s, by - 17 * s);
+    g.font = `${10 * s}px -apple-system,sans-serif`; g.fillText(`lift ${P.lift.toFixed(2)} H`, bx + 6 * s, by - 6 * s);
+  }
+  if (FG.alert) { g.strokeStyle = '#ff453a'; g.lineWidth = 10 * s; g.strokeRect(0, 0, W, H); }
+  g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(8 * s, H - 26 * s, 150 * s, 20 * s); g.fillStyle = '#fff'; g.font = `${11 * s}px -apple-system,sans-serif`; g.fillText(`AI ${FG.fps.toFixed(0)} fps${FG.rec ? '  ● REC' : ''}`, 14 * s, H - 12 * s);
+}
+function fgHist() {
+  const c = $('fgHist'), g = c.getContext('2d'), W = c.width = c.clientWidth * 2, H = c.height = c.clientHeight * 2; g.clearRect(0, 0, W, H);
+  const thr = FG_THR(), max = Math.max(thr * 2.5, 0.1), y = v => H - (v / max) * (H - 6) - 3;
+  g.strokeStyle = '#ff453a'; g.setLineDash([8, 6]); g.lineWidth = 2; g.beginPath(); g.moveTo(0, y(thr)); g.lineTo(W, y(thr)); g.stroke(); g.setLineDash([]);
+  if (FG.hist.length < 2) return; const t1 = FG.hist.at(-1)[0];
+  g.strokeStyle = FG.alert ? '#ff453a' : '#3ddc84'; g.lineWidth = 3; g.beginPath();
+  FG.hist.forEach(([t, v], i) => { const x = W - (t1 - t) / 15 * W; i ? g.lineTo(x, y(v)) : g.moveTo(x, y(v)); }); g.stroke();
+}
+function fgLog() {
+  const box = $('fgLog'); box.innerHTML = FG.log.length ? '' : '<div class="fgnone">No climbing detected yet</div>';
+  for (const l of FG.log) { const d = document.createElement('div'); d.className = 'fgev'; d.innerHTML = `<img src="${l.img}" alt=""><div><b>Person #${l.who} climbing</b><span>${new Date(l.t).toLocaleTimeString()} · peak lift ${l.peak} H</span></div>`; box.appendChild(d); }
+}
+// draw the fence zone: tap points on the picture, then Done
+function fgTap(e) {
+  if (!FG.drawing) return; const c = $('fgCanvas'), r = c.getBoundingClientRect(), p = e.changedTouches ? e.changedTouches[0] : e;
+  const sc = Math.min(r.width / c.width, r.height / c.height), ox = (r.width - c.width * sc) / 2, oy = (r.height - c.height * sc) / 2;
+  const x = (p.clientX - r.left - ox) / sc / c.width, y = (p.clientY - r.top - oy) / sc / c.height; if (x < 0 || y < 0 || x > 1 || y > 1) return;
+  FG.zone.push([+x.toFixed(4), +y.toFixed(4)]); e.preventDefault();
+}
+$('fenceClose').addEventListener('click', fenceClose);
+$('fgCam').addEventListener('click', fgCamera);
+$('fgVid').addEventListener('click', () => $('fgInput').click());
+$('fgInput').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) fgFile(f); });
+$('fgZone').addEventListener('click', () => {
+  const b = $('fgZone');
+  if (!FG.drawing) { FG.drawing = true; FG.zone = []; b.textContent = '✓ Done zone'; b.classList.add('on'); fgMsg('Tap around the fence to draw the zone, then press ✓ Done'); setTimeout(() => fgMsg(''), 3000); }
+  else { FG.drawing = false; if (FG.zone.length < 3) FG.zone = []; b.textContent = '✏️ Fence zone'; b.classList.remove('on'); try { localStorage.setItem('fence-zone-v1', JSON.stringify(FG.zone)); } catch (e) {} }
+});
+$('fgZoneClear').addEventListener('click', () => { FG.zone = []; FG.drawing = false; $('fgZone').textContent = '✏️ Fence zone'; $('fgZone').classList.remove('on'); try { localStorage.removeItem('fence-zone-v1'); } catch (e) {} });
+$('fgCanvas').addEventListener('click', fgTap);
+$('fgNotify').addEventListener('change', e => { if (e.target.checked && window.Notification && Notification.permission !== 'granted') Notification.requestPermission(); });
+$('fgThr').addEventListener('input', () => $('fgThrV').textContent = FG_THR().toFixed(2) + ' H');
+$('fgHold').addEventListener('input', () => $('fgHoldS').textContent = FG_HOLD().toFixed(1) + ' s');
+$('fgRec').addEventListener('click', () => {
+  const btn = $('fgRec'); if (FG.rec) { FG.rec.stop(); return; }
+  const c = $('fgCanvas'); if (!c.captureStream || !window.MediaRecorder) { fgMsg('Recording is not supported here'); return; }
+  const type = ['video/mp4', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || ''; const ch = [];
+  FG.rec = new MediaRecorder(c.captureStream(20), type ? { mimeType: type } : undefined); FG.rec.ondataavailable = e => e.data.size && ch.push(e.data);
+  FG.rec.onstop = () => { const blob = new Blob(ch, { type: FG.rec.mimeType || 'video/mp4' }); FG.rec = null; btn.textContent = '⏺ Record'; btn.classList.remove('on'); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'fence_guard.' + (blob.type.includes('mp4') ? 'mp4' : 'webm'); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); };
+  FG.rec.start(500); btn.textContent = '⏹ Stop'; btn.classList.add('on');
+});
+
 $('speedClose').addEventListener('click', speedClose);
 $('spdCam').addEventListener('click', () => spdStartCamera());
 $('spdFile').addEventListener('click', () => $('spdInput').click());
@@ -1702,7 +1884,7 @@ spdC.addEventListener('mousedown', e => spdPointer(e, 'start')); addEventListene
 
 function openHome(how) {
   ++loopId; mode = 'home';
-  snakePause(); spPause(); kartClose(); if ($('speed').classList.contains('open')) speedClose(); if ($('expiry').classList.contains('open')) expiryClose(); if ($('trader').classList.contains('open')) traderClose(); if ($('messages').classList.contains('open')) messagesClose(); if ($('camera').classList.contains('open')) cameraClose();
+  snakePause(); spPause(); kartClose(); if ($('speed').classList.contains('open')) speedClose(); if ($('expiry').classList.contains('open')) expiryClose(); if ($('trader').classList.contains('open')) traderClose(); if ($('messages').classList.contains('open')) messagesClose(); if ($('camera').classList.contains('open')) cameraClose(); if ($('fence').classList.contains('open')) fenceClose();
   $('space').classList.remove('open');
   $('ttt').classList.remove('open'); $('calc').classList.remove('open'); $('snake').classList.remove('open');
   const d = new Date(), h = d.getHours();
