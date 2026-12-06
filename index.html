@@ -178,6 +178,42 @@ h1{font-size:26px;font-weight:600;text-align:center}
 .trdctl{display:flex;gap:8px}.trdctl button,.trdset button{flex:1;background:#ffffff1c;border:0;color:#fff;font:600 14px -apple-system,sans-serif;padding:11px;border-radius:12px}#trdCloseAll{background:#ff453a;color:#fff}
 .trdset{background:#ffffff0d;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:#ffffffb0;margin-bottom:calc(env(safe-area-inset-bottom) + 16px)}.trdset input,.trdset select{background:#ffffff1c;border:0;color:#fff;border-radius:10px;padding:9px;font-size:15px;color-scheme:dark}.trdset b{color:#fff;font-size:14px}
 #trdMsg{font-size:12px;color:#ffd23f;text-align:center;min-height:16px}
+/* Messages */
+.msgview{padding:0!important;gap:0!important;background:#000!important}.msgview .avbar{padding-left:16px;padding-right:16px}
+.msghead{display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;padding:0 16px}.msghead h2{margin:4px 0 8px;font:700 32px -apple-system,sans-serif}.msghead button{background:none;border:0;color:#0a84ff;font-size:28px}
+#msgNewBox{display:none;width:100%;box-sizing:border-box;padding:0 16px 10px;gap:8px;flex-direction:column}#msgNewBox.show{display:flex}
+#msgNewBox input,#msgKey{background:#1c1c1e;border:0;color:#fff;border-radius:10px;padding:10px;font-size:16px}#msgNewBox button,#msgKeySave{background:#0a84ff;border:0;color:#fff;border-radius:10px;padding:10px;font-weight:600;font-size:15px}
+#msgThreads{width:100%;flex:1;overflow-y:auto}.msgthread{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-bottom:1px solid #ffffff14;padding:10px 16px;color:#fff;text-align:left}
+.msgthread .av{width:46px;height:46px;border-radius:50%;background:linear-gradient(#8e8e93,#636366);display:flex;align-items:center;justify-content:center;font:600 20px -apple-system,sans-serif;flex:none}.msgthread .av.ai{background:linear-gradient(135deg,#5e5ce6,#bf5af2)}
+.msgthread .tx{flex:1;min-width:0}.msgthread b{display:block;font-size:16px}.msgthread span{display:block;font-size:14px;color:#8e8e93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.msgthread em{font-style:normal;font-size:13px;color:#8e8e93;align-self:flex-start;margin-top:4px}
+#msgChat{position:absolute;inset:0;background:#000;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .3s;z-index:2}#msgChat.show{transform:none}
+.msgbar{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 12px 8px;border-bottom:1px solid #ffffff14;background:#121214}.msgbar button{background:none;border:0;color:#0a84ff;font-size:16px}.msgbar div{flex:1;text-align:center}.msgbar b{display:block;font-size:16px}.msgbar span{font-size:12px;color:#8e8e93}
+#msgKeyRow{padding:8px 12px;display:flex;gap:8px;background:#1c1c1e}#msgKeyRow input{flex:1}
+#msgBubbles{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px}.bub{max-width:76%;padding:8px 13px;border-radius:18px;font-size:16px;line-height:1.35;white-space:pre-wrap;word-wrap:break-word;unicode-bidi:plaintext}
+.bub.me{align-self:flex-end;background:#0a84ff;color:#fff;border-bottom-right-radius:5px}.bub.them{align-self:flex-start;background:#26252a;color:#fff;border-bottom-left-radius:5px}.bub.err{background:#3a1d1d;color:#ff9f9a}.bub.typing{color:#8e8e93;letter-spacing:2px}
+.msgcomp{display:flex;gap:8px;padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);border-top:1px solid #ffffff14;background:#121214}.msgcomp textarea{flex:1;resize:none;background:#1c1c1e;border:1px solid #ffffff22;color:#fff;border-radius:20px;padding:9px 14px;font:16px -apple-system,sans-serif;max-height:110px}
+.msgcomp button{width:36px;height:36px;border-radius:50%;border:0;background:#0a84ff;color:#fff;font-size:18px;align-self:flex-end}
+/* Camera */
+.camview{padding:0!important;gap:0!important;background:#000!important;justify-content:space-between}
+.camtop{display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + 10px) 16px 8px;z-index:2}.camtop button{background:#ffffff1f;border:0;color:#fff;border-radius:16px;padding:7px 12px;font:600 14px -apple-system,sans-serif}
+.camstage{position:relative;flex:1;width:100%;overflow:hidden;background:#000}#camVideo{width:100%;height:100%;object-fit:cover}#camVideo.mirror{transform:scaleX(-1)}
+#camGridLines{position:absolute;inset:0;pointer-events:none;display:none;background:linear-gradient(90deg,transparent 33.1%,#fff6 33.3%,transparent 33.5%,transparent 66.5%,#fff6 66.7%,transparent 66.9%),linear-gradient(transparent 33.1%,#fff6 33.3%,transparent 33.5%,transparent 66.5%,#fff6 66.7%,transparent 66.9%)}#camGridLines.show{display:block}
+#camFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#camFlash.go{animation:camfl .35s}@keyframes camfl{0%{opacity:.9}100%{opacity:0}}
+#camCount{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:200 120px -apple-system,sans-serif;color:#fff;text-shadow:0 0 20px #000}
+#camRecT{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#ff3b30;color:#fff;border-radius:6px;padding:3px 8px;font:600 15px ui-monospace,monospace}
+#camMsg{position:absolute;left:10%;right:10%;top:45%;text-align:center;color:#ffd23f;font-size:14px}
+#camModes{display:flex;justify-content:center;gap:22px;padding:10px 0 4px;width:100%}#camModes button{background:none;border:0;color:#fff;font:600 14px -apple-system,sans-serif;letter-spacing:1px}#camModes button.on{color:#ffd60a}
+.cambot{display:flex;justify-content:space-around;align-items:center;width:100%;padding:8px 0 calc(env(safe-area-inset-bottom) + 18px)}
+#camThumb{width:52px;height:52px;border-radius:10px;overflow:hidden;background:#1c1c1e;border:2px solid #ffffff40;padding:0}#camThumb img,#camThumb video{width:100%;height:100%;object-fit:cover}
+#camShutter{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:#fff;box-shadow:inset 0 0 0 3px #000;transition:.15s}#camShutter:active{transform:scale(.93)}
+.camvideo #camShutter{background:#ff3b30}#camShutter.rec{background:#ff3b30;border-radius:30%;transform:scale(.8)}
+#camFlip{width:52px;height:52px;border-radius:50%;border:0;background:#ffffff26;color:#fff;font-size:22px}
+#camGal,#camView{position:absolute;inset:0;background:#000;display:none;flex-direction:column;z-index:3}#camGal.show,#camView.show{display:flex}
+.cambar{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px}.cambar button{background:none;border:0;color:#0a84ff;font-size:16px}.cambar b{font-size:17px}
+#camGrid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;align-content:start}#camGrid button{position:relative;aspect-ratio:1;border:0;padding:0;background:#111;overflow:hidden}#camGrid img,#camGrid video{width:100%;height:100%;object-fit:cover}#camGrid span{position:absolute;right:6px;bottom:4px;color:#fff;font-size:13px;text-shadow:0 0 4px #000}
+.camnone{grid-column:1/-1;text-align:center;color:#8e8e93;padding:40px 20px}
+#camViewMedia{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden}#camViewMedia img,#camViewMedia video{max-width:100%;max-height:100%}
+.camacts{display:flex;justify-content:space-around;padding:12px 0 calc(env(safe-area-inset-bottom) + 14px)}.camacts button{background:none;border:0;color:#0a84ff;font-size:16px}#camDelete{color:#ff453a}
 .kartview{padding:0;background:#07080d;gap:0}
 #racerFrame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 .kdone[hidden]{display:none}
@@ -326,6 +362,27 @@ h1{font-size:26px;font-weight:600;text-align:center}
       <input id="trdTok" placeholder="API token" autocomplete="off" spellcheck="false">
       <select id="trdEnv"><option value="practice">Practice (demo money)</option><option value="live">Live (real money)</option></select>
       <button id="trdSave">Save &amp; connect</button></div>
+  </div>
+  <div class="appview msgview" id="messages">
+    <div class="avbar"><span></span><b></b><button id="messagesClose">Done</button></div>
+    <div class="msghead"><h2>Messages</h2><button id="msgNew" aria-label="New message">✎</button></div>
+    <div id="msgNewBox"><input id="msgNewName" placeholder="Name"><input id="msgNewPhone" placeholder="Phone number" type="tel" inputmode="tel"><button id="msgNewGo">Start SMS conversation</button></div>
+    <div id="msgThreads"></div>
+    <div id="msgChat">
+      <div class="msgbar"><button id="msgBack">‹ Back</button><div><b id="msgTitle"></b><span id="msgSub"></span></div><button id="msgDel">Delete</button></div>
+      <div id="msgKeyRow" style="display:none"><input id="msgKey" placeholder="Paste free Gemini key (aistudio.google.com/apikey)" autocomplete="off"><button id="msgKeySave">Save</button></div>
+      <div id="msgBubbles"></div>
+      <div class="msgcomp"><textarea id="msgInput" rows="1" placeholder="Message" dir="auto"></textarea><button id="msgSendBtn" aria-label="Send">↑</button></div>
+    </div>
+  </div>
+  <div class="appview camview" id="camera">
+    <div class="camtop"><button id="cameraClose">✕</button><button id="camTimer" data-s="0">⏱ Off</button><button id="camGrid2">▦ Grid</button></div>
+    <div class="camstage"><video id="camVideo" playsinline muted></video><div id="camGridLines"></div><div id="camFlash"></div><div id="camCount" style="display:none"></div><div id="camRecT" style="display:none">00:00</div><div id="camMsg"></div></div>
+    <div id="camModes"><button data-m="video">VIDEO</button><button data-m="photo" class="on">PHOTO</button></div>
+    <div class="cambot"><button id="camThumb" aria-label="Gallery"></button><button id="camShutter" aria-label="Take photo"></button><button id="camFlip" aria-label="Switch camera">⟲</button></div>
+    <div id="camGal"><div class="cambar"><button id="camGalBack">‹ Back</button><b>Photos</b><span style="width:50px"></span></div><div id="camGrid"></div></div>
+    <div id="camView"><div class="cambar"><button id="camViewBack">‹ All Photos</button><b id="camViewDate" style="font-size:13px;font-weight:500"></b><span style="width:50px"></span></div><div id="camViewMedia"></div>
+      <div class="camacts"><button id="camShare">⬆️ Save / Share</button><button id="camDelete">🗑 Delete</button></div></div>
   </div>
   <div class="sheet" id="sheet"><div class="sheetbox">
     <b>Face ID &amp; Passcode</b>
@@ -592,6 +649,9 @@ $('sHome').addEventListener('click', e => {
   if (a.dataset.app === 'Speed Cam') { speedOpen(); return; }
   if (a.dataset.app === 'Expiry Scan') { expiryOpen(); return; }
   if (a.dataset.app === 'Auto Trader') { traderOpen(); return; }
+  if (a.dataset.app === 'Messages') { messagesOpen(); return; }
+  if (a.dataset.app === 'Camera') { cameraOpen(false); return; }
+  if (a.dataset.app === 'Photos') { cameraOpen(true); return; }
   const t = $('toast'); t.textContent = a.dataset.app + ' opened'; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1200);
 });
@@ -1486,6 +1546,149 @@ $('trdCloseAll').addEventListener('click', async () => {
   catch (e) { $('trdMsg').textContent = 'Close failed: ' + e.message; }
 });
 
+/* ---------- Messages: AI assistant chat (Gemini) + SMS threads that hand off to the iPhone Messages app ---------- */
+const MSG = { threads: [], cur: null, busy: false };
+const MSG_KEY = 'msgs-v1';
+const msgLoad = () => { try { MSG.threads = JSON.parse(localStorage.getItem(MSG_KEY) || '[]'); } catch (e) { MSG.threads = []; } if (!MSG.threads.some(t => t.ai)) MSG.threads.unshift({ id: 'ai', ai: true, name: 'AI Assistant ✨', msgs: [{ me: false, text: 'Hi! Ask me anything — I reply using your free Gemini key.', t: Date.now() }] }); };
+const msgSave = () => { try { localStorage.setItem(MSG_KEY, JSON.stringify(MSG.threads)); } catch (e) {} };
+const msgEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const msgTime = t => { const d = new Date(t), now = new Date(); return d.toDateString() === now.toDateString() ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { month: 'short', day: 'numeric' }); };
+function messagesOpen() { msgLoad(); msgList(); $('messages').classList.add('open'); }
+function messagesClose() { $('messages').classList.remove('open'); MSG.cur = null; $('msgChat').classList.remove('show'); }
+function msgList() {
+  const box = $('msgThreads'); box.innerHTML = '';
+  MSG.threads.slice().sort((a, b) => (b.ai - a.ai) || ((b.msgs.at(-1) || {}).t || 0) - ((a.msgs.at(-1) || {}).t || 0)).forEach(th => {
+    const last = th.msgs.at(-1), el = document.createElement('button'); el.className = 'msgthread';
+    el.innerHTML = `<div class="av ${th.ai ? 'ai' : ''}">${th.ai ? '✨' : msgEsc((th.name || '?')[0].toUpperCase())}</div><div class="tx"><b>${msgEsc(th.name)}</b><span>${last ? msgEsc(last.text.slice(0, 60)) : (th.phone ? 'SMS · ' + msgEsc(th.phone) : '')}</span></div><em>${last ? msgTime(last.t) : ''}</em>`;
+    el.onclick = () => msgOpenThread(th.id); box.appendChild(el);
+  });
+}
+function msgOpenThread(id) {
+  MSG.cur = MSG.threads.find(t => t.id === id); if (!MSG.cur) return;
+  $('msgTitle').textContent = MSG.cur.name; $('msgSub').textContent = MSG.cur.ai ? (expAiKey() ? 'Gemini AI' : 'Needs your Gemini key') : 'SMS · ' + MSG.cur.phone;
+  $('msgDel').style.display = MSG.cur.ai ? 'none' : ''; $('msgKeyRow').style.display = MSG.cur.ai && !expAiKey() ? '' : 'none';
+  $('msgChat').classList.add('show'); msgRender(); setTimeout(() => $('msgInput').focus(), 300);
+}
+function msgRender() {
+  const box = $('msgBubbles'); box.innerHTML = '';
+  for (const m of MSG.cur.msgs) { const b = document.createElement('div'); b.className = 'bub ' + (m.me ? 'me' : 'them') + (m.err ? ' err' : ''); b.textContent = m.text; box.appendChild(b); }
+  if (MSG.busy && MSG.cur.ai) { const b = document.createElement('div'); b.className = 'bub them typing'; b.textContent = '•••'; box.appendChild(b); }
+  box.scrollTop = box.scrollHeight;
+}
+async function msgSend() {
+  const inp = $('msgInput'), text = inp.value.trim(); if (!text || !MSG.cur || MSG.busy) return;
+  const th = MSG.cur; th.msgs.push({ me: true, text, t: Date.now() }); inp.value = ''; msgSave(); msgRender();
+  if (!th.ai) { location.href = `sms:${th.phone.replace(/[^\d+]/g, '')}&body=${encodeURIComponent(text)}`; return; }   // real SMS: iPhone Messages opens with the text ready
+  const key = expAiKey(); if (!key) { th.msgs.push({ me: false, err: true, text: 'Add your free Gemini key above to get replies.', t: Date.now() }); $('msgKeyRow').style.display = ''; msgSave(); msgRender(); return; }
+  MSG.busy = true; msgRender();
+  try {
+    const hist = th.msgs.filter(m => !m.err).slice(-20).map(m => ({ role: m.me ? 'user' : 'model', parts: [{ text: m.text }] }));
+    while (hist.length && hist[0].role === 'model') hist.shift();
+    let reply = '';
+    for (let attempt = 0; attempt < 2 && !reply; attempt++) {
+      const model = await expModel(key, attempt > 0);
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: 'You are a friendly, helpful assistant inside a phone messaging app. Reply briefly like a text message, in the same language the user writes in (Tunisian Arabic, Arabic, French or English). No markdown.' }] }, contents: hist, generationConfig: { temperature: 0.7, maxOutputTokens: 800 } }) });
+      if (res.status === 404 && attempt === 0) continue;
+      const j = await res.json(); if (!res.ok) throw new Error((j.error && j.error.message) || 'error ' + res.status);
+      reply = ((j.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join('').trim() || '(no reply)';
+    }
+    th.msgs.push({ me: false, text: reply, t: Date.now() });
+  } catch (e) { th.msgs.push({ me: false, err: true, text: 'Could not reply: ' + String(e.message || e).slice(0, 120), t: Date.now() }); }
+  MSG.busy = false; msgSave(); if (MSG.cur === th) msgRender();
+}
+$('messagesClose').addEventListener('click', messagesClose);
+$('msgBack').addEventListener('click', () => { $('msgChat').classList.remove('show'); MSG.cur = null; msgList(); });
+$('msgSendBtn').addEventListener('click', msgSend);
+$('msgInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); msgSend(); } });
+$('msgNew').addEventListener('click', () => { $('msgNewBox').classList.toggle('show'); $('msgNewName').focus(); });
+$('msgNewGo').addEventListener('click', () => {
+  const name = $('msgNewName').value.trim(), phone = $('msgNewPhone').value.trim(); if (!phone.replace(/\D/g, '')) { $('msgNewPhone').focus(); return; }
+  const th = { id: 's' + Date.now(), name: name || phone, phone, msgs: [] }; MSG.threads.push(th); msgSave();
+  $('msgNewName').value = ''; $('msgNewPhone').value = ''; $('msgNewBox').classList.remove('show'); msgList(); msgOpenThread(th.id);
+});
+$('msgDel').addEventListener('click', () => { if (!MSG.cur || MSG.cur.ai || !confirm('Delete this conversation?')) return; MSG.threads = MSG.threads.filter(t => t !== MSG.cur); msgSave(); $('msgBack').click(); });
+$('msgKeySave').addEventListener('click', () => { const v = $('msgKey').value.trim(); if (!v) return; try { localStorage.setItem(EXP_AIKEY, v); localStorage.removeItem(EXP_AIMODEL); } catch (e) {} $('msgKey').value = ''; $('msgKeyRow').style.display = 'none'; $('msgSub').textContent = 'Gemini AI'; });
+
+/* ---------- Camera + Photos: take photos/videos, keep them in an on-phone gallery, save to the iPhone Photos app via Share ---------- */
+const CAM = { stream: null, facing: 'environment', mode: 'photo', rec: null, chunks: [], db: null, items: [], viewing: null, timer: 0 };
+function camDB() {
+  if (CAM.db) return Promise.resolve(CAM.db);
+  return new Promise((res, rej) => { const r = indexedDB.open('camroll-v1', 1); r.onupgradeneeded = () => r.result.createObjectStore('shots', { keyPath: 'id' }); r.onsuccess = () => { CAM.db = r.result; res(CAM.db); }; r.onerror = () => rej(r.error); });
+}
+async function camTx(mode, fn) { const db = await camDB(); return new Promise((res, rej) => { const tx = db.transaction('shots', mode), st = tx.objectStore('shots'), out = fn(st); tx.oncomplete = () => res(out && out.result); tx.onerror = () => rej(tx.error); }); }
+async function camLoad() { CAM.items = ((await camTx('readonly', st => st.getAll())) || []).sort((a, b) => b.id - a.id); camThumb(); }
+function camThumb() { const t = $('camThumb'), it = CAM.items[0]; t.innerHTML = ''; if (!it) return; const el = document.createElement(it.type === 'video' ? 'video' : 'img'); el.src = URL.createObjectURL(it.blob); el.muted = true; t.appendChild(el); }
+async function camStart() {
+  camStop();
+  try {
+    CAM.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: CAM.facing, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: CAM.mode === 'video' });
+  } catch (e) {
+    try { CAM.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: CAM.facing }, audio: false }); } catch (e2) { $('camMsg').textContent = 'Camera blocked — allow camera access in Settings › Safari › Camera'; return; }
+  }
+  const v = $('camVideo'); v.srcObject = CAM.stream; v.classList.toggle('mirror', CAM.facing === 'user'); await v.play().catch(() => {}); $('camMsg').textContent = '';
+}
+function camStop() { if (CAM.rec) CAM.rec.stop(); if (CAM.stream) { CAM.stream.getTracks().forEach(t => t.stop()); CAM.stream = null; } }
+async function cameraOpen(gallery) { CAM.fromPhotos = !!gallery; $('camera').classList.add('open'); await camLoad().catch(() => {}); if (gallery) camGallery(); else camStart(); }
+function cameraClose() { camStop(); $('camera').classList.remove('open'); $('camGal').classList.remove('show'); $('camView').classList.remove('show'); }
+async function camShoot() {
+  if (CAM.mode === 'video') return camToggleRec();
+  const v = $('camVideo'); if (!v.videoWidth) return;
+  const go = async () => {
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; const g = c.getContext('2d');
+    if (CAM.facing === 'user') { g.translate(c.width, 0); g.scale(-1, 1); }
+    g.drawImage(v, 0, 0); $('camFlash').classList.remove('go'); void $('camFlash').offsetWidth; $('camFlash').classList.add('go');
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+    const it = { id: Date.now(), type: 'photo', blob }; await camTx('readwrite', st => st.put(it)); CAM.items.unshift(it); camThumb();
+  };
+  const secs = +$('camTimer').dataset.s;
+  if (!secs) return go();
+  let n = secs; $('camCount').textContent = n; $('camCount').style.display = '';
+  CAM.timer = setInterval(() => { n--; if (n > 0) $('camCount').textContent = n; else { clearInterval(CAM.timer); $('camCount').style.display = 'none'; go(); } }, 1000);
+}
+function camToggleRec() {
+  const btn = $('camShutter');
+  if (CAM.rec) { CAM.rec.stop(); return; }
+  if (!CAM.stream || !window.MediaRecorder) { $('camMsg').textContent = 'Video recording is not supported here'; return; }
+  const type = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+  CAM.chunks = []; CAM.rec = new MediaRecorder(CAM.stream, type ? { mimeType: type } : undefined);
+  CAM.rec.ondataavailable = e => { if (e.data.size) CAM.chunks.push(e.data); };
+  CAM.rec.onstop = async () => {
+    const blob = new Blob(CAM.chunks, { type: CAM.rec.mimeType || 'video/mp4' }); CAM.rec = null; btn.classList.remove('rec'); clearInterval(CAM.recT); $('camRecT').style.display = 'none';
+    if (blob.size) { const it = { id: Date.now(), type: 'video', blob }; await camTx('readwrite', st => st.put(it)); CAM.items.unshift(it); camThumb(); }
+  };
+  CAM.rec.start(500); btn.classList.add('rec'); const t0 = Date.now(); $('camRecT').style.display = '';
+  CAM.recT = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $('camRecT').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }, 250);
+}
+function camGallery() {
+  const g = $('camGrid'); g.innerHTML = '';
+  if (!CAM.items.length) g.innerHTML = '<div class="camnone">No photos yet — take one with the Camera</div>';
+  CAM.items.forEach(it => { const b = document.createElement('button'); const el = document.createElement(it.type === 'video' ? 'video' : 'img'); el.src = URL.createObjectURL(it.blob); el.muted = true; b.appendChild(el); if (it.type === 'video') b.insertAdjacentHTML('beforeend', '<span>▶</span>'); b.onclick = () => camViewOpen(it); g.appendChild(b); });
+  $('camGal').classList.add('show');
+}
+function camViewOpen(it) {
+  CAM.viewing = it; const box = $('camViewMedia'); box.innerHTML = '';
+  const el = document.createElement(it.type === 'video' ? 'video' : 'img'); el.src = URL.createObjectURL(it.blob); if (it.type === 'video') { el.controls = true; el.playsInline = true; } box.appendChild(el);
+  $('camViewDate').textContent = new Date(it.id).toLocaleString(); $('camView').classList.add('show');
+}
+async function camShare() {
+  const it = CAM.viewing; if (!it) return; const ext = it.type === 'video' ? (it.blob.type.includes('mp4') ? 'mp4' : 'webm') : 'jpg';
+  const file = new File([it.blob], `IMG_${it.id}.${ext}`, { type: it.blob.type || (it.type === 'video' ? 'video/mp4' : 'image/jpeg') });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) {} return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+$('cameraClose').addEventListener('click', cameraClose);
+$('camShutter').addEventListener('click', camShoot);
+$('camFlip').addEventListener('click', () => { if (CAM.rec) return; CAM.facing = CAM.facing === 'user' ? 'environment' : 'user'; camStart(); });
+$('camThumb').addEventListener('click', camGallery);
+$('camModes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || CAM.rec || b.dataset.m === CAM.mode) return; CAM.mode = b.dataset.m; $('camera').classList.toggle('camvideo', CAM.mode === 'video'); $('camModes').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); camStart(); });
+$('camTimer').addEventListener('click', () => { const b = $('camTimer'), s = { 0: 3, 3: 10, 10: 0 }[+b.dataset.s]; b.dataset.s = s; b.textContent = s ? '⏱ ' + s + 's' : '⏱ Off'; });
+$('camGrid2').addEventListener('click', () => $('camGridLines').classList.toggle('show'));
+$('camGalBack').addEventListener('click', () => { if (CAM.fromPhotos) { cameraClose(); return; } $('camGal').classList.remove('show'); if (!CAM.stream) camStart(); });
+$('camViewBack').addEventListener('click', () => { $('camView').classList.remove('show'); camGallery(); });
+$('camShare').addEventListener('click', camShare);
+$('camDelete').addEventListener('click', async () => { const it = CAM.viewing; if (!it || !confirm('Delete this ' + it.type + '?')) return; await camTx('readwrite', st => st.delete(it.id)); CAM.items = CAM.items.filter(x => x !== it); camThumb(); $('camViewBack').click(); });
+
 $('speedClose').addEventListener('click', speedClose);
 $('spdCam').addEventListener('click', () => spdStartCamera());
 $('spdFile').addEventListener('click', () => $('spdInput').click());
@@ -1499,7 +1702,7 @@ spdC.addEventListener('mousedown', e => spdPointer(e, 'start')); addEventListene
 
 function openHome(how) {
   ++loopId; mode = 'home';
-  snakePause(); spPause(); kartClose(); if ($('speed').classList.contains('open')) speedClose(); if ($('expiry').classList.contains('open')) expiryClose(); if ($('trader').classList.contains('open')) traderClose();
+  snakePause(); spPause(); kartClose(); if ($('speed').classList.contains('open')) speedClose(); if ($('expiry').classList.contains('open')) expiryClose(); if ($('trader').classList.contains('open')) traderClose(); if ($('messages').classList.contains('open')) messagesClose(); if ($('camera').classList.contains('open')) cameraClose();
   $('space').classList.remove('open');
   $('ttt').classList.remove('open'); $('calc').classList.remove('open'); $('snake').classList.remove('open');
   const d = new Date(), h = d.getHours();
