@@ -155,7 +155,12 @@ h1{font-size:26px;font-weight:600;text-align:center}
 .expres{width:100%;max-width:560px;background:#ffffff12;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;flex:none}
 .expres img{max-height:160px;max-width:100%;border-radius:8px;align-self:center}
 .expres input,.expres select{background:#ffffff1c;border:0;color:#fff;border-radius:10px;padding:10px;font-size:16px;width:100%;box-sizing:border-box;color-scheme:dark}
-.exprow2{display:flex;gap:8px}.exprow2>*{flex:1}
+.exprow2{display:flex;gap:8px}.exprow2>*{flex:1;min-width:0}
+#expRows{display:flex;flex-direction:column;gap:8px}.expcard{background:#ffffff0d;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.expcard input{background:#ffffff1c;border:0;color:#fff;border-radius:10px;padding:9px;font-size:16px;width:100%;box-sizing:border-box;color-scheme:dark}
+.expcard .del{flex:0 0 40px;background:#ffffff14;border:0;color:#fff;border-radius:10px}.expcard .chips{display:flex;gap:6px;flex-wrap:wrap}
+.expai{margin-top:14px;background:#ffffff0d;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:#ffffffb0}.expai b{color:#fff;font-size:14px}.expai a{color:#5ac8fa}
+.expai input{background:#ffffff1c;border:0;color:#fff;border-radius:10px;padding:9px;font-size:15px;flex:3}.expai button{background:#ffffff1c;border:0;color:#fff;border-radius:10px;padding:9px;font-weight:600}
 #expCands{display:flex;gap:6px;flex-wrap:wrap}.expchip{background:#ffffff1c;border:1px solid #ffffff30;color:#fff;border-radius:20px;padding:7px 11px;font-size:14px}.expchip.on{background:#ffd23f;color:#1a1400;border-color:#ffd23f}
 #expRaw{white-space:pre-wrap;font:11px ui-monospace,monospace;color:#ffffffa0;max-height:120px;overflow:auto}
 .explist{width:100%;max-width:560px;display:flex;flex-direction:column;gap:6px;flex:none;padding-bottom:calc(env(safe-area-inset-bottom) + 16px)}
@@ -281,19 +286,20 @@ h1{font-size:26px;font-weight:600;text-align:center}
   </div>
   <div class="appview expview" id="expiry">
     <div class="avbar"><span></span><b>Expiry Scan</b><button id="expiryClose">Done</button></div>
-    <div class="expstage"><video id="expVideo" playsinline muted></video><div class="expframe"><span>Put the date line inside the frame</span></div></div>
+    <div class="expstage"><video id="expVideo" playsinline muted></video><div class="expframe"><span>Get close to the label or yellow Sysco sticker</span></div></div>
     <div class="expmsg" id="expMsg"></div>
     <div class="expctl"><button id="expScan">🔍 Scan date</button><button id="expPhoto">🖼️ From Photos</button><button id="expCsv">⬇️ CSV</button></div>
     <div class="expres" id="expResult" style="display:none">
       <img id="expShot" alt="">
-      <div id="expCands"></div>
-      <div class="exprow2"><input id="expDate" type="date"><input id="expQty" placeholder="Qty (cases)" inputmode="numeric"></div>
-      <input id="expName" placeholder="Product name (e.g. Sysco Classic Mayo)">
+      <div id="expRows"></div>
       <div class="exprow2"><button class="go" id="expAdd" style="background:#3ddc84;color:#062">✓ Save product</button><button class="go" id="expSkip" style="display:none">Skip ›</button></div>
       <button class="go" id="expRawBtn" style="font-size:12px;padding:6px">Show text read</button><div id="expRaw" style="display:none"></div>
     </div>
     <div class="explist"><div class="expsum"><span id="expSum"></span><button id="expClear">Clear all</button></div><div id="expList"></div>
       <label style="font-size:12px;color:#ffffff90;text-align:center;margin-top:6px">Dates like 03/04/27 mean <select id="expOrder" style="background:#ffffff1c;color:#fff;border:0;border-radius:6px"><option value="MDY">Month/Day (US)</option><option value="DMY">Day/Month</option></select></label>
+      <div class="expai"><b>✨ AI reading (optional, free)</b><span id="expAiState"></span>
+        <span>Reads handwriting, sideways labels, Sysco stickers and several boxes in one photo. Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> and paste it here (it stays on this phone).</span>
+        <div class="exprow2"><input id="expAiKey" placeholder="Paste Gemini API key" autocomplete="off" spellcheck="false"><button id="expAiSave">Save</button><button id="expAiOff">Off</button></div></div>
     </div>
     <input type="file" id="expInput" accept="image/*" multiple hidden>
   </div>
@@ -1129,77 +1135,228 @@ function expParse(raw, order) {
   return out.sort((a, b) => b.score - a.score || b.date - a.date);
 }
 
-const EXP = { stream: null, worker: null, busy: false, items: [], cands: [], queue: [], qTotal: 0 };
-const EXP_KEY = 'expiry-items-v1';
-try { EXP.items = JSON.parse(localStorage.getItem(EXP_KEY) || '[]'); } catch (e) { EXP.items = []; }
-const expSave = () => { try { localStorage.setItem(EXP_KEY, JSON.stringify(EXP.items)); } catch (e) {} };
+const EXP = { stream: null, worker: null, busy: false, items: [], rows: [], queue: [], qTotal: 0, known: {} };
+const EXP_KEY = 'expiry-items-v1', EXP_KNOWN = 'expiry-known-v1', EXP_AIKEY = 'expiry-gemini-key', EXP_AIMODEL = 'expiry-gemini-model';
+try { EXP.items = JSON.parse(localStorage.getItem(EXP_KEY) || '[]'); EXP.known = JSON.parse(localStorage.getItem(EXP_KNOWN) || '{}'); } catch (e) { EXP.items = []; }
+const expSave = () => { try { localStorage.setItem(EXP_KEY, JSON.stringify(EXP.items)); localStorage.setItem(EXP_KNOWN, JSON.stringify(EXP.known)); } catch (e) {} };
+const expAiKey = () => { try { return localStorage.getItem(EXP_AIKEY) || ''; } catch (e) { return ''; } };
 const expMsg = t => { $('expMsg').textContent = t || ''; };
 const expLoadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+const expIso = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+const expNice = iso => new Date(iso + 'T12:00').toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' });
 async function expWorker() {
   if (EXP.worker) return EXP.worker;
   expMsg('Loading the text reader… (first time ~10 MB)');
   if (!window.Tesseract) await expLoadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
   EXP.worker = await Tesseract.createWorker('eng');
-  await EXP.worker.setParameters({ tessedit_pageseg_mode: '11' });   // sparse text: labels have scattered words
-  expMsg('');
   return EXP.worker;
 }
 async function expiryOpen() {
-  $('expiry').classList.add('open'); expRender();
+  $('expiry').classList.add('open'); expRender(); $('expAiKey').value = expAiKey() ? '••••••••' : ''; expAiState();
   try {
     EXP.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
     const v = $('expVideo'); v.srcObject = EXP.stream; await v.play().catch(() => {});
-  } catch (e) { expMsg('Camera blocked — allow camera access, or use 🖼️ Photo'); }
-  expWorker().catch(() => expMsg('Could not load the text reader — check your internet connection'));
+  } catch (e) { expMsg('Camera blocked — allow camera access, or use 🖼️ From Photos'); }
+  if (!expAiKey()) expWorker().catch(() => expMsg('Could not load the text reader — check your internet connection'));
 }
 function expiryClose() {
   if (EXP.stream) { EXP.stream.getTracks().forEach(t => t.stop()); EXP.stream = null; }
   $('expVideo').srcObject = null; $('expiry').classList.remove('open');
 }
-// cut the part inside the yellow frame, make it grey, stretch the contrast and enlarge it so small print reads better
-function expCrop(src, sw, sh, whole) {
-  const fx = whole ? 0 : 0.08, fy = whole ? 0 : 0.30, cw = sw * (1 - 2 * fx), ch = sh * (whole ? 1 : 0.40);
-  const scale = Math.min(2.5, 2400 / cw), c = document.createElement('canvas'); c.width = cw * scale; c.height = ch * scale;
-  const g = c.getContext('2d'); g.drawImage(src, sw * fx, sh * fy, cw, ch, 0, 0, c.width, c.height);
-  const im = g.getImageData(0, 0, c.width, c.height), d = im.data; let lo = 255, hi = 0;
-  for (let i = 0; i < d.length; i += 4) { const y = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; d[i] = y; if (y < lo) lo = y; if (y > hi) hi = y; }
-  const k = 255 / Math.max(40, hi - lo);
-  for (let i = 0; i < d.length; i += 4) { const y = Math.min(255, Math.max(0, (d[i] - lo) * k)); d[i] = d[i + 1] = d[i + 2] = y; }
+// ---- image helpers ----
+// crop (sx,sy,sw,sh), rotate by 0/90/180/270, make grey, stretch the contrast, scale so the long side is `maxDim`
+function expPrep(src, sx, sy, sw, sh, maxDim, rot) {
+  const k = Math.min(3, maxDim / Math.max(sw, sh)), w = Math.round(sw * k), h = Math.round(sh * k), side = rot % 180 !== 0;
+  const c = document.createElement('canvas'); c.width = side ? h : w; c.height = side ? w : h;
+  const g = c.getContext('2d'); g.translate(c.width / 2, c.height / 2); g.rotate(rot * Math.PI / 180); g.drawImage(src, sx, sy, sw, sh, -w / 2, -h / 2, w, h);
+  const im = g.getImageData(0, 0, c.width, c.height), d = im.data, hist = new Uint32Array(256);
+  for (let i = 0; i < d.length; i += 4) { const y = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) | 0; d[i] = y; hist[y]++; }
+  let lo = 0, hi = 255, n = d.length / 4, acc = 0; while (acc + hist[lo] < n * 0.01 && lo < 254) acc += hist[lo++]; acc = 0; while (acc + hist[hi] < n * 0.01 && hi > lo + 1) acc += hist[hi--];
+  const s = 255 / Math.max(30, hi - lo);
+  for (let i = 0; i < d.length; i += 4) { const y = Math.min(255, Math.max(0, (d[i] - lo) * s)); d[i] = d[i + 1] = d[i + 2] = y; }
   g.putImageData(im, 0, 0); return c;
 }
+// find the yellow Sysco stickers: yellow pixels on a small copy, grouped into blobs, biggest first
+function expFindTags(src, W, H) {
+  const s = 800 / Math.max(W, H), w = Math.round(W * s), h = Math.round(H * s), c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(src, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, mask = new Uint8Array(w * h);
+  for (let i = 0, p = 0; p < w * h; i += 4, p++) {
+    const r = d[i] / 255, gg = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+    if (r > 0.6 && gg > 0.55 && b < 0.45 && mx - mn > 0.35 && Math.abs(r - gg) < 0.25) mask[p] = 1;
+  }
+  const seen = new Uint8Array(w * h), blobs = [], st = [];
+  for (let p = 0; p < w * h; p++) {
+    if (!mask[p] || seen[p]) continue;
+    let n = 0, x0 = w, y0 = h, x1 = 0, y1 = 0; st.length = 0; st.push(p); seen[p] = 1;
+    while (st.length) {
+      const q = st.pop(), x = q % w, y = (q / w) | 0; n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const r = Y * w + X;
+        if (mask[r] && !seen[r]) { seen[r] = 1; st.push(r); }
+      }
+    }
+    if (n >= 60) blobs.push({ n, x0: x0 / s, y0: y0 / s, x1: (x1 + 1) / s, y1: (y1 + 1) / s });
+  }
+  return blobs.sort((a, b) => b.n - a.n).slice(0, 4);
+}
+// description line on the sticker ends with the 7-digit Sysco item number: "TORTILLA WRAP PRSSD HT 6.5   5426004"
+function expParseTag(text) {
+  let name = '', code = '';
+  for (const L of expFix(text).split('\n')) {
+    const m = L.match(/([A-Z][A-Z0-9 .,\/&'"-]{5,}?)\s+(\d{7})\b/);
+    if (m && /[A-Z]{3,}/.test(m[1]) && !/#\s*\d|KFC\/TB|SYSCO/.test(m[1])) { name = m[1].replace(/\s{2,}/g, ' ').trim(); code = m[2]; break; }
+  }
+  if (!code) { const m = text.match(/\b(\d{7})\b/); if (m) code = m[1]; }
+  return { name, code };
+}
+async function expOcr(canvas, psm) {
+  const w = await expWorker(); await w.setParameters({ tessedit_pageseg_mode: String(psm) });
+  const { data } = await w.recognize(canvas); return { text: data.text || '', conf: data.confidence || 0 };
+}
+// try the picture straight and turned sideways; keep the reading with the best confidence
+async function expOcrBest(src, x, y, w, h, maxDim, psm, rots) {
+  let best = { text: '', conf: -1, rot: 0 };
+  for (const rot of rots) { const r = await expOcr(expPrep(src, x, y, w, h, maxDim, rot), psm); if (r.conf > best.conf) best = { ...r, rot }; if (best.conf > 75) break; }
+  return best;
+}
+// ---- on-device reading (free, offline after the first load) ----
+async function expLocal(src, W, H, tag) {
+  const say = t => expMsg((tag ? tag + ' — ' : '') + t), rows = [], texts = [];
+  const tags = expFindTags(src, W, H);
+  for (let i = 0; i < Math.min(3, tags.length); i++) {
+    const b = tags[i], bw = b.x1 - b.x0, bh = b.y1 - b.y0, m = Math.max(bw, bh) * 0.25;
+    const x = Math.max(0, b.x0 - m), y = Math.max(0, b.y0 - m), w = Math.min(W, b.x1 + m) - x, h = Math.min(H, b.y1 + m) - y;
+    say(`Reading Sysco sticker ${i + 1}/${Math.min(3, tags.length)}…`);
+    const r = await expOcrBest(src, x, y, w, h, 1400, 6, bw >= bh ? [0, 180] : [90, 270]);
+    texts.push('[Sysco sticker]\n' + r.text.trim()); const t = expParseTag(r.text);
+    if (t.code || t.name) rows.push({ name: EXP.known[t.code] || t.name, code: t.code, cands: [] });
+  }
+  say('Reading dates on the labels…');
+  let cands = [];
+  for (const rot of [0, 90, 270]) {
+    const r = await expOcr(expPrep(src, 0, 0, W, H, 2600, rot), 11); texts.push(`[Whole photo ${rot}°]\n` + r.text.trim());
+    for (const c of expParse(r.text, $('expOrder').value)) if (!cands.some(o => o.iso === c.iso)) cands.push(c);
+    if (cands.some(c => c.kind === 'expiry')) break;
+  }
+  cands.sort((a, b) => b.score - a.score || b.date - a.date);
+  const chips = cands.slice(0, 5).map(c => ({ iso: c.iso, label: (c.kind === 'expiry' ? '⏳ ' : c.kind === 'pack' ? '📦 ' : '📅 ') + expNice(c.iso) + (c.kind === 'pack' ? ' (pack)' : '') }));
+  if (!rows.length) rows.push({ name: '', code: '', cands: [] });
+  rows.forEach(r => { r.cands = chips; r.date = chips[0] ? chips[0].iso : ''; });
+  return { rows, raw: texts.join('\n\n') };
+}
+// ---- AI reading (Google Gemini, free key): reads handwriting, rotated labels and several boxes per photo ----
+async function expModel(key, fresh) {
+  if (!fresh) { try { const m = localStorage.getItem(EXP_AIMODEL); if (m) return m; } catch (e) {} }
+  let pick = 'gemini-2.5-flash';
+  try {
+    const j = await (await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(key))).json();
+    const ok = (j.models || []).filter(m => /flash/.test(m.name) && (m.supportedGenerationMethods || []).includes('generateContent') && !/image|tts|live|audio|embed|exp|thinking|8b/.test(m.name));
+    const ver = n => (n.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1] * 1;
+    ok.sort((a, b) => (/lite|preview/.test(a.name) - /lite|preview/.test(b.name)) || ver(b.name) - ver(a.name));
+    if (ok[0]) pick = ok[0].name.replace('models/', '');
+  } catch (e) {}
+  try { localStorage.setItem(EXP_AIMODEL, pick); } catch (e) {}
+  return pick;
+}
+async function expGemini(src, W, H) {
+  const key = expAiKey(), k = Math.min(1, 2048 / Math.max(W, H)), c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  const data = c.toDataURL('image/jpeg', 0.88).split(',')[1], today = expIso(new Date());
+  const prompt = `Today is ${today}. This photo shows food cases on shelves in a restaurant cooler/freezer (Sysco deliveries).
+For EACH case/box whose label or yellow Sysco sticker you can read, return one object:
+- "name": short product description (from the printed label or the yellow Sysco sticker, e.g. "Tortilla wrap 6.5 in", "KFC white meat chicken popcorn")
+- "sysco_code": the 7-digit Sysco item number that ends the description line on the yellow Sysco sticker ("" if not readable)
+- "printed_date": the printed best before / BBD / meilleur avant / use by / exp date as YYYY-MM-DD ("" if none). Canadian codes: "27 OC 01" = 2027-10-01, "2027 JA 15" = 2027-01-15, "BBD/MA JUN 18 2027" = 2027-06-18
+- "handwritten_date": a date written by hand on the box as YYYY-MM-DD ("" if none); handwriting is month/day/year, e.g. "Mar/16/27" = 2027-03-16
+- "pack_date": a printed packed/production date as YYYY-MM-DD ("" if none)
+Never invent values. Reply with JSON only: {"items":[...]}`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const model = await expModel(key, attempt > 0);
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data } }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } })
+    });
+    if (res.status === 404 && attempt === 0) continue;
+    const j = await res.json(); if (!res.ok) throw new Error((j.error && j.error.message) || 'AI error ' + res.status);
+    const txt = ((j.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join('');
+    const items = (JSON.parse(txt.replace(/^```(json)?|```$/g, '').trim()).items) || [];
+    const okd = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s : '';
+    const rows = items.map(it => {
+      const cands = [];
+      if (okd(it.printed_date)) cands.push({ iso: it.printed_date, label: '⏳ ' + expNice(it.printed_date) + ' (label)' });
+      if (okd(it.handwritten_date) && it.handwritten_date !== it.printed_date) cands.push({ iso: it.handwritten_date, label: '✍️ ' + expNice(it.handwritten_date) + ' (handwritten)' });
+      if (okd(it.pack_date)) cands.push({ iso: it.pack_date, label: '📦 ' + expNice(it.pack_date) + ' (pack)' });
+      const code = String(it.sysco_code || '').replace(/\D/g, '').slice(0, 7);
+      return { name: EXP.known[code] || String(it.name || '').slice(0, 50), code, cands, date: cands[0] ? cands[0].iso : '' };
+    });
+    return { rows, raw: txt };
+  }
+}
+// ---- scanning ----
 async function expScan(img, tag) {
   if (EXP.busy) return; EXP.busy = true; $('expScan').disabled = true;
   try {
-    let c;
-    if (img) c = expCrop(img, img.naturalWidth || img.width, img.naturalHeight || img.height, true);
-    else { const v = $('expVideo'); if (!v.videoWidth) { expMsg('Camera not ready yet'); return; } c = expCrop(v, v.videoWidth, v.videoHeight, false); }
-    $('expShot').src = c.toDataURL('image/jpeg', 0.7);
-    const w = await expWorker(); expMsg((tag ? tag + ' — ' : '') + 'Reading the label…');
-    const { data } = await w.recognize(c);
-    EXP.cands = expParse(data.text, $('expOrder').value);
-    $('expRaw').textContent = data.text.trim().replace(/\n{2,}/g, '\n') || '(no text found)';
-    if (!$('expName').value) { const line = data.text.split('\n').map(s => s.trim()).find(s => /[A-Za-z]{4,}/.test(s) && !EXP_GOOD.test(s.toUpperCase()) && !EXP_BAD.test(s.toUpperCase())); if (line) $('expName').value = line.slice(0, 40); }
-    expShowCands();
-    expMsg((tag ? tag + ' — ' : '') + (EXP.cands.length ? 'Check the date, then Save' + (EXP.queue.length ? ' or Skip' : '') : img ? 'No date found in this photo — type it, or Skip' : 'No date found — move closer, fill the frame with the date line, and try again')); $('expResult').style.display = '';
+    let src, W, H;
+    if (img) { src = img; W = img.naturalWidth || img.width; H = img.naturalHeight || img.height; }
+    else { const v = $('expVideo'); if (!v.videoWidth) { expMsg('Camera not ready yet'); return; } src = document.createElement('canvas'); W = src.width = v.videoWidth; H = src.height = v.videoHeight; src.getContext('2d').drawImage(v, 0, 0); }
+    const pv = document.createElement('canvas'), k = 600 / Math.max(W, H); pv.width = W * k; pv.height = H * k; pv.getContext('2d').drawImage(src, 0, 0, pv.width, pv.height); $('expShot').src = pv.toDataURL('image/jpeg', 0.7);
+    let out = null;
+    if (expAiKey()) {
+      expMsg((tag ? tag + ' — ' : '') + '✨ AI is reading the photo…');
+      try { out = await expGemini(src, W, H); } catch (e) { expMsg('AI failed (' + String(e.message || e).slice(0, 80) + ') — using the on-device reader'); out = null; }
+    }
+    if (!out) out = await expLocal(src, W, H, tag);
+    EXP.rows = out.rows; $('expRaw').textContent = out.raw || '(no text found)';
+    expShowRows();
+    const dated = EXP.rows.filter(r => r.date).length, more = EXP.queue.length ? ' or Skip' : '';
+    expMsg((tag ? tag + ' — ' : '') + (EXP.rows.length && dated ? `Found ${EXP.rows.length} product${EXP.rows.length > 1 ? 's' : ''} — check, then Save${more}` : 'Could not read a date — type it in, then Save' + more));
   } catch (e) { expMsg('Could not read — try again'); }
   finally { EXP.busy = false; $('expScan').disabled = false; }
 }
-function expShowCands() {
-  const box = $('expCands'); box.innerHTML = '';
-  EXP.cands.slice(0, 4).forEach((c, i) => {
-    const b = document.createElement('button'); b.className = 'expchip' + (i === 0 ? ' on' : '');
-    b.textContent = (c.kind === 'expiry' ? '⏳ ' : c.kind === 'pack' ? '📦 ' : '📅 ') + c.date.toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' }) + (c.kind === 'pack' ? ' (pack)' : '');
-    b.onclick = () => { box.querySelectorAll('.expchip').forEach(x => x.classList.remove('on')); b.classList.add('on'); $('expDate').value = c.iso; };
-    box.appendChild(b);
+function expShowRows() {
+  const box = $('expRows'); box.innerHTML = '';
+  if (!EXP.rows.length) EXP.rows.push({ name: '', code: '', cands: [], date: '' });
+  EXP.rows.forEach((r, i) => {
+    const el = document.createElement('div'); el.className = 'expcard';
+    el.innerHTML = `<div class="exprow2"><input class="n" placeholder="Product name"><button class="del" aria-label="Remove">✕</button></div>
+      <div class="chips"></div><div class="exprow2"><input class="d" type="date"><input class="c" placeholder="Sysco #" inputmode="numeric"><input class="q" placeholder="Qty" inputmode="numeric"></div>`;
+    const n = el.querySelector('.n'), d = el.querySelector('.d'), c = el.querySelector('.c'), q = el.querySelector('.q');
+    n.value = r.name || ''; d.value = r.date || ''; c.value = r.code || ''; q.value = r.qty || '';
+    n.oninput = () => r.name = n.value; d.oninput = () => { r.date = d.value; el.querySelectorAll('.expchip').forEach(x => x.classList.toggle('on', x.dataset.iso === d.value)); };
+    c.oninput = () => { r.code = c.value.replace(/\D/g, ''); if (EXP.known[r.code] && !n.value) { n.value = r.name = EXP.known[r.code]; } }; q.oninput = () => r.qty = q.value;
+    el.querySelector('.del').onclick = () => { EXP.rows.splice(i, 1); expShowRows(); };
+    for (const ch of r.cands || []) {
+      const b = document.createElement('button'); b.className = 'expchip' + (ch.iso === r.date ? ' on' : ''); b.dataset.iso = ch.iso; b.textContent = ch.label;
+      b.onclick = () => { d.value = r.date = ch.iso; el.querySelectorAll('.expchip').forEach(x => x.classList.toggle('on', x === b)); };
+      el.querySelector('.chips').appendChild(b);
+    }
+    box.appendChild(el);
   });
-  if (EXP.cands[0]) $('expDate').value = EXP.cands[0].iso;
+  $('expAdd').textContent = EXP.rows.length > 1 ? `✓ Save all ${EXP.rows.length}` : '✓ Save product';
   $('expResult').style.display = '';
+}
+// photos picked from the library: read them one after another, the user saves or skips each
+function expNextPhoto() {
+  const f = EXP.queue.shift();
+  if (!f) { EXP.qTotal = 0; $('expSkip').style.display = 'none'; return false; }
+  $('expSkip').style.display = ''; EXP.rows = []; $('expRows').innerHTML = '';
+  const n = EXP.qTotal - EXP.queue.length, im = new Image();
+  im.onload = async () => { await expScan(im, EXP.qTotal > 1 ? `Photo ${n} of ${EXP.qTotal}` : ''); URL.revokeObjectURL(im.src); };
+  im.onerror = () => { expMsg('Could not open that photo'); expNextPhoto(); };
+  im.src = URL.createObjectURL(f); return true;
 }
 const expDays = iso => { const t = new Date(); t.setHours(0, 0, 0, 0); const [y, m, d] = iso.split('-').map(Number); return Math.round((new Date(y, m - 1, d) - t) / 864e5); };
 function expAdd() {
-  const date = $('expDate').value; if (!date) { expMsg('Pick or type a date first'); return; }
-  EXP.items.push({ id: Date.now(), name: $('expName').value.trim() || 'Product', qty: $('expQty').value.trim(), date, added: new Date().toISOString().slice(0, 10) });
-  expSave(); expRender(); if (EXP.queue.length) { expNextPhoto(); return; } EXP.qTotal = 0; $('expSkip').style.display = 'none'; $('expName').value = ''; $('expQty').value = ''; $('expDate').value = ''; $('expCands').innerHTML = ''; $('expResult').style.display = 'none'; expMsg('Saved ✓'); setTimeout(() => expMsg(''), 1500);
+  const good = EXP.rows.filter(r => r.date); if (!good.length) { expMsg('Pick or type a date first'); return; }
+  for (const r of good) {
+    const name = (r.name || '').trim() || (r.code ? 'Sysco ' + r.code : 'Product');
+    EXP.items.push({ id: Date.now() + Math.random(), name, code: r.code || '', qty: (r.qty || '').trim(), date: r.date, added: expIso(new Date()) });
+    if (r.code && r.name) EXP.known[r.code] = r.name.trim();
+  }
+  expSave(); expRender(); const skipped = EXP.rows.length - good.length;
+  if (EXP.queue.length) { expNextPhoto(); return; }
+  EXP.qTotal = 0; EXP.rows = []; $('expSkip').style.display = 'none'; $('expRows').innerHTML = ''; $('expResult').style.display = 'none';
+  expMsg(`Saved ${good.length} ✓` + (skipped ? ` (${skipped} without a date not saved)` : '')); setTimeout(() => expMsg(''), 2500);
 }
 function expRender() {
   const list = $('expList'); list.innerHTML = '';
@@ -1210,36 +1367,33 @@ function expRender() {
     const row = document.createElement('div'); row.className = 'exprow ' + cls;
     row.innerHTML = `<div><b></b><span></span></div><em>${d < 0 ? 'EXPIRED ' + (-d) + 'd ago' : d === 0 ? 'TODAY' : d + ' days'}</em><button aria-label="Delete">✕</button>`;
     row.querySelector('b').textContent = it.name + (it.qty ? ' × ' + it.qty : '');
-    row.querySelector('span').textContent = new Date(it.date + 'T12:00').toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' });
+    row.querySelector('span').textContent = expNice(it.date) + (it.code ? ' · Sysco ' + it.code : '');
     row.querySelector('button').onclick = () => { EXP.items = EXP.items.filter(x => x.id !== it.id); expSave(); expRender(); };
     list.appendChild(row);
   }
   $('expSum').textContent = items.length ? `${items.length} products · ${bad} expired or ≤3 days` : 'No products yet — scan a label';
 }
 function expCsv() {
-  const rows = [['Product', 'Qty', 'Expiry date', 'Days left', 'Scanned on']].concat(EXP.items.slice().sort((a, b) => a.date.localeCompare(b.date)).map(i => [i.name, i.qty, i.date, expDays(i.date), i.added]));
+  const rows = [['Product', 'Sysco #', 'Qty', 'Expiry date', 'Days left', 'Scanned on']].concat(EXP.items.slice().sort((a, b) => a.date.localeCompare(b.date)).map(i => [i.name, i.code || '', i.qty, i.date, expDays(i.date), i.added]));
   const csv = rows.map(r => r.map(x => '"' + String(x ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'expiry_list.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
 }
+function expAiState() { $('expAiState').textContent = expAiKey() ? '✨ AI reading is ON (photos are sent to Google Gemini)' : 'AI reading is off — using the free on-device reader'; }
 $('expiryClose').addEventListener('click', expiryClose);
-$('expScan').addEventListener('click', () => expScan());
+$('expScan').addEventListener('click', () => { EXP.queue = []; EXP.qTotal = 0; $('expSkip').style.display = 'none'; expScan(); });
 $('expPhoto').addEventListener('click', () => $('expInput').click());
-// photos picked from the library: read them one after another, the user saves or skips each
-function expNextPhoto() {
-  const f = EXP.queue.shift(); $('expSkip').style.display = EXP.queue.length || f ? '' : 'none';
-  if (!f) { EXP.qTotal = 0; $('expSkip').style.display = 'none'; return false; }
-  $('expName').value = ''; $('expQty').value = ''; $('expDate').value = ''; $('expCands').innerHTML = '';
-  const n = EXP.qTotal - EXP.queue.length, im = new Image();
-  im.onload = async () => { await expScan(im, EXP.qTotal > 1 ? `Photo ${n} of ${EXP.qTotal}` : ''); URL.revokeObjectURL(im.src); };
-  im.onerror = () => { expMsg('Could not open that photo'); expNextPhoto(); };
-  im.src = URL.createObjectURL(f); return true;
-}
 $('expInput').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; EXP.queue = fs; EXP.qTotal = fs.length; expNextPhoto(); });
 $('expSkip').addEventListener('click', () => { if (!expNextPhoto()) { $('expResult').style.display = 'none'; expMsg(''); } });
 $('expAdd').addEventListener('click', expAdd);
 $('expCsv').addEventListener('click', expCsv);
 $('expClear').addEventListener('click', () => { if (EXP.items.length && confirm('Delete the whole list?')) { EXP.items = []; expSave(); expRender(); } });
 $('expRawBtn').addEventListener('click', () => { const r = $('expRaw'); r.style.display = r.style.display === 'none' ? '' : 'none'; });
+$('expAiSave').addEventListener('click', () => {
+  const v = $('expAiKey').value.trim(); if (v.startsWith('••')) return;
+  try { if (v) localStorage.setItem(EXP_AIKEY, v); else localStorage.removeItem(EXP_AIKEY); localStorage.removeItem(EXP_AIMODEL); } catch (e) {}
+  $('expAiKey').value = v ? '••••••••' : ''; expAiState();
+});
+$('expAiOff').addEventListener('click', () => { try { localStorage.removeItem(EXP_AIKEY); localStorage.removeItem(EXP_AIMODEL); } catch (e) {} $('expAiKey').value = ''; expAiState(); });
 
 $('speedClose').addEventListener('click', speedClose);
 $('spdCam').addEventListener('click', () => spdStartCamera());
