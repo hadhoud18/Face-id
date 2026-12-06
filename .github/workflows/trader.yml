@@ -1,0 +1,26 @@
+name: OANDA RSI robot
+
+on:
+  schedule:
+    - cron: "2,32 * * * 0-5"   # every 30 minutes, Sunday to Friday (UTC); forex is closed Saturday
+  workflow_dispatch:            # lets you run it by hand from the Actions tab
+
+concurrency:
+  group: oanda-robot
+  cancel-in-progress: false
+
+jobs:
+  trade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the robot once
+        env:
+          OANDA_TOKEN: ${{ secrets.OANDA_TOKEN }}
+          OANDA_ACCOUNT: ${{ secrets.OANDA_ACCOUNT }}
+          OANDA_ENV: practice          # change to live ONLY after weeks of good practice results
+          RISK_PCT: "2"
+          HIDE_MONEY: "1"              # the Face-id repo is public, so amounts are hidden in the logs
+          BOT_PAUSED: ${{ vars.BOT_PAUSED }}
+        run: python3 bot.py
