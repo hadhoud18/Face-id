@@ -153,7 +153,7 @@ h1{font-size:26px;font-weight:600;text-align:center}
 .expctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.expctl button,.expres button.go{background:#ffffff1c;border:0;color:#fff;font:600 15px -apple-system,system-ui,sans-serif;padding:11px 16px;border-radius:12px;cursor:pointer}
 #expScan{background:#ffd23f;color:#1a1400}#expScan:disabled{opacity:.5}
 .expres{width:100%;max-width:560px;background:#ffffff12;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;flex:none}
-.expres img{max-height:70px;max-width:100%;border-radius:8px;align-self:center}
+.expres img{max-height:160px;max-width:100%;border-radius:8px;align-self:center}
 .expres input,.expres select{background:#ffffff1c;border:0;color:#fff;border-radius:10px;padding:10px;font-size:16px;width:100%;box-sizing:border-box;color-scheme:dark}
 .exprow2{display:flex;gap:8px}.exprow2>*{flex:1}
 #expCands{display:flex;gap:6px;flex-wrap:wrap}.expchip{background:#ffffff1c;border:1px solid #ffffff30;color:#fff;border-radius:20px;padding:7px 11px;font-size:14px}.expchip.on{background:#ffd23f;color:#1a1400;border-color:#ffd23f}
@@ -283,19 +283,19 @@ h1{font-size:26px;font-weight:600;text-align:center}
     <div class="avbar"><span></span><b>Expiry Scan</b><button id="expiryClose">Done</button></div>
     <div class="expstage"><video id="expVideo" playsinline muted></video><div class="expframe"><span>Put the date line inside the frame</span></div></div>
     <div class="expmsg" id="expMsg"></div>
-    <div class="expctl"><button id="expScan">🔍 Scan date</button><button id="expPhoto">🖼️ Photo</button><button id="expCsv">⬇️ CSV</button></div>
+    <div class="expctl"><button id="expScan">🔍 Scan date</button><button id="expPhoto">🖼️ From Photos</button><button id="expCsv">⬇️ CSV</button></div>
     <div class="expres" id="expResult" style="display:none">
       <img id="expShot" alt="">
       <div id="expCands"></div>
       <div class="exprow2"><input id="expDate" type="date"><input id="expQty" placeholder="Qty (cases)" inputmode="numeric"></div>
       <input id="expName" placeholder="Product name (e.g. Sysco Classic Mayo)">
-      <button class="go" id="expAdd" style="background:#3ddc84;color:#062">✓ Save product</button>
+      <div class="exprow2"><button class="go" id="expAdd" style="background:#3ddc84;color:#062">✓ Save product</button><button class="go" id="expSkip" style="display:none">Skip ›</button></div>
       <button class="go" id="expRawBtn" style="font-size:12px;padding:6px">Show text read</button><div id="expRaw" style="display:none"></div>
     </div>
     <div class="explist"><div class="expsum"><span id="expSum"></span><button id="expClear">Clear all</button></div><div id="expList"></div>
       <label style="font-size:12px;color:#ffffff90;text-align:center;margin-top:6px">Dates like 03/04/27 mean <select id="expOrder" style="background:#ffffff1c;color:#fff;border:0;border-radius:6px"><option value="MDY">Month/Day (US)</option><option value="DMY">Day/Month</option></select></label>
     </div>
-    <input type="file" id="expInput" accept="image/*" capture="environment" hidden>
+    <input type="file" id="expInput" accept="image/*" multiple hidden>
   </div>
   <div class="sheet" id="sheet"><div class="sheetbox">
     <b>Face ID &amp; Passcode</b>
@@ -1129,7 +1129,7 @@ function expParse(raw, order) {
   return out.sort((a, b) => b.score - a.score || b.date - a.date);
 }
 
-const EXP = { stream: null, worker: null, busy: false, items: [], cands: [] };
+const EXP = { stream: null, worker: null, busy: false, items: [], cands: [], queue: [], qTotal: 0 };
 const EXP_KEY = 'expiry-items-v1';
 try { EXP.items = JSON.parse(localStorage.getItem(EXP_KEY) || '[]'); } catch (e) { EXP.items = []; }
 const expSave = () => { try { localStorage.setItem(EXP_KEY, JSON.stringify(EXP.items)); } catch (e) {} };
@@ -1167,20 +1167,20 @@ function expCrop(src, sw, sh, whole) {
   for (let i = 0; i < d.length; i += 4) { const y = Math.min(255, Math.max(0, (d[i] - lo) * k)); d[i] = d[i + 1] = d[i + 2] = y; }
   g.putImageData(im, 0, 0); return c;
 }
-async function expScan(img) {
+async function expScan(img, tag) {
   if (EXP.busy) return; EXP.busy = true; $('expScan').disabled = true;
   try {
     let c;
     if (img) c = expCrop(img, img.naturalWidth || img.width, img.naturalHeight || img.height, true);
     else { const v = $('expVideo'); if (!v.videoWidth) { expMsg('Camera not ready yet'); return; } c = expCrop(v, v.videoWidth, v.videoHeight, false); }
     $('expShot').src = c.toDataURL('image/jpeg', 0.7);
-    const w = await expWorker(); expMsg('Reading the label…');
+    const w = await expWorker(); expMsg((tag ? tag + ' — ' : '') + 'Reading the label…');
     const { data } = await w.recognize(c);
     EXP.cands = expParse(data.text, $('expOrder').value);
     $('expRaw').textContent = data.text.trim().replace(/\n{2,}/g, '\n') || '(no text found)';
     if (!$('expName').value) { const line = data.text.split('\n').map(s => s.trim()).find(s => /[A-Za-z]{4,}/.test(s) && !EXP_GOOD.test(s.toUpperCase()) && !EXP_BAD.test(s.toUpperCase())); if (line) $('expName').value = line.slice(0, 40); }
     expShowCands();
-    expMsg(EXP.cands.length ? '' : 'No date found — move closer, fill the frame with the date line, and try again');
+    expMsg((tag ? tag + ' — ' : '') + (EXP.cands.length ? 'Check the date, then Save' + (EXP.queue.length ? ' or Skip' : '') : img ? 'No date found in this photo — type it, or Skip' : 'No date found — move closer, fill the frame with the date line, and try again')); $('expResult').style.display = '';
   } catch (e) { expMsg('Could not read — try again'); }
   finally { EXP.busy = false; $('expScan').disabled = false; }
 }
@@ -1199,7 +1199,7 @@ const expDays = iso => { const t = new Date(); t.setHours(0, 0, 0, 0); const [y,
 function expAdd() {
   const date = $('expDate').value; if (!date) { expMsg('Pick or type a date first'); return; }
   EXP.items.push({ id: Date.now(), name: $('expName').value.trim() || 'Product', qty: $('expQty').value.trim(), date, added: new Date().toISOString().slice(0, 10) });
-  expSave(); $('expName').value = ''; $('expQty').value = ''; $('expDate').value = ''; $('expCands').innerHTML = ''; $('expResult').style.display = 'none'; expMsg('Saved ✓'); setTimeout(() => expMsg(''), 1500); expRender();
+  expSave(); expRender(); if (EXP.queue.length) { expNextPhoto(); return; } EXP.qTotal = 0; $('expSkip').style.display = 'none'; $('expName').value = ''; $('expQty').value = ''; $('expDate').value = ''; $('expCands').innerHTML = ''; $('expResult').style.display = 'none'; expMsg('Saved ✓'); setTimeout(() => expMsg(''), 1500);
 }
 function expRender() {
   const list = $('expList'); list.innerHTML = '';
@@ -1224,7 +1224,18 @@ function expCsv() {
 $('expiryClose').addEventListener('click', expiryClose);
 $('expScan').addEventListener('click', () => expScan());
 $('expPhoto').addEventListener('click', () => $('expInput').click());
-$('expInput').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { expScan(im); URL.revokeObjectURL(im.src); }; im.src = URL.createObjectURL(f); e.target.value = ''; });
+// photos picked from the library: read them one after another, the user saves or skips each
+function expNextPhoto() {
+  const f = EXP.queue.shift(); $('expSkip').style.display = EXP.queue.length || f ? '' : 'none';
+  if (!f) { EXP.qTotal = 0; $('expSkip').style.display = 'none'; return false; }
+  $('expName').value = ''; $('expQty').value = ''; $('expDate').value = ''; $('expCands').innerHTML = '';
+  const n = EXP.qTotal - EXP.queue.length, im = new Image();
+  im.onload = async () => { await expScan(im, EXP.qTotal > 1 ? `Photo ${n} of ${EXP.qTotal}` : ''); URL.revokeObjectURL(im.src); };
+  im.onerror = () => { expMsg('Could not open that photo'); expNextPhoto(); };
+  im.src = URL.createObjectURL(f); return true;
+}
+$('expInput').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; EXP.queue = fs; EXP.qTotal = fs.length; expNextPhoto(); });
+$('expSkip').addEventListener('click', () => { if (!expNextPhoto()) { $('expResult').style.display = 'none'; expMsg(''); } });
 $('expAdd').addEventListener('click', expAdd);
 $('expCsv').addEventListener('click', expCsv);
 $('expClear').addEventListener('click', () => { if (EXP.items.length && confirm('Delete the whole list?')) { EXP.items = []; expSave(); expRender(); } });
