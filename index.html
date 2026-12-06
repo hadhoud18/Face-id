@@ -169,6 +169,15 @@ h1{font-size:26px;font-weight:600;text-align:center}
 .exprow div{flex:1;min-width:0}.exprow b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.exprow span{font-size:12px;color:#ffffffa0}
 .exprow em{font-style:normal;font-weight:700;font-size:13px}.exprow button{background:none;border:0;color:#ffffff70;font-size:16px}
 .exprow.o{border-color:#ffb000}.exprow.o em{color:#ffb000}.exprow.r{border-color:#ff453a}.exprow.r em{color:#ff453a}.exprow.x{border-color:#8e8e93;background:#ff453a22}.exprow.x em{color:#ff6961}.exprow.g em{color:#3ddc84}
+.trdview{gap:10px;padding-left:12px;padding-right:12px;overflow-y:auto;justify-content:flex-start}
+.trdview>*{width:100%;max-width:560px;flex:none}.trdmode{align-self:center;width:auto!important;background:#3ddc8433;color:#3ddc84;font:700 12px -apple-system,sans-serif;padding:4px 10px;border-radius:20px;letter-spacing:.5px}.trdmode.live{background:#ff453a33;color:#ff453a}
+.trdstats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.trdstats div{background:#ffffff12;border-radius:14px;padding:10px}.trdstats span{display:block;font-size:11px;color:#ffffffa0}.trdstats b{font-size:17px}
+.up{color:#3ddc84}.dn{color:#ff6961}.trdh{font:600 13px -apple-system,sans-serif;color:#ffffffb0;margin-top:6px}
+.trdrow{display:flex;align-items:center;gap:10px;background:#ffffff10;border-radius:12px;padding:10px 12px;margin-bottom:6px}.trdrow div{flex:1;min-width:0}.trdrow b{display:block;font-size:15px}.trdrow span{font-size:12px;color:#ffffffa0}.trdrow em{font-style:normal;font-weight:700}.trdrow.sm{padding:7px 12px}.trdrow.sm b{font-size:13px}
+.trdnone{font-size:13px;color:#ffffff70;padding:6px 2px}#trdRsi{display:flex;gap:6px;flex-wrap:wrap}.trdchip{background:#ffffff12;border-radius:12px;padding:6px 10px}.trdchip b{display:block;font-size:12px}.trdchip span{font-size:11px;color:#ffffffa0}.trdchip.buy{background:#3ddc8433}.trdchip.sell{background:#ff453a33}
+.trdctl{display:flex;gap:8px}.trdctl button,.trdset button{flex:1;background:#ffffff1c;border:0;color:#fff;font:600 14px -apple-system,sans-serif;padding:11px;border-radius:12px}#trdCloseAll{background:#ff453a;color:#fff}
+.trdset{background:#ffffff0d;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:#ffffffb0;margin-bottom:calc(env(safe-area-inset-bottom) + 16px)}.trdset input,.trdset select{background:#ffffff1c;border:0;color:#fff;border-radius:10px;padding:9px;font-size:15px;color-scheme:dark}.trdset b{color:#fff;font-size:14px}
+#trdMsg{font-size:12px;color:#ffd23f;text-align:center;min-height:16px}
 .kartview{padding:0;background:#07080d;gap:0}
 #racerFrame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 .kdone[hidden]{display:none}
@@ -302,6 +311,21 @@ h1{font-size:26px;font-weight:600;text-align:center}
         <div class="exprow2"><input id="expAiKey" placeholder="Paste Gemini API key" autocomplete="off" spellcheck="false"><button id="expAiSave">Save</button><button id="expAiOff">Off</button></div></div>
     </div>
     <input type="file" id="expInput" accept="image/*" multiple hidden>
+  </div>
+  <div class="appview trdview" id="trader">
+    <div class="avbar"><span></span><b>Auto Trader</b><button id="traderClose">Done</button></div>
+    <div class="trdmode" id="trdMode">PRACTICE</div>
+    <div class="trdstats"><div><span>Account value (NAV)</span><b id="trdNav">–</b></div><div><span>Balance</span><b id="trdBal">–</b></div><div><span>Open profit / loss</span><b id="trdUpl">–</b></div><div><span>Closed today</span><b id="trdDay">–</b></div></div>
+    <div id="trdMsg"></div>
+    <div class="trdh">Robot signals (RSI, 30-min candles: below 30 = BUY, above 70 = SELL)</div><div id="trdRsi"></div>
+    <div class="trdh">Open trades</div><div id="trdOpen"></div>
+    <div class="trdctl"><button id="trdRefresh">↻ Refresh</button><button id="trdCloseAll">✕ Close all trades</button></div>
+    <div class="trdh">Last closed trades</div><div id="trdHist"></div>
+    <div class="trdset"><b>OANDA connection</b><span>Token and account ID stay on this phone. The robot runs on GitHub, so it keeps trading when this app is closed.</span>
+      <input id="trdAcct" placeholder="Account ID (e.g. 101-002-1234567-001)" autocomplete="off" spellcheck="false">
+      <input id="trdTok" placeholder="API token" autocomplete="off" spellcheck="false">
+      <select id="trdEnv"><option value="practice">Practice (demo money)</option><option value="live">Live (real money)</option></select>
+      <button id="trdSave">Save &amp; connect</button></div>
   </div>
   <div class="sheet" id="sheet"><div class="sheetbox">
     <b>Face ID &amp; Passcode</b>
@@ -544,7 +568,9 @@ ICONS['Speed Cam'] = I('linear-gradient(135deg,#0b3d2e,#06140f)',
   '<path d="M5 24a12 12 0 0 1 24 0" fill="none" stroke="#3ddc84" stroke-width="3" stroke-linecap="round"/><path d="M17 24l7-8" stroke="#ffb000" stroke-width="2.6" stroke-linecap="round"/><circle cx="17" cy="24" r="2.4" fill="#fff"/><rect x="6" y="6" width="9" height="6" rx="1" fill="none" stroke="#3ddc84" stroke-width="1.6"/><path d="M8 26h3M23 26h3" stroke="#3ddc8499" stroke-width="1.4"/>');
 ICONS['Expiry Scan'] = I('linear-gradient(135deg,#ffd23f,#ff8a00)',
   '<rect x="7" y="9" width="20" height="18" rx="3" fill="#fff"/><rect x="7" y="9" width="20" height="5" rx="2" fill="#c0392b"/><path d="M11 6v5M23 6v5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M12 20l3.5 3.5L23 16" fill="none" stroke="#1a1400" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>');
-const GRID = ['Tic-Tac-Toe','Calculator','Snake','Space Raid','Street Fury','Speed Cam','Expiry Scan','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
+ICONS['Auto Trader'] = I('linear-gradient(135deg,#0a2a4a,#04101e)',
+  '<path d="M6 25l6-7 5 4 9-11" fill="none" stroke="#3ddc84" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 11h5v5" fill="none" stroke="#3ddc84" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="7" y="6" width="2" height="6" fill="#ff6961"/><rect x="11" y="8" width="2" height="5" fill="#3ddc84"/><path d="M6 28h22" stroke="#ffffff55" stroke-width="1.4"/>');
+const GRID = ['Tic-Tac-Toe','Calculator','Snake','Space Raid','Street Fury','Speed Cam','Expiry Scan','Auto Trader','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
 const DOCK = ['Phone','Safari','Mail','Music'];
 const appHtml = n => `<button class="app" data-app="${n}"><div class="icon" style="background:${ICONS[n].bg}"><svg viewBox="0 0 34 34">${ICONS[n].svg}</svg></div><span>${n}</span></button>`;
 $('grid').innerHTML = GRID.map(appHtml).join('');
@@ -565,6 +591,7 @@ $('sHome').addEventListener('click', e => {
   if (a.dataset.app === 'Street Fury') { kartOpen(); return; }
   if (a.dataset.app === 'Speed Cam') { speedOpen(); return; }
   if (a.dataset.app === 'Expiry Scan') { expiryOpen(); return; }
+  if (a.dataset.app === 'Auto Trader') { traderOpen(); return; }
   const t = $('toast'); t.textContent = a.dataset.app + ' opened'; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1200);
 });
@@ -1395,6 +1422,70 @@ $('expAiSave').addEventListener('click', () => {
 });
 $('expAiOff').addEventListener('click', () => { try { localStorage.removeItem(EXP_AIKEY); localStorage.removeItem(EXP_AIMODEL); } catch (e) {} $('expAiKey').value = ''; expAiState(); });
 
+/* ---------- Auto Trader: dashboard for the OANDA RSI robot (the robot itself runs 24/7 on GitHub Actions) ---------- */
+const TRD = { timer: 0, busy: false };
+const TRD_PAIRS = ['EUR_USD', 'GBP_USD', 'USD_JPY', 'USD_CAD', 'AUD_USD'];
+const trdCfg = () => { try { return JSON.parse(localStorage.getItem('oanda-dash-v1') || '{}'); } catch (e) { return {}; } };
+const trdApiBase = c => c.env === 'live' ? 'https://api-fxtrade.oanda.com' : 'https://api-fxpractice.oanda.com';
+async function trdApi(path, opt = {}) {
+  const c = trdCfg(); if (!c.token || !c.account) throw new Error('Enter your OANDA token and account ID below');
+  const r = await fetch(trdApiBase(c) + path.replace('{A}', c.account), { ...opt, headers: { Authorization: 'Bearer ' + c.token, 'Content-Type': 'application/json' } });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.errorMessage || 'OANDA error ' + r.status); return j;
+}
+function trdRsi(cl, n = 14) {
+  if (cl.length < n + 1) return null; let ag = 0, al = 0;
+  for (let i = 1; i <= n; i++) { const d = cl[i] - cl[i - 1]; ag += Math.max(0, d); al += Math.max(0, -d); } ag /= n; al /= n;
+  for (let i = n + 1; i < cl.length; i++) { const d = cl[i] - cl[i - 1]; ag = (ag * (n - 1) + Math.max(0, d)) / n; al = (al * (n - 1) + Math.max(0, -d)) / n; }
+  return al === 0 ? 100 : 100 - 100 / (1 + ag / al);
+}
+const trdMoney = (v, cur) => (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + (cur || '');
+const trdEsc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+async function trdRefresh() {
+  if (TRD.busy) return; TRD.busy = true; $('trdMsg').textContent = 'Updating…';
+  try {
+    const c = trdCfg(), [s, open, closed] = await Promise.all([trdApi('/v3/accounts/{A}/summary'), trdApi('/v3/accounts/{A}/openTrades'), trdApi('/v3/accounts/{A}/trades?state=CLOSED&count=50')]);
+    const a = s.account, cur = a.currency, upl = +a.unrealizedPL;
+    $('trdMode').textContent = c.env === 'live' ? 'LIVE — REAL MONEY' : 'PRACTICE'; $('trdMode').className = 'trdmode ' + (c.env === 'live' ? 'live' : '');
+    $('trdNav').textContent = trdMoney(+a.NAV, cur); $('trdBal').textContent = trdMoney(+a.balance, cur);
+    $('trdUpl').textContent = trdMoney(upl, cur); $('trdUpl').className = upl >= 0 ? 'up' : 'dn';
+    const today = new Date().toISOString().slice(0, 10), todays = (closed.trades || []).filter(t => (t.closeTime || '').startsWith(today));
+    const dpl = todays.reduce((m, t) => m + +t.realizedPL, 0); $('trdDay').textContent = trdMoney(dpl, cur) + ` (${todays.length})`; $('trdDay').className = dpl >= 0 ? 'up' : 'dn';
+    const ot = open.trades || [];
+    $('trdOpen').innerHTML = ot.length ? ot.map(t => {
+      const u = +t.currentUnits, pl = +t.unrealizedPL, bot = t.clientExtensions && t.clientExtensions.tag === 'rsi-bot';
+      return `<div class="trdrow"><div><b>${trdEsc(t.instrument.replace('_', '/'))} ${u > 0 ? 'BUY' : 'SELL'}</b><span>${Math.abs(u).toLocaleString()} units @ ${trdEsc(t.price)}${bot ? ' · 🤖' : ''}<br>SL ${trdEsc(t.stopLossOrder ? t.stopLossOrder.price : '—')} · TP ${trdEsc(t.takeProfitOrder ? t.takeProfitOrder.price : '—')}</span></div><em class="${pl >= 0 ? 'up' : 'dn'}">${trdMoney(pl, '')}</em></div>`;
+    }).join('') : '<div class="trdnone">No open trades</div>';
+    $('trdHist').innerHTML = (closed.trades || []).slice(0, 8).map(t => { const pl = +t.realizedPL; return `<div class="trdrow sm"><div><b>${trdEsc(t.instrument.replace('_', '/'))} ${+t.initialUnits > 0 ? 'BUY' : 'SELL'}</b><span>${trdEsc((t.closeTime || '').slice(0, 16).replace('T', ' '))} UTC</span></div><em class="${pl >= 0 ? 'up' : 'dn'}">${trdMoney(pl, '')}</em></div>`; }).join('') || '<div class="trdnone">No closed trades yet</div>';
+    // RSI of each pair on completed 30-min candles — same rule as the robot
+    const rs = await Promise.all(TRD_PAIRS.map(p => trdApi(`/v3/instruments/${p}/candles?granularity=M30&count=200&price=M`).then(j => trdRsi(j.candles.filter(k => k.complete).map(k => +k.mid.c))).catch(() => null)));
+    $('trdRsi').innerHTML = TRD_PAIRS.map((p, i) => { const r = rs[i], sig = r == null ? '' : r < 30 ? 'buy' : r > 70 ? 'sell' : ''; return `<div class="trdchip ${sig}"><b>${p.replace('_', '/')}</b><span>RSI ${r == null ? '—' : r.toFixed(0)}${sig ? ' · ' + sig.toUpperCase() : ''}</span></div>`; }).join('');
+    $('trdMsg').textContent = 'Updated ' + new Date().toLocaleTimeString();
+  } catch (e) {
+    $('trdMsg').textContent = /Failed to fetch|Load failed|NetworkError/i.test(e.message) ? 'Could not reach OANDA from the browser — check the token/account, or your connection' : e.message;
+  } finally { TRD.busy = false; }
+}
+function traderOpen() {
+  $('trader').classList.add('open'); const c = trdCfg();
+  $('trdAcct').value = c.account || ''; $('trdTok').value = c.token ? '••••••••' : ''; $('trdEnv').value = c.env || 'practice';
+  if (c.token) trdRefresh(); else $('trdMsg').textContent = 'Enter your OANDA token and account ID below';
+  clearInterval(TRD.timer); TRD.timer = setInterval(() => { if (!document.hidden) trdRefresh(); }, 30000);
+}
+function traderClose() { clearInterval(TRD.timer); TRD.timer = 0; $('trader').classList.remove('open'); }
+$('traderClose').addEventListener('click', traderClose);
+$('trdRefresh').addEventListener('click', trdRefresh);
+$('trdSave').addEventListener('click', () => {
+  const c = trdCfg(), tok = $('trdTok').value.trim(); c.account = $('trdAcct').value.trim(); c.env = $('trdEnv').value;
+  if (tok && !tok.startsWith('••')) c.token = tok; if (!tok) delete c.token;
+  if (c.env === 'live' && !confirm('LIVE means real money. Show the live account?')) { c.env = 'practice'; $('trdEnv').value = 'practice'; }
+  try { localStorage.setItem('oanda-dash-v1', JSON.stringify(c)); } catch (e) {}
+  $('trdTok').value = c.token ? '••••••••' : ''; trdRefresh();
+});
+$('trdCloseAll').addEventListener('click', async () => {
+  if (!confirm('Close ALL open trades now at market price?')) return;
+  try { const j = await trdApi('/v3/accounts/{A}/openTrades'); for (const t of j.trades || []) await trdApi(`/v3/accounts/{A}/trades/${t.id}/close`, { method: 'PUT', body: '{}' }); $('trdMsg').textContent = 'All trades closed'; trdRefresh(); }
+  catch (e) { $('trdMsg').textContent = 'Close failed: ' + e.message; }
+});
+
 $('speedClose').addEventListener('click', speedClose);
 $('spdCam').addEventListener('click', () => spdStartCamera());
 $('spdFile').addEventListener('click', () => $('spdInput').click());
@@ -1408,7 +1499,7 @@ spdC.addEventListener('mousedown', e => spdPointer(e, 'start')); addEventListene
 
 function openHome(how) {
   ++loopId; mode = 'home';
-  snakePause(); spPause(); kartClose(); if ($('speed').classList.contains('open')) speedClose(); if ($('expiry').classList.contains('open')) expiryClose();
+  snakePause(); spPause(); kartClose(); if ($('speed').classList.contains('open')) speedClose(); if ($('expiry').classList.contains('open')) expiryClose(); if ($('trader').classList.contains('open')) traderClose();
   $('space').classList.remove('open');
   $('ttt').classList.remove('open'); $('calc').classList.remove('open'); $('snake').classList.remove('open');
   const d = new Date(), h = d.getHours();
