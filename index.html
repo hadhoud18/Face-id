@@ -442,12 +442,12 @@ h1{font-size:26px;font-weight:600;text-align:center}
     <h2 class="xrtitle">X-Ray Mirror</h2>
     <div class="xrstage"><canvas id="xrCanvas"></canvas><div class="xrmsg" id="xrMsg">Starting camera…</div><video id="xrVideo" playsinline muted></video></div>
     <div class="xrrow"><button id="xrShot">📸 Save picture</button></div>
-    <div class="xrcard"><h4>LAYERS</h4><div class="xrrow" id="xrPresets"><button data-p="Skull">Skull</button><button data-p="Brain">Brain</button><button data-p="Skull + Brain">Skull + Brain</button><button data-p="Everything">Everything</button></div>
-      <div class="xrchecks"><label><input type="checkbox" id="xrSkull" checked> Skull</label><label><input type="checkbox" id="xrBrain" checked> Brain</label><label><input type="checkbox" id="xrEyes" checked> Eyes</label><label><input type="checkbox" id="xrHand" checked> Hand bones</label><label><input type="checkbox" id="xrOutline"> Head outline</label><label><input type="checkbox" id="xrTrack"> Tracking data</label></div>
+    <div class="xrcard"><h4>LAYERS</h4><div class="xrrow" id="xrPresets"><button data-p="Head">Head</button><button data-p="Brain">Brain</button><button data-p="Full body">Full body</button><button data-p="Everything">Everything</button></div>
+      <div class="xrchecks"><label><input type="checkbox" id="xrSkull" checked> Skull</label><label><input type="checkbox" id="xrBrain"> Brain</label><label><input type="checkbox" id="xrEyes" checked> Eyes</label><label><input type="checkbox" id="xrHand" checked> Hand bones</label><label><input type="checkbox" id="xrBody"> Full body skeleton</label><label><input type="checkbox" id="xrOutline"> Head outline</label><label><input type="checkbox" id="xrTrack"> Tracking data</label></div>
       <label><input type="checkbox" id="xrLabels" checked> Show labels</label></div>
     <div class="xrcard"><h4>LOOK</h4><div class="xrrow" id="xrLook" data-v="xray"><button data-v="xray" class="on">X-ray</button><button data-v="solid">Solid</button></div>
-      <div class="xrsl"><span>Brightness</span><input type="range" id="xrBright" min="10" max="100" value="50"></div>
-      <div class="xrsl"><span>Real me showing through</span><input type="range" id="xrReal" min="0" max="100" value="40"></div></div>
+      <div class="xrsl"><span>Brightness</span><input type="range" id="xrBright" min="10" max="100" value="60"></div>
+      <div class="xrsl"><span>Real me showing through</span><input type="range" id="xrReal" min="0" max="100" value="65"></div></div>
     <div class="xrcard"><h4>FIT TO MY HEAD</h4>
       <div class="xrsl"><span>Overall size</span><input type="range" id="xrSize" min="70" max="140" value="100"></div>
       <div class="xrsl"><span>Width</span><input type="range" id="xrW" min="70" max="130" value="100"></div>
@@ -457,7 +457,7 @@ h1{font-size:26px;font-weight:600;text-align:center}
       <div class="xrsl"><span>Up / down</span><input type="range" id="xrY" min="-30" max="30" value="0"></div>
       <div class="xrsl"><span>Forward / back</span><input type="range" id="xrZ" min="-30" max="30" value="0"></div>
       <button class="lnk" id="xrReset">Reset fit</button></div>
-    <div class="xrnote">The skull is a real 3D scan of one adult (CC0, Khronos glTF sample “ScatteringSkull”), scaled and pinned to your head pose. It shows roughly where structures sit — it is not your anatomy and not a medical tool. The brain is an illustration. Video is processed on this phone and never uploaded.</div>
+    <div class="xrnote">The skull is a real 3D scan of one adult (CC0, Khronos glTF sample “ScatteringSkull”), scaled and pinned to your head pose. It shows roughly where structures sit — it is not your anatomy and not a medical tool. The brain and the body skeleton are illustrations that follow your movement. For the full body, stand back so your whole body is in the picture. Video is processed on this phone and never uploaded.</div>
   </div>
   <div class="sheet" id="sheet"><div class="sheetbox">
     <b>Face ID &amp; Passcode</b>
@@ -2053,13 +2053,18 @@ async function xrLoad() {
   if (XR.face) return;
   xrMsg('Loading face & hand tracking…');
   const mp = await import(XR_MP + '/vision_bundle.mjs');
-  const files = await mp.FilesetResolver.forVisionTasks(XR_MP + '/wasm');
+  const files = await mp.FilesetResolver.forVisionTasks(XR_MP + '/wasm'); XR.mp = mp; XR.files = files;
   const base = 'https://storage.googleapis.com/mediapipe-models/';
-  XR.face = await mp.FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: base + 'face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: 'GPU' }, runningMode: 'VIDEO', numFaces: 1, outputFacialTransformationMatrixes: true });
+  XR.face = await mp.FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: base + 'face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: 'GPU' }, runningMode: 'VIDEO', numFaces: 1, outputFacialTransformationMatrixes: true, outputFaceBlendshapes: true });
   XR.hands = await mp.HandLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: base + 'hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: 'GPU' }, runningMode: 'VIDEO', numHands: 2 });
   xrMsg('Loading the 3D skull… (~9 MB, first time only)');
   await xrInit3D();
-  xrMsg('');
+  xrMsg(''); if (xrOn('xrBody')) xrLoadPose();
+}
+async function xrLoadPose() {                         // full-body skeleton: loaded only when you switch it on
+  if (XR.pose || XR.poseLoading || !XR.mp) return; XR.poseLoading = true; xrMsg('Loading full-body tracking…');
+  try { XR.pose = await XR.mp.PoseLandmarker.createFromOptions(XR.files, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', delegate: 'GPU' }, runningMode: 'VIDEO', numPoses: 1 }); xrMsg(''); }
+  catch (e) { xrMsg('Could not load full-body tracking'); } XR.poseLoading = false;
 }
 // three.js scene: camera matches MediaPipe's face-geometry camera (63° vertical FOV), so the head-pose matrix drops the skull onto your head
 async function xrInit3D() {
@@ -2077,21 +2082,35 @@ async function xrInit3D() {
   const mats = { skullX: xrayMat(0xcfe6ff, 1.6, 0.9), skullS: new THREE.MeshStandardMaterial({ color: 0xe8dcc2, roughness: 0.75, metalness: 0, transparent: true, opacity: 0.95 }),
     brainX: xrayMat(0xff7fc0, 1.2, 0.7), brainS: new THREE.MeshStandardMaterial({ color: 0xe3a2a8, roughness: 0.6, transparent: true, opacity: 0.95 }), eyeX: xrayMat(0xfff0b0, 1.4, 0.8), eyeS: new THREE.MeshStandardMaterial({ color: 0xf6f3ea, roughness: 0.3 }) };
   const gltf = await new Promise((res, rej) => new GLTFLoader().load(XR_SKULL, res, undefined, rej));
-  const skull = gltf.scene; const meshes = []; skull.traverse(o => { if (o.isMesh) { o.material = mats.skullX; meshes.push(o); } });
+  const skull = gltf.scene; const meshes = []; let jawPivot = null;
+  skull.traverse(o => { if (o.isMesh && !meshes.length) meshes.push(o); });
+  { const mesh = meshes[0], geo = mesh.geometry, P = geo.attributes.position, idx = geo.index.array, t = mesh.position;
+    // scan coordinates (m): bite line from the front teeth (z .147, y .066) back to the molars (z .06, y .058); ramus up to the condyle (y .078) in front of the ear (z > .012)
+    const isJaw = i => { const y = P.getY(i) + t.y, z = P.getZ(i) + t.z; if (z < 0.012) return false; if (z < 0.06) return y < 0.078; const cut = 0.058 + (z - 0.06) / 0.087 * 0.008; return y < cut; };
+    const jawI = [], restI = [];
+    for (let k = 0; k < idx.length; k += 3) { const a = idx[k], b = idx[k + 1], c = idx[k + 2]; (isJaw(a) && isJaw(b) && isJaw(c) ? jawI : restI).push(a, b, c); }
+    const g1 = geo.clone(); g1.setIndex(restI); const g2 = geo.clone(); g2.setIndex(jawI);
+    mesh.geometry = g1; const jaw = new THREE.Mesh(g2, mats.skullX);
+    jawPivot = new THREE.Group(); jawPivot.position.set(0, 0.071, 0.015); jaw.position.set(t.x, t.y - 0.071, t.z - 0.015);   // hinge at the condyles (jaw joint)
+    jawPivot.add(jaw); mesh.parent.add(jawPivot); meshes.push(jaw); }
+  meshes.forEach(m => m.material = mats.skullX);
   // align the scan to MediaPipe's canonical face (cm): orbit centre → between the eyes, tilted to the Frankfort plane, ~78× scale
   const inner = new THREE.Group(); inner.add(skull); skull.position.set(0, -0.1635, -0.115);
   const align = new THREE.Group(); align.add(inner); align.rotation.x = 18 * Math.PI / 180; align.scale.setScalar(78); align.position.set(0, 2.5, 3.7); fit.add(align);
   // brain: a folded ellipsoid inside the cranium
   const bg = new THREE.SphereGeometry(1, 96, 64), pos = bg.attributes.position, v = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); const n = Math.sin(v.x * 9.1 + Math.sin(v.y * 7.3)) * Math.cos(v.y * 8.7 + v.z * 6.1) * Math.sin(v.z * 10.3 + v.x * 3.7); v.multiplyScalar(1 + 0.045 * n - (Math.abs(v.x) < 0.04 ? 0.05 : 0)); pos.setXYZ(i, v.x, v.y, v.z); }
-  bg.computeVertexNormals(); const brain = new THREE.Mesh(bg, mats.brainX); brain.scale.set(6.0, 4.6, 7.2); brain.position.set(0, 5.3, -5.3); fit.add(brain);
-  const eyes = [-1, 1].map(s => { const e = new THREE.Mesh(new THREE.SphereGeometry(1.15, 32, 24), mats.eyeX); e.position.set(s * 3.15, 2.6, 2.3); fit.add(e); return e; });
+  bg.computeVertexNormals(); const brain = new THREE.Mesh(bg, mats.brainX); brain.scale.set(6.0, 4.1, 7.0); brain.position.set(0, 6.5, -5.2); fit.add(brain);
+  const irisMat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+  const eyes = [-1, 1].map(s => { const e = new THREE.Group(), ball = new THREE.Mesh(new THREE.SphereGeometry(1.15, 32, 24), mats.eyeX); e.add(ball); e.ball = ball;
+    const iris = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.5, 32), irisMat); iris.position.z = 1.13; e.add(iris); const pupil = new THREE.Mesh(new THREE.CircleGeometry(0.2, 24), new THREE.MeshBasicMaterial({ color: 0x000000 })); pupil.position.z = 1.14; e.add(pupil);
+    e.position.set(s * 3.15, 2.6, 2.3); fit.add(e); return e; });
   // label anchors in canonical face space (cm)
   const L = (name, x, y, z, layer) => ({ name, p: new THREE.Vector3(x, y, z), layer });
   const labels = [L('Frontal bone', 1.5, 8.2, 3.6, 'skull'), L('Parietal bone', -4.8, 9.2, -3.5, 'skull'), L('Temporal bone', -7.2, 2.2, -2.5, 'skull'), L('Zygomatic bone (cheekbone)', -5.2, 0.4, 2.2, 'skull'),
     L('Nasal bone', 0.2, 2.2, 5.2, 'skull'), L('Maxilla (upper jaw)', -1.8, -2.6, 4.2, 'skull'), L('Teeth', 1.4, -4.3, 4.3, 'skull'), L('Mandible (lower jaw)', 3.8, -7.8, 2.2, 'skull'),
     L('Eyeball', 3.15, 2.6, 3.2, 'eyes'), L('Frontal lobe', 2.5, 6.5, 0.5, 'brain'), L('Parietal lobe', 3.0, 9.0, -6.0, 'brain'), L('Temporal lobe', -5.6, 3.0, -4.0, 'brain')];
-  XR.three = { THREE, renderer, scene, camera, head, fit, meshes, brain, eyes, mats, labels, mat4: new THREE.Matrix4() };
+  XR.three = { THREE, renderer, scene, camera, head, fit, meshes, brain, eyes, mats, labels, jawPivot };
 }
 async function xrayOpen() {
   $('xray').classList.add('open');
@@ -2110,6 +2129,7 @@ function xrFrame() {
     XR.lastVT = v.currentTime; let ts = performance.now(); if (ts <= XR.lastTs) ts = XR.lastTs + 1; XR.lastTs = ts;
     try { XR.res.f = XR.face.detectForVideo(v, ts); } catch (e) {}
     try { if (xrOn('xrHand')) XR.res.h = XR.hands.detectForVideo(v, ts); } catch (e) {}
+    try { if (xrOn('xrBody') && XR.pose) XR.res.p = XR.pose.detectForVideo(v, ts); } catch (e) {}
   }
   g.save(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(v, 0, 0, W, H); g.restore();     // mirror like a real mirror
   const show = +$('xrReal').value / 100; g.fillStyle = `rgba(2,6,14,${(1 - show) * 0.9})`; g.fillRect(0, 0, W, H);
@@ -2117,9 +2137,10 @@ function xrFrame() {
   const R = XR.res.f, f = R && R.faceLandmarks && R.faceLandmarks[0], M = R && R.facialTransformationMatrixes && R.facialTransformationMatrixes[0];
   if (f && xrOn('xrOutline')) { const oval = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109].map(i => P(f[i])); g.beginPath(); oval.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.strokeStyle = 'rgba(70,120,255,0.75)'; g.lineWidth = W / 300; g.stroke(); }
   let anchors = [];
-  if (f && M && XR.three) anchors = xr3D(g, M, W, H);
-  if (anchors.length && xrOn('xrLabels')) xrLabels(g, anchors, W, H, f.map(P));
-  const hs = XR.res.h && XR.res.h.landmarks; if (hs && xrOn('xrHand')) hs.forEach(h => xrHand(g, h.map(P), W, H));
+  const pl = XR.res.p && XR.res.p.landmarks && XR.res.p.landmarks[0]; if (pl && xrOn('xrBody')) anchors = anchors.concat(xrBody(g, pl.map(lm => [...P(lm), lm.visibility ?? 1]), W, H));
+  if (f && M && XR.three) anchors = anchors.concat(xr3D(g, M, W, H));
+  const hs = XR.res.h && XR.res.h.landmarks; if (hs && xrOn('xrHand')) hs.forEach(h => { anchors = anchors.concat(xrHand(g, h.map(P), W, H)); });
+  if (anchors.length && xrOn('xrLabels')) xrLabels(g, anchors, W, H);
   if (f && xrOn('xrTrack')) { g.fillStyle = 'rgba(80,255,160,0.8)'; f.forEach((lm, i) => { if (i % 2 === 0) { const [x, y] = P(lm); g.fillRect(x - 1, y - 1, 2, 2); } }); }
   if (!f && XR.face) { g.fillStyle = '#fff'; g.font = `${W / 30}px -apple-system,sans-serif`; g.textAlign = 'center'; g.fillText('Look at the camera', W / 2, H / 2); g.textAlign = 'left'; }
 }
@@ -2128,7 +2149,12 @@ function xr3D(g, M, W, H) {
   if (renderer.domElement.width !== W) { renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); }
   head.matrix.fromArray(M.data); head.matrixWorldNeedsUpdate = true;
   const s = +$('xrSize').value / 100; fit.scale.set(s * $('xrW').value / 100, s * $('xrH').value / 100, s * $('xrD').value / 100); fit.position.set(-$('xrX').value / 10, $('xrY').value / 10, $('xrZ').value / 10);
-  meshes.forEach(m => { m.visible = xrOn('xrSkull'); m.material = xray ? mats.skullX : mats.skullS; }); brain.visible = xrOn('xrBrain'); brain.material = xray ? mats.brainX : mats.brainS; eyes.forEach(e => { e.visible = xrOn('xrEyes'); e.material = xray ? mats.eyeX : mats.eyeS; });
+  const bs = {}; ((XR.res.f.faceBlendshapes || [])[0]?.categories || []).forEach(c => bs[c.categoryName] = c.score);
+  if (T.jawPivot) T.jawPivot.rotation.x += ((bs.jawOpen || 0) * 0.5 - T.jawPivot.rotation.x) * 0.6;          // up to ~28° jaw opening
+  // eyes follow your gaze (blendshapes eyeLookIn/Out/Up/Down); the person's left eye is canonical +x
+  eyes.forEach((e, i) => { const side = i ? 'Left' : 'Right', yaw = ((bs['eyeLookOut' + side] || 0) - (bs['eyeLookIn' + side] || 0)) * (i ? 0.6 : -0.6), pitch = ((bs['eyeLookDown' + side] || 0) - (bs['eyeLookUp' + side] || 0)) * 0.45;
+    e.rotation.y += (yaw - e.rotation.y) * 0.5; e.rotation.x += (pitch - e.rotation.x) * 0.5; });
+  meshes.forEach(m => { m.visible = xrOn('xrSkull'); m.material = xray ? mats.skullX : mats.skullS; }); brain.visible = xrOn('xrBrain'); brain.material = xray ? mats.brainX : mats.brainS; eyes.forEach(e => { e.visible = xrOn('xrEyes'); e.ball.material = xray ? mats.eyeX : mats.eyeS; });
   mats.skullX.uniforms.uK.value = 0.9 * br; mats.brainX.uniforms.uK.value = 0.7 * br; mats.eyeX.uniforms.uK.value = 0.8 * br; mats.skullS.opacity = Math.min(1, 0.55 + 0.4 * br);
   renderer.render(scene, camera);
   g.save(); g.translate(W, 0); g.scale(-1, 1); g.globalCompositeOperation = xray ? 'lighter' : 'source-over'; g.drawImage(renderer.domElement, 0, 0, W, H); g.restore();   // mirrored, to match the video
@@ -2136,26 +2162,68 @@ function xr3D(g, M, W, H) {
   for (const lb of T.labels) {
     if ((lb.layer === 'skull' && !xrOn('xrSkull')) || (lb.layer === 'brain' && !xrOn('xrBrain')) || (lb.layer === 'eyes' && !xrOn('xrEyes'))) continue;
     v.copy(lb.p).applyMatrix4(fit.matrixWorld).project(camera); if (v.z > 1) continue;
-    out.push({ name: lb.name, x: W - (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H });
+    out.push({ name: lb.name, x: W - (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H, grp: 'head' });
   }
   return out;
 }
-// labels with leader lines, stacked down each side of the head so they never overlap
-function xrLabels(g, A, W, H, F) {
-  const xs = F.map(p => p[0]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, half = (Math.max(...xs) - Math.min(...xs)) / 2, fs = Math.max(12, W / 46);
-  g.font = `500 ${fs}px -apple-system,sans-serif`; g.lineWidth = Math.max(1, W / 900);
+// labels with leader lines: every label (head, hands, body) goes in one stack per side so none overlap
+function xrLabels(g, A, W, H) {
+  const fs = Math.max(12, W / 46); g.font = `500 ${fs}px -apple-system,sans-serif`; g.lineWidth = Math.max(1, W / 900);
+  const grp = {}; A.forEach(a => { const G = grp[a.grp] = grp[a.grp] || { x0: 1e9, x1: -1e9 }; G.x0 = Math.min(G.x0, a.x); G.x1 = Math.max(G.x1, a.x); });
   for (const side of [-1, 1]) {
-    const its = A.filter(a => (a.x < cx ? -1 : 1) === side).sort((a, b) => a.y - b.y); let last = -1e9;
-    const colX = side < 0 ? Math.max(8, cx - half * 1.75) : Math.min(W - 8, cx + half * 1.75);
+    const its = A.filter(a => { if (a.side) return a.side === side; const G = grp[a.grp], c = (G.x0 + G.x1) / 2; return (a.x < c ? -1 : 1) === side; }).sort((a, b) => a.y - b.y); let last = -1e9;
     for (const a of its) {
-      const tw = g.measureText(a.name).width, ly = Math.min(H - fs, Math.max(a.y, last + fs * 1.45)); last = ly;
-      const tx = side < 0 ? Math.max(tw + 6, colX) : Math.min(W - tw - 6, colX);
-      g.strokeStyle = 'rgba(255,255,255,0.65)'; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(tx, ly); g.stroke();
+      const G = grp[a.grp], half = Math.max(W * 0.06, (G.x1 - G.x0) / 2), c = (G.x0 + G.x1) / 2, tw = g.measureText(a.name).width;
+      const ly = Math.min(H - fs * 0.6, Math.max(a.y, last + fs * 1.4)); last = ly;
+      const tx = a.side ? (side < 0 ? Math.max(tw + 6, G.x0 - W * 0.08) : Math.min(W - tw - 6, G.x1 + W * 0.08)) : side < 0 ? Math.max(tw + 6, c - half - W * 0.06) : Math.min(W - tw - 6, c + half + W * 0.06);
+      g.strokeStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(tx, ly); g.stroke();
       g.fillStyle = '#fff'; g.beginPath(); g.arc(a.x, a.y, fs / 6, 0, 7); g.fill();
       g.shadowColor = '#000'; g.shadowBlur = 4; g.textAlign = side < 0 ? 'right' : 'left'; g.fillText(a.name, tx + side * 5, ly + fs * 0.35); g.shadowBlur = 0;
     }
   }
   g.textAlign = 'left';
+}
+// one bone: a tapered shaft with rounded ends (epiphyses)
+function xrBone(g, a, b, w, knob = 1.25) {
+  const [x1, y1] = a, [x2, y2] = b, dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, nx = -dy / len * w, ny = dx / len * w;
+  g.beginPath(); g.moveTo(x1 + nx, y1 + ny); g.quadraticCurveTo((x1 + x2) / 2 + nx * 0.55, (y1 + y2) / 2 + ny * 0.55, x2 + nx, y2 + ny); g.lineTo(x2 - nx, y2 - ny); g.quadraticCurveTo((x1 + x2) / 2 - nx * 0.55, (y1 + y2) / 2 - ny * 0.55, x1 - nx, y1 - ny); g.closePath(); g.fill(); g.stroke();
+  for (const [cx, cy] of [[x1, y1], [x2, y2]]) { g.beginPath(); g.arc(cx, cy, w * knob, 0, 7); g.fill(); g.stroke(); }
+}
+// full-body skeleton from the 33 pose landmarks (shoulders 11/12, elbows 13/14, wrists 15/16, hips 23/24, knees 25/26, ankles 27/28, toes 31/32)
+function xrBody(g, B, W, H) {
+  const xray = $('xrLook').dataset.v === 'xray', br = +$('xrBright').value / 50, ok = i => B[i] && B[i][2] > 0.5, mid = (a, b, t = 0.5) => [B[a][0] + (B[b][0] - B[a][0]) * t, B[a][1] + (B[b][1] - B[a][1]) * t];
+  if (!ok(11) || !ok(12)) return [];
+  const sw = Math.hypot(B[11][0] - B[12][0], B[11][1] - B[12][1]), w = sw / 16, labels = [];
+  g.save(); if (xray) { g.globalCompositeOperation = 'lighter'; g.shadowColor = 'rgba(150,200,255,0.6)'; g.shadowBlur = w; }
+  g.fillStyle = xray ? `rgba(190,215,255,${0.12 * br})` : '#e8dcc0'; g.strokeStyle = xray ? `rgba(220,235,255,${0.6 * br})` : '#a99a7a'; g.lineWidth = Math.max(1, w / 4);
+  const neck = mid(11, 12), hipsOk = ok(23) && ok(24), pelvis = hipsOk ? mid(23, 24) : [neck[0], neck[1] + sw * 1.5], sternum = [neck[0] + (pelvis[0] - neck[0]) * 0.06, neck[1] + (pelvis[1] - neck[1]) * 0.06];
+  for (let k = 0; k <= 22; k++) { const t = k / 22, x = neck[0] + (pelvis[0] - neck[0]) * t, y = neck[1] - sw * 0.25 + (pelvis[1] - neck[1] + sw * 0.25) * t; g.beginPath(); g.ellipse(x, y, w * (0.9 + t * 0.5), w * 0.38, Math.atan2(pelvis[1] - neck[1], pelvis[0] - neck[0]) + Math.PI / 2, 0, 7); g.fill(); g.stroke(); }
+  labels.push({ name: 'Spine (vertebrae)', x: neck[0] + (pelvis[0] - neck[0]) * 0.75, y: neck[1] + (pelvis[1] - neck[1]) * 0.75, grp: 'body' });
+  for (const s of [11, 12]) xrBone(g, sternum, [B[s][0] + (sternum[0] - B[s][0]) * 0.12, B[s][1] + (sternum[1] - B[s][1]) * 0.12], w * 0.45, 1.3);
+  labels.push({ name: 'Clavicle', x: (sternum[0] + B[11][0]) / 2, y: (sternum[1] + B[11][1]) / 2, grp: 'body' });
+  const down = [pelvis[0] - neck[0], pelvis[1] - neck[1]], across = [(B[11][0] - B[12][0]) / 2, (B[11][1] - B[12][1]) / 2];
+  for (let r = 0; r < 10; r++) {
+    const t = 0.1 + r * 0.055, cx = neck[0] + down[0] * t, cy = neck[1] + down[1] * t, spread = 0.72 + Math.sin((r + 1) / 11 * Math.PI) * 0.22;
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx, cy); g.quadraticCurveTo(cx + across[0] * s * spread * 1.05 + down[0] * 0.02, cy + across[1] * s * spread * 1.05 + down[1] * 0.02, cx + across[0] * s * spread * 0.9 + down[0] * 0.07, cy + across[1] * s * spread * 0.9 + down[1] * 0.07); g.lineWidth = w * 0.55; g.stroke(); }
+  }
+  g.lineWidth = Math.max(1, w / 4); xrBone(g, sternum, [neck[0] + down[0] * 0.42, neck[1] + down[1] * 0.42], w * 0.5, 1);
+  labels.push({ name: 'Ribs', x: neck[0] + down[0] * 0.3 + across[0] * 0.7, y: neck[1] + down[1] * 0.3 + across[1] * 0.7, grp: 'body' });
+  if (ok(13)) { xrBone(g, B[11], B[13], w * 0.6); labels.push({ name: 'Humerus', x: mid(11, 13)[0], y: mid(11, 13)[1], grp: 'body' }); }
+  if (ok(14)) xrBone(g, B[12], B[14], w * 0.6);
+  for (const [e, wr] of [[13, 15], [14, 16]]) if (ok(e) && ok(wr)) { const dx = B[wr][1] - B[e][1], dy = B[e][0] - B[wr][0], n = Math.hypot(dx, dy) || 1, o = w * 0.35; for (const s of [-1, 1]) xrBone(g, [B[e][0] + dx / n * o * s, B[e][1] + dy / n * o * s], [B[wr][0] + dx / n * o * s, B[wr][1] + dy / n * o * s], w * 0.3, 1.2); }
+  if (ok(13) && ok(15)) labels.push({ name: 'Radius & ulna', x: mid(13, 15)[0], y: mid(13, 15)[1], grp: 'body' });
+  if (hipsOk) {
+    for (const s of [23, 24]) { const [hx, hy] = B[s]; g.beginPath(); g.ellipse((hx + pelvis[0]) / 2, (hy + pelvis[1]) / 2 - sw * 0.08, Math.abs(hx - pelvis[0]) * 0.75 + w, sw * 0.22, 0, 0, 7); g.fill(); g.stroke(); }
+    labels.push({ name: 'Pelvis', x: pelvis[0], y: pelvis[1], grp: 'body' });
+    for (const [h, k, a] of [[23, 25, 27], [24, 26, 28]]) {
+      if (!ok(k)) continue; xrBone(g, B[h], B[k], w * 0.75); g.beginPath(); g.arc(B[k][0], B[k][1], w * 0.9, 0, 7); g.fill(); g.stroke();
+      if (ok(a)) { const dx = B[a][1] - B[k][1], dy = B[k][0] - B[a][0], n = Math.hypot(dx, dy) || 1; xrBone(g, B[k], B[a], w * 0.55); xrBone(g, [B[k][0] + dx / n * w * 0.9, B[k][1] + dy / n * w * 0.9], [B[a][0] + dx / n * w * 0.7, B[a][1] + dy / n * w * 0.7], w * 0.22, 1.2);
+        const toe = a === 27 ? 31 : 32; if (ok(toe)) xrBone(g, B[a], B[toe], w * 0.35, 1.1); }
+    }
+    if (ok(25)) labels.push({ name: 'Femur', x: mid(23, 25)[0], y: mid(23, 25)[1], grp: 'body' }, { name: 'Patella (kneecap)', x: B[25][0], y: B[25][1], grp: 'body' });
+    if (ok(25) && ok(27)) labels.push({ name: 'Tibia & fibula', x: mid(25, 27)[0], y: mid(25, 27)[1], grp: 'body' });
+  }
+  g.restore(); return labels;
 }
 // hand bones from the 21 hand landmarks: metacarpals + proximal / middle / distal phalanges + carpals
 function xrHand(g, L, W, H) {
@@ -2168,17 +2236,12 @@ function xrHand(g, L, W, H) {
     seg(base, L[fg[0]], w * 1.05); for (let k = 0; k < 3; k++) seg(L[fg[k]], L[fg[k + 1]], w * (0.95 - k * 0.15)); });
   for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, r = size * 0.12; g.beginPath(); g.ellipse(L[0][0] + (L[9][0] - L[0][0]) * 0.13 + Math.cos(a) * r, L[0][1] + (L[9][1] - L[0][1]) * 0.13 + Math.sin(a) * r * 0.7, lw * 0.3, lw * 0.24, a, 0, 7); g.fill(); g.stroke(); }
   g.restore();
-  if (xrOn('xrLabels')) {
-    const fs = Math.max(12, W / 46), lab = [['Distal phalanx', L[8], L[7]], ['Middle phalanx', L[7], L[6]], ['Proximal phalanx', L[6], L[5]], ['Metacarpal', L[5], L[0]]].map(([t, a, b]) => ({ t, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 })).sort((a, b) => a.y - b.y);
-    const xs = L.map(p => p[0]), side = (Math.min(...xs) + Math.max(...xs)) / 2 < W / 2 ? -1 : 1; g.font = `500 ${fs}px -apple-system,sans-serif`; g.lineWidth = Math.max(1, W / 900); let last = -1e9;
-    for (const a of lab) { const tw = g.measureText(a.t).width, ly = Math.max(a.y, last + fs * 1.45); last = ly; const tx = side < 0 ? Math.max(tw + 6, Math.min(...xs) - size * 0.3) : Math.min(W - tw - 6, Math.max(...xs) + size * 0.3);
-      g.strokeStyle = 'rgba(255,255,255,0.65)'; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(tx, ly); g.stroke(); g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 4; g.textAlign = side < 0 ? 'right' : 'left'; g.fillText(a.t, tx + side * 5, ly + fs * 0.35); g.shadowBlur = 0; }
-    g.textAlign = 'left';
-  }
+  return [['Distal phalanx', L[8], L[7]], ['Middle phalanx', L[7], L[6]], ['Proximal phalanx', L[6], L[5]], ['Metacarpal', L[5], L[0]]].map(([t, a, b]) => ({ name: t, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, grp: 'hand' + Math.round(L[0][0] / 50), side: (L[0][0] + L[9][0]) / 2 < W / 2 ? -1 : 1 }));
 }
 $('xrayClose').addEventListener('click', xrayClose);
 $('xrLook').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('xrLook').dataset.v = b.dataset.v; $('xrLook').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
-$('xrPresets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const set = { Skull: ['xrSkull', 'xrHand'], Brain: ['xrBrain'], 'Skull + Brain': ['xrSkull', 'xrBrain', 'xrHand'], Everything: ['xrSkull', 'xrBrain', 'xrEyes', 'xrOutline', 'xrHand'] }[b.dataset.p]; ['xrSkull', 'xrBrain', 'xrEyes', 'xrOutline', 'xrHand'].forEach(id => $(id).checked = set.includes(id)); });
+$('xrPresets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const set = { Head: ['xrSkull', 'xrEyes', 'xrHand'], Brain: ['xrSkull', 'xrBrain', 'xrEyes'], 'Full body': ['xrSkull', 'xrEyes', 'xrHand', 'xrBody'], Everything: ['xrSkull', 'xrBrain', 'xrEyes', 'xrHand', 'xrBody'] }[b.dataset.p]; ['xrSkull', 'xrBrain', 'xrEyes', 'xrOutline', 'xrHand', 'xrBody'].forEach(id => $(id).checked = set.includes(id)); if (set.includes('xrBody')) xrLoadPose(); });
+$('xrBody').addEventListener('change', e => { if (e.target.checked) xrLoadPose(); });
 $('xrReset').addEventListener('click', () => { [['xrSize', 100], ['xrW', 100], ['xrH', 100], ['xrD', 100], ['xrX', 0], ['xrY', 0], ['xrZ', 0]].forEach(([id, v]) => $(id).value = v); });
 $('xrShot').addEventListener('click', () => { $('xrCanvas').toBlob(async b => { const file = new File([b], 'xray_mirror.png', { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) {} } else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; a.click(); } }, 'image/png'); });
 
