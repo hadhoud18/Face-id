@@ -29,4 +29,5 @@ jobs:
           HIDE_MONEY: "1"              # the Face-id repo is public, so amounts are hidden in the logs
           BOT_PAUSED: ${{ vars.BOT_PAUSED }}
           TEST_TRADE: ${{ inputs.test_trade || false }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python3 bot.py
