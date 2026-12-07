@@ -36,6 +36,21 @@ MAX_SPREAD_ATR = 0.25          # skip if the spread is more than 25% of one ATR
 DRY_RUN = os.environ.get("DRY_RUN", "0") == "1"
 PAUSED = os.environ.get("BOT_PAUSED", "0").strip() in ("1", "true", "yes")
 HIDE_MONEY = os.environ.get("HIDE_MONEY", "0") == "1"
+NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "").strip()   # phone notifications through the free ntfy app (secret topic name)
+
+
+def notify(title, msg, tags="robot", priority="default"):
+    """Push a notification to the phone (ntfy.sh). Never stops the robot if it fails."""
+    if not NTFY_TOPIC:
+        return
+    try:
+        req = urllib.request.Request("https://ntfy.sh/" + NTFY_TOPIC, data=msg.encode("utf-8"), method="POST",
+                                     headers={"Title": title.encode("ascii", "ignore").decode(), "Tags": tags, "Priority": priority})
+        urllib.request.urlopen(req, timeout=10).read()
+    except Exception as e:
+        log(f"(notification not sent: {e})")
+
+
 TEST_TRADE = os.environ.get("TEST_TRADE", "false").strip().lower() in ("1", "true", "yes")   # one tiny demo trade, Practice only   # public repo: logs are visible to everyone, so hide amounts
 
 
@@ -129,6 +144,7 @@ def test_trade(home, pair="EUR_USD", units=100):
     res = api("POST", f"/v3/accounts/{ACCOUNT}/orders", order)
     if "orderFillTransaction" in res:
         f = res["orderFillTransaction"]; log(f"TEST TRADE FILLED at {f.get('price')} (trade {f.get('tradeOpened', {}).get('tradeID', '?')}) — check the Auto Trader app")
+        notify(f"Robot TEST {side} {pair.replace('_', '/')}", f"🧪 Test trade: {side} {units} units {pair.replace('_', '/')} at {f.get('price')}\nNotifications work!", tags="test_tube")
         return 0
     log("Test trade not filled — " + ((res.get("orderCancelTransaction") or {}).get("reason") or json.dumps(res)[:200])); return 1
 
@@ -154,8 +170,18 @@ def main():
     day_pl = sum(float(t.get("realizedPL", 0)) for t in closed if str(t.get("closeTime", "")).startswith(today))
     day_pl += float(acct.get("unrealizedPL", 0))
     if day_pl <= -nav * DAILY_STOP_PCT / 100:
-        log(f"Daily stop hit ({money(day_pl, home)} today) — no new trades until tomorrow."); return 0
+        log(f"Daily stop hit ({money(day_pl, home)} today) — no new trades until tomorrow.")
+        if not any(str(t.get("closeTime", "")) > (datetime.now(timezone.utc).replace(second=0, microsecond=0) - __import__("datetime").timedelta(minutes=31)).isoformat() for t in closed): return 0
+        notify("Robot paused for today", f"Daily loss limit reached: {day_pl:,.2f} {home} today. No new trades until tomorrow (UTC).", tags="stop_sign", priority="high"); return 0
 
+    since = datetime.now(timezone.utc) - __import__("datetime").timedelta(minutes=31)
+    for t in closed:                                    # tell the phone about robot trades that closed since the last run
+        ct = str(t.get("closeTime", ""))[:19]
+        if (t.get("clientExtensions") or {}).get("tag") != "rsi-bot" or not ct:
+            continue
+        if datetime.strptime(ct, "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc) >= since:
+            pl = float(t.get("realizedPL", 0)); side = "BUY" if float(t.get("initialUnits", 0)) > 0 else "SELL"
+            notify(f"Robot trade closed {'+' if pl >= 0 else ''}{pl:,.2f} {home}", f"{'✅ Profit' if pl >= 0 else '❌ Loss'}: {side} {t['instrument'].replace('_', '/')} closed at {t.get('averageClosePrice', '?')}\nResult {pl:+,.2f} {home}", tags="white_check_mark" if pl >= 0 else "x")
     open_trades = api("GET", f"/v3/accounts/{ACCOUNT}/openTrades").get("trades", [])
     busy = {t["instrument"] for t in open_trades}
     slots = MAX_OPEN - len(open_trades)
@@ -220,10 +246,12 @@ def main():
             if "orderFillTransaction" in res:
                 f = res["orderFillTransaction"]
                 log(f"{pair}: FILLED at {f.get('price')} (trade {f.get('tradeOpened', {}).get('tradeID', '?')})")
+                notify(f"Robot {side} {pair.replace('_', '/')}", f"🤖 {side} {units:,} units {pair.replace('_', '/')} at {f.get('price')}\nRSI {r:.1f}\nStop-loss {fmt_price(sl, prec)} · Take-profit {fmt_price(tp, prec)}\nRisk ≈ {risk_money:,.2f} {home}", tags="robot,chart_with_upwards_trend" if side == "BUY" else "robot,chart_with_downwards_trend", priority="high")
                 busy.add(pair); slots -= 1
             else:
                 reason = (res.get("orderCancelTransaction") or {}).get("reason") or json.dumps(res)[:200]
                 log(f"{pair}: order not filled — {reason}")
+                notify(f"Robot order not filled {pair}", f"{side} {pair.replace('_', '/')} was refused by OANDA: {reason}", tags="warning")
         except Exception as e:  # one bad pair must not stop the others
             log(f"{pair}: error — {e}")
     return 0
@@ -234,4 +262,5 @@ if __name__ == "__main__":
         sys.exit(main())
     except Exception as e:
         log(f"STOPPED: {e}")
+        notify("Robot error", f"The robot stopped with an error:\n{str(e)[:300]}", tags="rotating_light", priority="high")
         sys.exit(1)

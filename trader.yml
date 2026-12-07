@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "2,32 * * * 0-5"   # every 30 minutes, Sunday to Friday (UTC); forex is closed Saturday
   workflow_dispatch:            # lets you run it by hand from the Actions tab
+    inputs:
+      test_trade:
+        description: "Open one tiny TEST trade now (Practice only)"
+        type: boolean
+        default: false
 
 concurrency:
   group: oanda-robot
@@ -23,4 +28,6 @@ jobs:
           RISK_PCT: "2"
           HIDE_MONEY: "1"              # the Face-id repo is public, so amounts are hidden in the logs
           BOT_PAUSED: ${{ vars.BOT_PAUSED }}
+          TEST_TRADE: ${{ inputs.test_trade || false }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python3 bot.py
