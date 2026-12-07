@@ -232,6 +232,15 @@ h1{font-size:26px;font-weight:600;text-align:center}
 .bkrow{display:flex;align-items:center;gap:10px;background:#ffffff10;border-radius:12px;padding:8px 10px;margin-bottom:5px}.bkrow.on{background:#0a84ff33;outline:1px solid #0a84ff}.bkrow i{font-style:normal;width:26px;height:26px;border-radius:7px;color:#000;font:700 13px -apple-system,sans-serif;display:flex;align-items:center;justify-content:center;flex:none}
 .bkrow div{flex:1;min-width:0}.bkrow b{display:block;font-size:15px}.bkrow span{font-size:12px;color:#ffffffa0}.bkrow button{background:none;border:0;color:#5ac8fa;font-size:20px}.bkrow.sm{padding:6px 10px}.bkrow.sm button{color:#ffffff70;font-size:15px}
 .bkh{display:flex;justify-content:space-between;align-items:center;font:600 13px -apple-system,sans-serif;color:#ffffffb0;margin-top:4px}.bkh button{background:none;border:0;color:#5ac8fa;font-size:13px}.bknone{font-size:13px;color:#ffffff70}#bkLib{padding-bottom:calc(env(safe-area-inset-bottom) + 16px)}
+.xrview{gap:8px;padding-left:10px;padding-right:10px;overflow-y:auto;justify-content:flex-start;background:#05070d!important}.xrview>*{width:100%;max-width:900px;flex:none}
+.xrtitle{font:200 34px -apple-system,sans-serif;text-align:center;letter-spacing:1px;margin:0}
+.xrstage{position:relative;background:#000;border-radius:16px;overflow:hidden}#xrCanvas{width:100%;display:block}#xrVideo{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.xrmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000b;color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;text-align:center;max-width:80%}
+.xrcard{background:#101826;border:1px solid #ffffff14;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:14px;color:#dfe8f5}.xrcard h4{margin:0;font:600 11px -apple-system,sans-serif;letter-spacing:1.5px;color:#8fa3bf}
+.xrrow{display:flex;gap:6px;flex-wrap:wrap}.xrrow button{flex:1;background:#1a2638;border:0;color:#fff;border-radius:9px;padding:8px 4px;font:500 13px -apple-system,sans-serif}.xrrow button.on{background:#bfe6ff;color:#0b1a2b}
+.xrchecks{display:grid;grid-template-columns:1fr 1fr;gap:6px}.xrchecks label,.xrcard>label{display:flex;align-items:center;gap:7px}
+.xrsl{display:flex;align-items:center;gap:8px}.xrsl span{width:96px;font-size:13px}.xrsl input{flex:1}
+.xrcard button.lnk{background:none;border:0;color:#5ac8fa;text-align:left;padding:0;font-size:14px}.xrnote{font-size:11px;color:#8fa3bf;line-height:1.4;padding-bottom:calc(env(safe-area-inset-bottom) + 14px)}
 .kartview{padding:0;background:#07080d;gap:0}
 #racerFrame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 .kdone[hidden]{display:none}
@@ -427,6 +436,25 @@ h1{font-size:26px;font-weight:600;text-align:center}
     <div id="bkList"></div><button id="bkAll" style="display:none">＋ Add all to My library</button>
     <div class="bkh"><span>My library (<b id="bkLibN">0</b>)</span><button id="bkCsv">⬇️ CSV</button></div><div id="bkLib"></div>
     <input type="file" id="bkInput" accept="image/*" hidden>
+  </div>
+  <div class="appview xrview" id="xray">
+    <div class="avbar"><span></span><b></b><button id="xrayClose">Done</button></div>
+    <h2 class="xrtitle">X-Ray Mirror</h2>
+    <div class="xrstage"><canvas id="xrCanvas"></canvas><div class="xrmsg" id="xrMsg">Starting camera…</div><video id="xrVideo" playsinline muted></video></div>
+    <div class="xrrow"><button id="xrShot">📸 Save picture</button></div>
+    <div class="xrcard"><h4>LAYERS</h4><div class="xrrow" id="xrPresets"><button data-p="Skull">Skull</button><button data-p="Brain">Brain</button><button data-p="Muscles">Muscles</button><button data-p="Everything">Everything</button></div>
+      <div class="xrchecks"><label><input type="checkbox" id="xrSkull" checked> Skull</label><label><input type="checkbox" id="xrBrain" checked> Brain</label><label><input type="checkbox" id="xrMuscle" checked> Muscles</label><label><input type="checkbox" id="xrEyes" checked> Eyes</label><label><input type="checkbox" id="xrOutline" checked> Head outline</label><label><input type="checkbox" id="xrHand" checked> Hand bones</label></div>
+      <label><input type="checkbox" id="xrLabels" checked> Show labels</label><label><input type="checkbox" id="xrTrack"> Show tracking data</label></div>
+    <div class="xrcard"><h4>LOOK</h4><div class="xrrow" id="xrLook" data-v="xray"><button data-v="xray" class="on">X-ray</button><button data-v="solid">Solid</button></div>
+      <div class="xrsl"><span>Real me showing through</span><input type="range" id="xrReal" min="0" max="100" value="45"></div></div>
+    <div class="xrcard"><h4>FIT TO MY HEAD</h4>
+      <div class="xrsl"><span>Overall size</span><input type="range" id="xrSize" min="70" max="140" value="100"></div>
+      <div class="xrsl"><span>Width</span><input type="range" id="xrW" min="70" max="130" value="100"></div>
+      <div class="xrsl"><span>Height</span><input type="range" id="xrH" min="70" max="130" value="100"></div>
+      <div class="xrsl"><span>Left / right</span><input type="range" id="xrX" min="-40" max="40" value="0"></div>
+      <div class="xrsl"><span>Up / down</span><input type="range" id="xrY" min="-60" max="60" value="0"></div>
+      <button class="lnk" id="xrReset">Reset fit</button></div>
+    <div class="xrnote">The skull, brain and hand bones are an illustration pinned to your face and hand landmarks — they show roughly where structures are, not your real anatomy. It is not a medical tool. Video is processed on this phone and never uploaded.</div>
   </div>
   <div class="sheet" id="sheet"><div class="sheetbox">
     <b>Face ID &amp; Passcode</b>
@@ -675,7 +703,9 @@ ICONS['Fence Guard'] = I('linear-gradient(135deg,#1b5e20,#0b2410)',
   '<path d="M5 27V12M11 27V10M17 27V12M23 27V10M29 27V12M3 16h28M3 23h28" stroke="#9be7a1" stroke-width="1.8" stroke-linecap="round"/><circle cx="20" cy="6.5" r="2.2" fill="#ff453a"/><path d="M20 9l-1 6 4 3M19 12l-4 1M20 11l4-1M19 15l-3 4" stroke="#ff453a" stroke-width="1.8" stroke-linecap="round" fill="none"/>');
 ICONS['Book Scan'] = I('linear-gradient(135deg,#7a3e12,#2b1405)',
   '<rect x="6" y="8" width="4" height="19" rx="1" fill="#ffb000"/><rect x="11" y="6" width="4" height="21" rx="1" fill="#5ac8fa"/><rect x="16" y="9" width="3.5" height="18" rx="1" fill="#ff6961"/><rect x="21" y="7" width="4" height="20" rx="1" transform="rotate(8 23 17)" fill="#3ddc84"/><path d="M4 28h26" stroke="#fff" stroke-width="1.6"/><rect x="10" y="5" width="6" height="23" rx="1.5" fill="none" stroke="#fff" stroke-width="1.4"/>');
-const GRID = ['Tic-Tac-Toe','Calculator','Snake','Space Raid','Street Fury','Speed Cam','Expiry Scan','Auto Trader','Fence Guard','Book Scan','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
+ICONS['X-Ray Mirror'] = I('linear-gradient(135deg,#0b1430,#000)',
+  '<path d="M17 5c-5.5 0-9 3.8-9 9 0 3 1.2 5 3 6.3V24h12v-3.7c1.8-1.3 3-3.3 3-6.3 0-5.2-3.5-9-9-9z" fill="none" stroke="#dff1ff" stroke-width="1.8"/><ellipse cx="13.3" cy="14.5" rx="2.4" ry="2.1" fill="#dff1ff"/><ellipse cx="20.7" cy="14.5" rx="2.4" ry="2.1" fill="#dff1ff"/><path d="M16 19l1-2 1 2z" fill="#dff1ff"/><path d="M13 24v4M15.7 24v4M18.3 24v4M21 24v4" stroke="#dff1ff" stroke-width="1.4"/><circle cx="17" cy="16" r="13.5" fill="none" stroke="#5ac8fa66" stroke-width="1"/>');
+const GRID = ['Tic-Tac-Toe','Calculator','Snake','Space Raid','Street Fury','Speed Cam','Expiry Scan','Auto Trader','Fence Guard','Book Scan','X-Ray Mirror','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
 const DOCK = ['Phone','Safari','Mail','Music'];
 const appHtml = n => `<button class="app" data-app="${n}"><div class="icon" style="background:${ICONS[n].bg}"><svg viewBox="0 0 34 34">${ICONS[n].svg}</svg></div><span>${n}</span></button>`;
 $('grid').innerHTML = GRID.map(appHtml).join('');
@@ -702,6 +732,7 @@ $('sHome').addEventListener('click', e => {
   if (a.dataset.app === 'Photos') { cameraOpen(true); return; }
   if (a.dataset.app === 'Fence Guard') { fenceOpen(); return; }
   if (a.dataset.app === 'Book Scan') { booksOpen(); return; }
+  if (a.dataset.app === 'X-Ray Mirror') { xrayOpen(); return; }
   const t = $('toast'); t.textContent = a.dataset.app + ' opened'; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1200);
 });
@@ -2008,6 +2039,149 @@ $('bkCsv').addEventListener('click', () => {
 });
 $('bkKeySave').addEventListener('click', () => { const v = $('bkKey').value.trim(); if (!v) return; try { localStorage.setItem(EXP_AIKEY, v); localStorage.removeItem(EXP_AIMODEL); } catch (e) {} $('bkKey').value = ''; $('bkKeyRow').style.display = 'none'; if (BK.img) bkRead(); });
 
+/* ---------- X-Ray Mirror: face + hand tracking (MediaPipe) with an illustrated skull, brain and hand bones pinned to you ---------- */
+const XR = { face: null, hands: null, stream: null, raf: 0, lastTs: 0, res: { f: null, h: null }, gyri: null };
+const XR_MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0';
+const xrMsg = t => { const m = $('xrMsg'); m.textContent = t || ''; m.style.display = t ? '' : 'none'; };
+const xrOn = id => $(id).checked;
+async function xrLoad() {
+  if (XR.face) return;
+  xrMsg('Loading face & hand tracking… (first time ~15 MB)');
+  const mp = await import(XR_MP + '/vision_bundle.mjs');
+  const files = await mp.FilesetResolver.forVisionTasks(XR_MP + '/wasm');
+  const base = 'https://storage.googleapis.com/mediapipe-models/';
+  XR.face = await mp.FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: base + 'face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: 'GPU' }, runningMode: 'VIDEO', numFaces: 1 });
+  XR.hands = await mp.HandLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: base + 'hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: 'GPU' }, runningMode: 'VIDEO', numHands: 2 });
+  xrMsg('');
+}
+async function xrayOpen() {
+  $('xray').classList.add('open');
+  try { XR.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); }
+  catch (e) { xrMsg('Camera blocked — allow camera access in Settings › Safari › Camera'); return; }
+  const v = $('xrVideo'); v.srcObject = XR.stream; await v.play().catch(() => {});
+  cancelAnimationFrame(XR.raf); const loop = () => { XR.raf = requestAnimationFrame(loop); xrFrame(); }; loop();
+  try { await xrLoad(); } catch (e) { xrMsg('Could not load the tracking AI — check your internet connection'); }
+}
+function xrayClose() { cancelAnimationFrame(XR.raf); XR.raf = 0; if (XR.stream) { XR.stream.getTracks().forEach(t => t.stop()); XR.stream = null; } $('xray').classList.remove('open'); }
+function xrFrame() {
+  const v = $('xrVideo'), c = $('xrCanvas'); if (!v.videoWidth) return;
+  if (c.width !== v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; }
+  const W = c.width, H = c.height, g = c.getContext('2d');
+  if (XR.face && v.currentTime !== XR.lastVT) {
+    XR.lastVT = v.currentTime; let ts = performance.now(); if (ts <= XR.lastTs) ts = XR.lastTs + 1; XR.lastTs = ts;
+    try { XR.res.f = XR.face.detectForVideo(v, ts); } catch (e) {}
+    try { if (xrOn('xrHand')) XR.res.h = XR.hands.detectForVideo(v, ts); } catch (e) {}
+  }
+  g.save(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(v, 0, 0, W, H); g.restore();     // mirror like a real mirror
+  const show = +$('xrReal').value / 100; g.fillStyle = `rgba(2,6,14,${(1 - show) * 0.92})`; g.fillRect(0, 0, W, H);   // "real me showing through"
+  const P = lm => [(1 - lm.x) * W, lm.y * H];
+  const f = XR.res.f && XR.res.f.faceLandmarks && XR.res.f.faceLandmarks[0];
+  if (f) xrHead(g, f.map(P), W, H);
+  const hs = XR.res.h && XR.res.h.landmarks; if (hs && xrOn('xrHand')) hs.forEach(h => xrHand(g, h.map(P), W));
+  if (!f && XR.face) { g.fillStyle = '#fff'; g.font = `${W / 40}px -apple-system,sans-serif`; g.textAlign = 'center'; g.fillText('Look at the camera', W / 2, H / 2); g.textAlign = 'left'; }
+}
+// affine transform that sends canonical points (u,v) to 3 tracked points: canonical units = half the distance between the outer eye corners
+function xrAffine(src, dst) {
+  const [[u1, v1], [u2, v2], [u3, v3]] = src, [[x1, y1], [x2, y2], [x3, y3]] = dst, d = u1 * (v2 - v3) + u2 * (v3 - v1) + u3 * (v1 - v2);
+  const sol = (a1, a2, a3) => [(a1 * (v2 - v3) + a2 * (v3 - v1) + a3 * (v1 - v2)) / d, (a1 * (u3 - u2) + a2 * (u1 - u3) + a3 * (u2 - u1)) / d, (a1 * (u2 * v3 - u3 * v2) + a2 * (u3 * v1 - u1 * v3) + a3 * (u1 * v2 - u2 * v1)) / d];
+  const [a, c, e] = sol(x1, x2, x3), [b, d2, f] = sol(y1, y2, y3); return [a, b, c, d2, e, f];
+}
+const xrMap = (m, u, v) => [m[0] * u + m[2] * v + m[4], m[1] * u + m[3] * v + m[5]];
+function xrFit() { return { s: +$('xrSize').value / 100, w: +$('xrW').value / 100, h: +$('xrH').value / 100, x: +$('xrX').value / 100, y: +$('xrY').value / 100 }; }
+function xrHead(g, L, W, H) {
+  const F = xrFit(), xray = $('xrLook').dataset.v === 'xray';
+  // the person's right eye outer corner is 33, left is 263 (already mirrored to screen space), 2 = under the nose, 152 = chin
+  const eyeR = L[33], eyeL = L[263], mid = [(eyeR[0] + eyeL[0]) / 2, (eyeR[1] + eyeL[1]) / 2];
+  const adj = p => [mid[0] + (p[0] - mid[0]) * F.s, mid[1] + (p[1] - mid[1]) * F.s];
+  const flip = eyeR[0] > eyeL[0] ? -1 : 1;   // keep canonical "left" on screen-left
+  const upper = xrAffine([[-1 * flip, 0], [1 * flip, 0], [0, 1.15]], [adj(eyeR), adj(eyeL), adj(L[2])]);
+  const lower = xrAffine([[-1 * flip, 0], [1 * flip, 0], [0, 2.7]], [adj(eyeR), adj(eyeL), adj(L[152])]);
+  const T = m => (u, v) => xrMap(m, (u + F.x) * F.w, (v + F.y) * F.h), U = T(upper), D = T(lower);
+  const unit = Math.hypot(eyeL[0] - eyeR[0], eyeL[1] - eyeR[1]) / 2 * F.s, lw = Math.max(1, unit / 28);
+  const bone = xray ? 'rgba(235,245,255,0.9)' : '#e8dcc0', boneFill = xray ? 'rgba(200,225,255,0.10)' : 'rgba(232,220,192,0.95)';
+  const path = (pts, close) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); if (close) g.closePath(); };
+  const ell = (Tf, cx, cy, rx, ry, n = 28) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return Tf(cx + rx * Math.cos(a), cy + ry * Math.sin(a)); });
+  const curve = (Tf, pts) => { const out = []; for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < 8; k++) { const t = k / 8, [a, b] = [pts[i], pts[i + 1]]; out.push(Tf(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)); } out.push(Tf(...pts.at(-1))); return out; };
+  g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+  if (xray) { g.globalCompositeOperation = 'lighter'; g.shadowColor = 'rgba(150,200,255,0.9)'; g.shadowBlur = unit / 5; }
+  // head outline from the real face oval
+  if (xrOn('xrOutline')) { const oval = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109].map(i => L[i]); path(oval, true); g.strokeStyle = 'rgba(70,120,255,0.8)'; g.lineWidth = lw * 3; g.stroke(); }
+  const cranium = curve(U, [[-1.62, -0.15], [-1.72, -1.0], [-1.45, -1.85], [-0.9, -2.35], [0, -2.5], [0.9, -2.35], [1.45, -1.85], [1.72, -1.0], [1.62, -0.15], [1.55, 0.4], [1.3, 0.85], [0.75, 1.3], [0, 1.38], [-0.75, 1.3], [-1.3, 0.85], [-1.55, 0.4], [-1.62, -0.15]]);
+  if (xrOn('xrBrain')) {                                                             // brain: pink glow with folds
+    g.save(); path(ell(U, 0, -1.25, 1.42, 1.08, 40), true); g.clip();
+    const [bx, by] = U(0, -1.25), gr = g.createRadialGradient(bx, by, unit * 0.2, bx, by, unit * 1.6); gr.addColorStop(0, xray ? 'rgba(255,120,190,0.45)' : 'rgba(220,120,150,0.9)'); gr.addColorStop(1, 'rgba(255,90,160,0.05)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    if (!XR.gyri) { XR.gyri = []; let s = 7; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280; for (let i = 0; i < 46; i++) { const pts = []; let u = -1.4 + rnd() * 2.8, v = -2.3 + rnd() * 2.0; for (let k = 0; k < 6; k++) { pts.push([u, v]); u += (rnd() - 0.5) * 0.45; v += (rnd() - 0.5) * 0.45; } XR.gyri.push(pts); } }
+    g.strokeStyle = xray ? 'rgba(255,170,220,0.55)' : 'rgba(150,60,90,0.6)'; g.lineWidth = lw * 1.2; XR.gyri.forEach(p => { path(curve(U, p)); g.stroke(); });
+    g.restore();
+  }
+  if (xrOn('xrMuscle')) {                                                            // temporalis + masseter muscles
+    g.fillStyle = xray ? 'rgba(255,110,90,0.18)' : 'rgba(190,70,60,0.75)'; g.strokeStyle = 'rgba(255,130,110,0.5)'; g.lineWidth = lw;
+    for (const s of [-1, 1]) { path([U(s * 1.55, 0.35), U(s * 1.4, 0.75), D(s * 1.15, 1.85), D(s * 1.32, 1.55)], true); g.fill(); g.stroke(); path(curve(U, [[s * 1.0, -0.15], [s * 1.5, -0.9], [s * 1.62, -0.2], [s * 1.5, 0.35]]), true); g.fill(); g.stroke(); }
+  }
+  if (xrOn('xrSkull')) {
+    path(cranium, true); g.fillStyle = boneFill; g.fill(); g.strokeStyle = bone; g.lineWidth = lw * 2.2; g.stroke();
+    path(curve(U, [[-1.38, -1.55], [-0.7, -1.78], [0, -1.82], [0.7, -1.78], [1.38, -1.55]])); g.lineWidth = lw; g.setLineDash([lw * 3, lw * 2]); g.stroke(); g.setLineDash([]);   // coronal suture
+    for (const s of [-1, 1]) {
+      path(ell(U, s * 0.58, 0.02, 0.43, 0.37), true); g.fillStyle = xray ? 'rgba(0,0,0,0.55)' : 'rgba(40,30,20,0.85)'; g.globalCompositeOperation = 'source-over'; g.fill(); if (xray) g.globalCompositeOperation = 'lighter'; g.lineWidth = lw * 2; g.stroke();   // orbits
+      path(curve(U, [[s * 0.95, 0.3], [s * 1.25, 0.32], [s * 1.55, 0.38]])); g.lineWidth = lw * 2.5; g.stroke();                        // zygomatic arch
+      path(curve(U, [[s * 0.35, 0.45], [s * 0.75, 0.62], [s * 1.0, 0.36]])); g.lineWidth = lw * 1.5; g.stroke();                       // cheekbone
+    }
+    path([U(0, 0.32), U(0.24, 0.85), U(0.18, 1.1), U(0, 1.05), U(-0.18, 1.1), U(-0.24, 0.85)], true); g.globalCompositeOperation = 'source-over'; g.fillStyle = xray ? 'rgba(0,0,0,0.6)' : 'rgba(40,30,20,0.85)'; g.fill(); if (xray) g.globalCompositeOperation = 'lighter'; g.lineWidth = lw * 1.6; g.stroke();   // nasal cavity
+    // mandible follows the chin, so it opens when you open your mouth
+    const mand = curve(D, [[-1.33, 0.7], [-1.3, 1.4], [-1.18, 1.9], [-0.75, 2.45], [0, 2.7], [0.75, 2.45], [1.18, 1.9], [1.3, 1.4], [1.33, 0.7]]);
+    const inner = curve(D, [[1.05, 1.0], [0.98, 1.85], [0.6, 2.2], [0, 2.35], [-0.6, 2.2], [-0.98, 1.85], [-1.05, 1.0]]);
+    path(mand.concat(inner), true); g.fillStyle = boneFill; g.fill(); path(mand); g.strokeStyle = bone; g.lineWidth = lw * 2.2; g.stroke();
+    const tooth = (Tf, cx, cy, up) => { const p = [Tf(cx - 0.07, cy), Tf(cx + 0.07, cy), Tf(cx + 0.06, cy + (up ? -0.2 : 0.2)), Tf(cx - 0.06, cy + (up ? -0.2 : 0.2))]; path(p, true); g.fillStyle = xray ? 'rgba(240,248,255,0.55)' : '#f5f0e2'; g.fill(); g.lineWidth = lw * 0.8; g.stroke(); };
+    for (let i = -6; i <= 6; i++) { const x = i * 0.105, curveY = Math.abs(i) * Math.abs(i) * 0.006; tooth(U, x, 1.55 - curveY, true); tooth(D, x, 1.75 - curveY * 0.7, false); }
+  }
+  if (xrOn('xrEyes')) for (const s of [-1, 1]) { const [ex, ey] = U(s * 0.58, 0.04); g.beginPath(); g.arc(ex, ey, unit * 0.25, 0, 7); g.fillStyle = xray ? 'rgba(255,240,170,0.25)' : 'rgba(250,250,245,0.95)'; g.fill(); g.strokeStyle = 'rgba(255,230,140,0.8)'; g.lineWidth = lw; g.stroke(); }
+  g.restore();
+  if (xrOn('xrLabels')) {                                                            // labels with leader lines out to the sides
+    const items = [['Frontal bone', U(0.4, -1.95), 1], ['Frontal lobe', U(0.5, -1.45), 1], ['Eyeball', U(0.6, 0.04), 1], ['Nasal bone', U(0.08, 0.3), 1], ['Teeth', U(0.4, 1.6), 1], ['Mandible (lower jaw)', D(0.6, 2.4), 1],
+      ['Parietal bone', U(-0.9, -2.15), -1], ['Temporal lobe', U(-1.2, -0.8), -1], ['Occipital lobe', U(-1.3, -1.4), -1], ['Zygomatic bone (cheekbone)', U(-1.25, 0.34), -1], ['Maxilla (upper jaw)', U(-0.5, 1.2), -1], ['Masseter', D(-1.2, 1.5), -1]];
+    if (!xrOn('xrBrain')) items.splice(0, items.length, ...items.filter(i => !/lobe/.test(i[0]))); if (!xrOn('xrMuscle')) items.splice(0, items.length, ...items.filter(i => i[0] !== 'Masseter'));
+    const xs = items.map(i => i[1][0]), left = Math.min(...xs) - unit * 0.8, right = Math.max(...xs) + unit * 0.8, fs = Math.max(10, unit / 5.5);
+    g.font = `500 ${fs}px -apple-system,sans-serif`; g.lineWidth = 1;
+    for (const side of [-1, 1]) {
+      const its = items.filter(i => i[2] === side).sort((a, b) => a[1][1] - b[1][1]); let lastY = -1e9;
+      for (const [txt, [px, py]] of its) {
+        const ly = Math.max(py, lastY + fs * 1.5); lastY = ly; const lx = side > 0 ? Math.min(W - g.measureText(txt).width - 6, right) : Math.max(g.measureText(txt).width + 6, left);
+        g.strokeStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.moveTo(px, py); g.lineTo(lx, ly); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(px, py, 2, 0, 7); g.fill();
+        g.textAlign = side > 0 ? 'left' : 'right'; g.fillText(txt, lx + side * 5, ly + fs * 0.35);
+      }
+    }
+    g.textAlign = 'left';
+  }
+  if (xrOn('xrTrack')) { g.fillStyle = 'rgba(80,255,160,0.8)'; L.forEach(([x, y], i) => { if (i % 3 === 0) g.fillRect(x - 1, y - 1, 2, 2); }); }
+}
+// hand bones from the 21 hand landmarks: metacarpals + proximal / middle / distal phalanges + carpals
+function xrHand(g, L, W) {
+  const xray = $('xrLook').dataset.v === 'xray', size = Math.hypot(L[9][0] - L[0][0], L[9][1] - L[0][1]), lw = size / 9;
+  const seg = (a, b, w) => { const [x1, y1] = a, [x2, y2] = b, dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, nx = -dy / len * w, ny = dx / len * w, sx = x1 + dx * 0.08, sy = y1 + dy * 0.08, ex = x2 - dx * 0.08, ey = y2 - dy * 0.08;
+    g.beginPath(); g.moveTo(sx + nx, sy + ny); g.quadraticCurveTo((sx + ex) / 2 + nx * 0.6, (sy + ey) / 2 + ny * 0.6, ex + nx, ey + ny); g.lineTo(ex - nx, ey - ny); g.quadraticCurveTo((sx + ex) / 2 - nx * 0.6, (sy + ey) / 2 - ny * 0.6, sx - nx, sy - ny); g.closePath(); g.fill(); g.stroke();
+    for (const [cx, cy] of [[sx, sy], [ex, ey]]) { g.beginPath(); g.arc(cx, cy, w * 1.1, 0, 7); g.fill(); g.stroke(); } };
+  g.save(); if (xray) { g.globalCompositeOperation = 'lighter'; g.shadowColor = 'rgba(150,200,255,0.9)'; g.shadowBlur = lw; }
+  g.fillStyle = xray ? 'rgba(210,230,255,0.22)' : '#e8dcc0'; g.strokeStyle = xray ? 'rgba(235,245,255,0.85)' : '#b8a888'; g.lineWidth = Math.max(1, lw / 6);
+  const fingers = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]];
+  fingers.forEach((fg, i) => { const w = lw * (i === 0 ? 0.42 : 0.36); const base = i === 0 ? L[1] : [L[0][0] + (L[fg[0]][0] - L[0][0]) * 0.18, L[0][1] + (L[fg[0]][1] - L[0][1]) * 0.18];
+    seg(base, L[fg[0]], w * 1.05); for (let k = 0; k < 3; k++) seg(L[fg[k]], L[fg[k + 1]], w * (1 - k * 0.15)); });
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, r = size * 0.13; g.beginPath(); g.ellipse(L[0][0] + (L[9][0] - L[0][0]) * 0.12 + Math.cos(a) * r, L[0][1] + (L[9][1] - L[0][1]) * 0.12 + Math.sin(a) * r * 0.7, lw * 0.32, lw * 0.26, a, 0, 7); g.fill(); g.stroke(); }   // carpals
+  g.restore();
+  if (xrOn('xrLabels')) {
+    const fs = Math.max(10, size / 9), lab = [['Distal phalanx', L[8], L[7]], ['Middle phalanx', L[7], L[6]], ['Proximal phalanx', L[6], L[5]], ['Metacarpal', L[5], L[0]]];
+    g.font = `500 ${fs}px -apple-system,sans-serif`; const side = L[5][0] < W / 2 ? -1 : 1;
+    lab.forEach(([t, a, b], i) => { const px = (a[0] + b[0]) / 2, py = (a[1] + b[1]) / 2, lx = side < 0 ? Math.max(g.measureText(t).width + 8, Math.min(...L.map(p => p[0])) - size * 0.4) : Math.min(W - g.measureText(t).width - 8, Math.max(...L.map(p => p[0])) + size * 0.4);
+      g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 1; g.beginPath(); g.moveTo(px, py); g.lineTo(lx, py); g.stroke(); g.fillStyle = '#fff'; g.textAlign = side < 0 ? 'right' : 'left'; g.fillText(t, lx + side * 5, py + fs * 0.35); });
+    g.textAlign = 'left';
+  }
+}
+$('xrayClose').addEventListener('click', xrayClose);
+$('xrLook').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('xrLook').dataset.v = b.dataset.v; $('xrLook').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+$('xrPresets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const p = b.dataset.p, set = { Skull: ['xrSkull'], Brain: ['xrBrain', 'xrSkull'], Muscles: ['xrMuscle', 'xrSkull'], Everything: ['xrSkull', 'xrBrain', 'xrMuscle', 'xrEyes', 'xrOutline', 'xrHand'] }[p]; ['xrSkull', 'xrBrain', 'xrMuscle', 'xrEyes', 'xrOutline', 'xrHand'].forEach(id => $(id).checked = set.includes(id)); });
+$('xrReset').addEventListener('click', () => { $('xrSize').value = 100; $('xrW').value = 100; $('xrH').value = 100; $('xrX').value = 0; $('xrY').value = 0; });
+$('xrShot').addEventListener('click', () => { $('xrCanvas').toBlob(async b => { const file = new File([b], 'xray_mirror.png', { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) {} } else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; a.click(); } }, 'image/png'); });
+
 $('speedClose').addEventListener('click', speedClose);
 $('spdCam').addEventListener('click', () => spdStartCamera());
 $('spdFile').addEventListener('click', () => $('spdInput').click());
@@ -2021,7 +2195,7 @@ spdC.addEventListener('mousedown', e => spdPointer(e, 'start')); addEventListene
 
 function openHome(how) {
   ++loopId; mode = 'home';
-  snakePause(); spPause(); kartClose(); if ($('speed').classList.contains('open')) speedClose(); if ($('expiry').classList.contains('open')) expiryClose(); if ($('trader').classList.contains('open')) traderClose(); if ($('messages').classList.contains('open')) messagesClose(); if ($('camera').classList.contains('open')) cameraClose(); if ($('fence').classList.contains('open')) fenceClose(); if ($('books').classList.contains('open')) booksClose();
+  snakePause(); spPause(); kartClose(); if ($('speed').classList.contains('open')) speedClose(); if ($('expiry').classList.contains('open')) expiryClose(); if ($('trader').classList.contains('open')) traderClose(); if ($('messages').classList.contains('open')) messagesClose(); if ($('camera').classList.contains('open')) cameraClose(); if ($('fence').classList.contains('open')) fenceClose(); if ($('books').classList.contains('open')) booksClose(); if ($('xray').classList.contains('open')) xrayClose();
   $('space').classList.remove('open');
   $('ttt').classList.remove('open'); $('calc').classList.remove('open'); $('snake').classList.remove('open');
   const d = new Date(), h = d.getHours();
