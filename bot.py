@@ -35,7 +35,8 @@ SL_ATR, TP_ATR = 1.5, 2.0
 MAX_SPREAD_ATR = 0.25          # skip if the spread is more than 25% of one ATR
 DRY_RUN = os.environ.get("DRY_RUN", "0") == "1"
 PAUSED = os.environ.get("BOT_PAUSED", "0").strip() in ("1", "true", "yes")
-HIDE_MONEY = os.environ.get("HIDE_MONEY", "0") == "1"   # public repo: logs are visible to everyone, so hide amounts
+HIDE_MONEY = os.environ.get("HIDE_MONEY", "0") == "1"
+TEST_TRADE = os.environ.get("TEST_TRADE", "false").strip().lower() in ("1", "true", "yes")   # one tiny demo trade, Practice only   # public repo: logs are visible to everyone, so hide amounts
 
 
 def money(x, cur=""):
@@ -107,6 +108,31 @@ def fmt_price(x, precision):
     return f"{x:.{precision}f}"
 
 
+def test_trade(home, pair="EUR_USD", units=100):
+    """Open one tiny trade with the same order type, stop-loss and take-profit the robot uses — to prove it works."""
+    if ENV == "live":
+        log("Test trade refused: only allowed on the Practice account."); return 1
+    cs = candles(pair); r, a = rsi([c["c"] for c in cs]), atr(cs)
+    px = api("GET", f"/v3/accounts/{ACCOUNT}/pricing?instruments={pair}")["prices"][0]
+    if not px.get("tradeable", True):
+        log(f"Test trade: {pair} market is closed right now."); return 0
+    prec = int(api("GET", f"/v3/accounts/{ACCOUNT}/instruments?instruments={pair}")["instruments"][0]["displayPrecision"])
+    bid, ask = float(px["bids"][0]["price"]), float(px["asks"][0]["price"])
+    side = "BUY" if r < 50 else "SELL"                       # lean the same way as the RSI rule
+    entry = ask if side == "BUY" else bid
+    sl = entry - SL_ATR * a if side == "BUY" else entry + SL_ATR * a
+    tp = entry + TP_ATR * a if side == "BUY" else entry - TP_ATR * a
+    order = {"order": {"type": "MARKET", "instrument": pair, "units": str(units if side == "BUY" else -units), "timeInForce": "FOK", "positionFill": "DEFAULT",
+                       "stopLossOnFill": {"price": fmt_price(sl, prec), "timeInForce": "GTC"}, "takeProfitOnFill": {"price": fmt_price(tp, prec), "timeInForce": "GTC"},
+                       "clientExtensions": {"tag": "rsi-bot", "comment": f"TEST RSI {r:.1f}"}}}
+    log(f"TEST TRADE {pair}: RSI {r:.1f} · {side} {units} units · SL {fmt_price(sl, prec)} · TP {fmt_price(tp, prec)}")
+    res = api("POST", f"/v3/accounts/{ACCOUNT}/orders", order)
+    if "orderFillTransaction" in res:
+        f = res["orderFillTransaction"]; log(f"TEST TRADE FILLED at {f.get('price')} (trade {f.get('tradeOpened', {}).get('tradeID', '?')}) — check the Auto Trader app")
+        return 0
+    log("Test trade not filled — " + ((res.get("orderCancelTransaction") or {}).get("reason") or json.dumps(res)[:200])); return 1
+
+
 def main():
     if not TOKEN or not ACCOUNT:
         log("Missing OANDA_TOKEN or OANDA_ACCOUNT secret — nothing to do."); return 1
@@ -117,6 +143,8 @@ def main():
     nav, home = float(acct["NAV"]), acct["currency"]
     log(f"NAV {money(nav, home)} · open trades {acct.get('openTradeCount', 0)} · unrealized {money(float(acct.get('unrealizedPL', 0)))}")
 
+    if TEST_TRADE:
+        return test_trade(home)
     if PAUSED:
         log("Robot is paused (BOT_PAUSED=1): no new trades."); return 0
 
