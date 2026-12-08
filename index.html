@@ -383,6 +383,7 @@ h1{font-size:26px;font-weight:600;text-align:center}
     <div class="trdh">Robot signals (RSI, 30-min candles: below 30 = BUY, above 70 = SELL)</div><div id="trdRsi"></div>
     <div class="trdh">Open trades</div><div id="trdOpen"></div>
     <div class="trdctl"><button id="trdRefresh">↻ Refresh</button><button id="trdCloseAll">✕ Close all trades</button></div>
+    <div class="trdctl"><button id="trdReport" style="background:#0a84ff">📊 PDF report</button></div>
     <div class="trdh">Last closed trades</div><div id="trdHist"></div>
     <div class="trdset"><b>OANDA connection</b><span>Token and account ID stay on this phone. The robot runs on GitHub, so it keeps trading when this app is closed.</span>
       <input id="trdAcct" placeholder="Account ID (e.g. 101-002-1234567-001)" autocomplete="off" spellcheck="false">
@@ -1629,6 +1630,60 @@ $('trdCloseAll').addEventListener('click', async () => {
   try { const j = await trdApi('/v3/accounts/{A}/openTrades'); for (const t of j.trades || []) await trdApi(`/v3/accounts/{A}/trades/${t.id}/close`, { method: 'PUT', body: '{}' }); $('trdMsg').textContent = 'All trades closed'; trdRefresh(); }
   catch (e) { $('trdMsg').textContent = 'Close failed: ' + e.message; }
 });
+// ---- 📊 PDF report: every trade from the forex day's open (5 PM New York) until now ----
+function trdNyParts(t) {   // date/time parts of instant t in New York
+  const p = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(t)).forEach(x => p[x.type] = +x.value);
+  return p;
+}
+function trdSessionStart(now = Date.now()) {   // forex day starts at 17:00 New York (handles summer/winter time)
+  const n = trdNyParts(now); let y = n.year, m = n.month, d = n.day;
+  if (n.hour < 17) { const prev = new Date(Date.UTC(y, m - 1, d) - 864e5); y = prev.getUTCFullYear(); m = prev.getUTCMonth() + 1; d = prev.getUTCDate(); }
+  let t = Date.UTC(y, m - 1, d, 17); const q = trdNyParts(t); t -= (Date.UTC(q.year, q.month - 1, q.day, q.hour, q.minute) - Date.UTC(y, m - 1, d, 17));
+  return t;
+}
+async function trdReport() {
+  const btn = $('trdReport'); if (btn.disabled) return; btn.disabled = true; btn.textContent = '⏳ Building report…';
+  try {
+    if (!window.jspdf) await expLoadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
+    if (!(window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API.autoTable)) await expLoadScript('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js');
+    const c = trdCfg(), from = trdSessionStart(), to = Date.now();
+    const [s, open, closed] = await Promise.all([trdApi('/v3/accounts/{A}/summary'), trdApi('/v3/accounts/{A}/openTrades'), trdApi('/v3/accounts/{A}/trades?state=CLOSED&count=500')]);
+    const a = s.account, cur = a.currency, ts = x => Date.parse(x || '') || 0;
+    const day = (closed.trades || []).filter(t => ts(t.closeTime) >= from).sort((x, y) => ts(x.closeTime) - ts(y.closeTime));
+    const opened = (open.trades || []);
+    const pl = t => +t.realizedPL, wins = day.filter(t => pl(t) > 0), losses = day.filter(t => pl(t) < 0), net = day.reduce((m, t) => m + pl(t), 0);
+    const robot = t => t.clientExtensions && t.clientExtensions.tag === 'rsi-bot' ? 'Robot' : 'Manual';
+    const tm = x => new Date(ts(x)).toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit' }), dt = x => new Date(x).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' });
+    const money = v => (v < 0 ? '-' : '') + Math.abs(v).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + cur;
+    const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'pt', format: 'letter' }), W = doc.internal.pageSize.getWidth();
+    doc.setFillColor(10, 26, 46); doc.rect(0, 0, W, 76, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.text('OANDA Robot — Daily Trading Report', 40, 32);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(`${c.env === 'live' ? 'LIVE' : 'PRACTICE'} account ${c.account}`, 40, 50); doc.text(`From ${dt(from)} (market open, 5 PM New York) to ${dt(to)}`, 40, 63);
+    doc.setTextColor(20);
+    const box = (x, y, label, val, color) => { doc.setDrawColor(220); doc.setFillColor(246, 248, 251); doc.roundedRect(x, y, 128, 52, 6, 6, 'FD'); doc.setFontSize(8.5); doc.setTextColor(110); doc.text(label, x + 10, y + 17); doc.setFontSize(14); doc.setFont('helvetica', 'bold'); doc.setTextColor(...(color || [20, 20, 20])); doc.text(val, x + 10, y + 39); doc.setFont('helvetica', 'normal'); doc.setTextColor(20); };
+    const green = [26, 140, 70], red = [200, 40, 40];
+    box(40, 88, 'Net result (closed)', money(net), net >= 0 ? green : red); box(176, 88, 'Trades closed', String(day.length)); box(312, 88, 'Wins / Losses', `${wins.length} / ${losses.length}`); box(448, 88, 'Win rate', day.length ? Math.round(wins.length / day.length * 100) + '%' : '—');
+    box(40, 150, 'Account value (NAV)', money(+a.NAV)); box(176, 150, 'Balance', money(+a.balance)); box(312, 150, 'Open profit / loss', money(+a.unrealizedPL), +a.unrealizedPL >= 0 ? green : red); box(448, 150, 'Open trades', String(opened.length));
+    const bw = wins.length ? Math.max(...wins.map(pl)) : 0, bl = losses.length ? Math.min(...losses.map(pl)) : 0;
+    doc.setFontSize(10); doc.text(`Biggest win: ${money(bw)}     Biggest loss: ${money(bl)}     Robot trades: ${day.filter(t => robot(t) === 'Robot').length}     Manual trades: ${day.filter(t => robot(t) === 'Manual').length}`, 40, 222);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text('Trades closed today', 40, 248); doc.setFont('helvetica', 'normal');
+    doc.autoTable({ startY: 256, margin: { left: 40, right: 40 }, styles: { fontSize: 8.5, cellPadding: 4 }, headStyles: { fillColor: [10, 26, 46] },
+      head: [['Opened', 'Closed', 'Pair', 'Side', 'Units', 'Entry', 'Exit', 'Result', 'By']],
+      body: day.length ? day.map(t => [tm(t.openTime), tm(t.closeTime), t.instrument.replace('_', '/'), +t.initialUnits > 0 ? 'BUY' : 'SELL', Math.abs(+t.initialUnits).toLocaleString(), t.price, t.averageClosePrice || '—', money(pl(t)), robot(t)]) : [[{ content: 'No trades closed since the market opened', colSpan: 9, styles: { halign: 'center', textColor: 120 } }]],
+      didParseCell: d => { if (d.section === 'body' && d.column.index === 7 && day[d.row.index]) d.cell.styles.textColor = pl(day[d.row.index]) >= 0 ? green : red; } });
+    let y = doc.lastAutoTable.finalY + 26; doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text('Trades still open', 40, y); doc.setFont('helvetica', 'normal');
+    doc.autoTable({ startY: y + 8, margin: { left: 40, right: 40 }, styles: { fontSize: 8.5, cellPadding: 4 }, headStyles: { fillColor: [60, 72, 90] },
+      head: [['Opened', 'Pair', 'Side', 'Units', 'Entry', 'Stop-loss', 'Take-profit', 'Open P/L', 'By']],
+      body: opened.length ? opened.map(t => [dt(ts(t.openTime)), t.instrument.replace('_', '/'), +t.currentUnits > 0 ? 'BUY' : 'SELL', Math.abs(+t.currentUnits).toLocaleString(), t.price, t.stopLossOrder ? t.stopLossOrder.price : '—', t.takeProfitOrder ? t.takeProfitOrder.price : '—', money(+t.unrealizedPL), robot(t)]) : [[{ content: 'No open trades', colSpan: 9, styles: { halign: 'center', textColor: 120 } }]] });
+    const pages = doc.getNumberOfPages(); for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(140); doc.text(`Generated ${dt(Date.now())} · Face ID Auto Trader · page ${i}/${pages}`, 40, doc.internal.pageSize.getHeight() - 20); }
+    const name = `Trading_Report_${new Date().toLocaleDateString('en-CA')}.pdf`, blob = doc.output('blob'), file = new File([blob], name, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Trading report' }); } catch (e) {} }
+    else { const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = name; document.body.appendChild(l); l.click(); setTimeout(() => { URL.revokeObjectURL(l.href); l.remove(); }, 4000); }
+    $('trdMsg').textContent = `Report ready: ${day.length} closed trades, net ${money(net)}`;
+  } catch (e) { $('trdMsg').textContent = 'Report failed: ' + (e.message || e); }
+  finally { btn.disabled = false; btn.textContent = '📊 PDF report'; }
+}
+$('trdReport').addEventListener('click', trdReport);
+
 
 /* ---------- Messages: AI assistant chat (Gemini) + SMS threads that hand off to the iPhone Messages app ---------- */
 const MSG = { threads: [], cur: null, busy: false };
