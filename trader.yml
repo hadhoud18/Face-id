@@ -25,18 +25,12 @@ jobs:
           OANDA_TOKEN: ${{ secrets.OANDA_TOKEN }}
           OANDA_ACCOUNT: ${{ secrets.OANDA_ACCOUNT }}
           OANDA_ENV: practice          # change to live ONLY after weeks of good practice results
-          RISK_PCT: "1.5"              # risk per trade (% of the account) if the stop-loss is hit
-          MAX_OPEN: "5"                # up to 5 trades open at the same time (one per pair)
-          DAILY_STOP_PCT: "7.5"        # pause for the day after losing 7.5%
-          RSI_LOW: "35"                # BUY when RSI is below this (was 30)
-          RSI_HIGH: "65"               # SELL when RSI is above this (was 70)
+          RISK_PCT: "2"
+          RSI_LOW: "35"                # BUY below this RSI (same as the Auto Trader app)
+          RSI_HIGH: "65"               # SELL above this RSI (same as the Auto Trader app)
           PAIRS: "EUR_USD,GBP_USD,USD_JPY,USD_CAD,AUD_USD,EUR_GBP,EUR_JPY,GBP_JPY,NZD_USD"
           HIDE_MONEY: "1"              # the Face-id repo is public, so amounts are hidden in the logs
           BOT_PAUSED: ${{ vars.BOT_PAUSED }}
           TEST_TRADE: ${{ inputs.test_trade || false }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          EMAIL_TO: ${{ secrets.EMAIL_TO }}
-          GMAIL_USER: ${{ secrets.GMAIL_USER }}
-          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-          TRIGGER: ${{ github.event_name }}
         run: python3 bot.py
