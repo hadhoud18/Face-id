@@ -26,6 +26,9 @@ jobs:
           OANDA_ACCOUNT: ${{ secrets.OANDA_ACCOUNT }}
           OANDA_ENV: practice          # change to live ONLY after weeks of good practice results
           RISK_PCT: "2"
+          RSI_LOW: "35"                # BUY below this RSI (same as the Auto Trader app)
+          RSI_HIGH: "65"               # SELL above this RSI (same as the Auto Trader app)
+          PAIRS: "EUR_USD,GBP_USD,USD_JPY,USD_CAD,AUD_USD,EUR_GBP,EUR_JPY,GBP_JPY,NZD_USD"
           HIDE_MONEY: "1"              # the Face-id repo is public, so amounts are hidden in the logs
           BOT_PAUSED: ${{ vars.BOT_PAUSED }}
           TEST_TRADE: ${{ inputs.test_trade || false }}
