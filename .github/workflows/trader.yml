@@ -1,4 +1,4 @@
-name: OANDA RSI robot
+name: OANDA robot (combined strategy)
 
 on:
   schedule:
@@ -9,6 +9,10 @@ on:
         description: "Open one tiny TEST trade now (Practice only)"
         type: boolean
         default: false
+      backtest:
+        description: "Back-test the strategy on the last ~100 days (no trades)"
+        type: boolean
+        default: false
 
 concurrency:
   group: oanda-robot
@@ -17,7 +21,7 @@ concurrency:
 jobs:
   trade:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Run the robot once
@@ -25,12 +29,24 @@ jobs:
           OANDA_TOKEN: ${{ secrets.OANDA_TOKEN }}
           OANDA_ACCOUNT: ${{ secrets.OANDA_ACCOUNT }}
           OANDA_ENV: practice          # change to live ONLY after weeks of good practice results
-          RISK_PCT: "2"
-          RSI_LOW: "35"                # BUY below this RSI (same as the Auto Trader app)
-          RSI_HIGH: "65"               # SELL above this RSI (same as the Auto Trader app)
-          PAIRS: "EUR_USD,GBP_USD,USD_JPY,USD_CAD,AUD_USD,EUR_GBP,EUR_JPY,GBP_JPY,NZD_USD"
+          RISK_PCT: "1"                # risk per trade (% of the account) if the stop-loss is hit
+          MAX_OPEN: "5"                # up to 5 trades open at the same time
+          MAX_PER_CCY: "2"             # at most 2 open trades using the same currency
+          MAX_PER_DAY: "20"            # at most 20 new trades per day
+          DAILY_STOP_PCT: "5"          # pause for the day after losing 5%
+          ADX_TREND: "20"              # ADX at or above this = trending market (pull-back trades)
+          ADX_RANGE: "20"              # ADX below this = ranging market (Bollinger bounce trades)
+          SESSION_UTC: "7-20"          # London + New York hours (UTC); JPY/AUD/NZD pairs also trade at night
+          PULLBACK_RSI: "48"           # trend pull-back: RSI dips under 48 (over 52 for sells) then turns
+          RANGE_RSI: "38"              # range bounce: RSI under 38 (over 62) at the Bollinger band
+          PAIRS: "EUR_USD,GBP_USD,USD_JPY,USD_CAD,AUD_USD,EUR_GBP,EUR_JPY,GBP_JPY,NZD_USD,AUD_JPY,CAD_JPY,EUR_AUD,EUR_CAD,GBP_CAD"
           HIDE_MONEY: "1"              # the Face-id repo is public, so amounts are hidden in the logs
           BOT_PAUSED: ${{ vars.BOT_PAUSED }}
           TEST_TRADE: ${{ inputs.test_trade || false }}
+          BACKTEST: ${{ inputs.backtest || false }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          TRIGGER: ${{ github.event_name }}
         run: python3 bot.py
