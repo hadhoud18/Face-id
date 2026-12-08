@@ -174,6 +174,7 @@ h1{font-size:26px;font-weight:600;text-align:center}
 .trdstats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.trdstats div{background:#ffffff12;border-radius:14px;padding:10px}.trdstats span{display:block;font-size:11px;color:#ffffffa0}.trdstats b{font-size:17px}
 .up{color:#3ddc84}.dn{color:#ff6961}.trdh{font:600 13px -apple-system,sans-serif;color:#ffffffb0;margin-top:6px}
 .trdrow{display:flex;align-items:center;gap:10px;background:#ffffff10;border-radius:12px;padding:10px 12px;margin-bottom:6px}.trdrow div{flex:1;min-width:0}.trdrow b{display:block;font-size:15px}.trdrow span{font-size:12px;color:#ffffffa0}.trdrow em{font-style:normal;font-weight:700}.trdrow.sm{padding:7px 12px}.trdrow.sm b{font-size:13px}
+.brbox{background:#ffffff0d;border-radius:14px;padding:10px;overflow:hidden}.brhead{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.brhead b{font-size:17px}.brhead span{font-size:11px;color:#ffffffa0;flex:1}.brhead i,.brinfo i{font-style:normal}.brhead em{font-style:normal;font-size:12px;font-weight:700;color:#3ddc84;white-space:nowrap}#brChart{height:300px}#brEq{height:150px}.brinfo{font-size:12.5px;color:#ffffffc0;margin-top:8px;line-height:1.5}.brdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ddc84;margin-right:5px;animation:brp 1.4s infinite}@keyframes brp{0%{box-shadow:0 0 0 0 #3ddc84aa}70%{box-shadow:0 0 0 7px #3ddc8400}100%{box-shadow:0 0 0 0 #3ddc8400}}.brpulse{font-size:13px;color:#ffffffd0;background:#3ddc8414;border:1px solid #3ddc8440;border-radius:12px;padding:8px 12px}#brBrain{display:flex;flex-direction:column;gap:5px}.brrow{background:#ffffff0f;border-radius:11px;padding:7px 11px;cursor:pointer;border:1px solid transparent}.brrow b{font-size:13px;display:block}.brrow b i{font-style:normal;color:#ffffff80}.brrow span{font-size:12px;color:#ffffffa8}.brrow.sel{border-color:#0a84ff}.brrow.buy{background:#3ddc8430}.brrow.sell{background:#ff453a30}.brrow.in{background:#ffd23f22}
 .trdnone{font-size:13px;color:#ffffff70;padding:6px 2px}#trdRsi{display:flex;gap:6px;flex-wrap:wrap}.trdchip{background:#ffffff12;border-radius:12px;padding:6px 10px}.trdchip b{display:block;font-size:12px}.trdchip span{font-size:11px;color:#ffffffa0}.trdchip.buy{background:#3ddc8433}.trdchip.sell{background:#ff453a33}
 .trdctl{display:flex;gap:8px}.trdctl button,.trdset button{flex:1;background:#ffffff1c;border:0;color:#fff;font:600 14px -apple-system,sans-serif;padding:11px;border-radius:12px}#trdCloseAll{background:#ff453a;color:#fff}
 .ctlcard{background:#ffffff0d;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;font-size:13px}#ctlMsg{font-size:12px;color:#ffd23f;min-height:14px}.ctlrun{display:flex;justify-content:space-between;color:#fff;text-decoration:none;background:#ffffff10;border-radius:9px;padding:7px 10px;font-size:12.5px}.ctlrun span{color:#8fa3bf}.trdctl button:disabled{opacity:.5}
@@ -381,7 +382,11 @@ h1{font-size:26px;font-weight:600;text-align:center}
     <div class="trdmode" id="trdMode">PRACTICE</div>
     <div class="trdstats"><div><span>Account value (NAV)</span><b id="trdNav">–</b></div><div><span>Balance</span><b id="trdBal">–</b></div><div><span>Open profit / loss</span><b id="trdUpl">–</b></div><div><span>Closed today</span><b id="trdDay">–</b></div></div>
     <div id="trdMsg"></div>
-    <div class="trdh">Market RSI (30-min, for information) · the robot trades a combined system: 4-hour trend + ADX + RSI pull-back + Bollinger bounce</div><div id="trdRsi"></div>
+    <div id="brPulse" class="brpulse"></div>
+    <div class="brbox" id="brChartBox"><div class="brhead"><b id="brPairName">EUR/USD</b><span>30-min candles · <i style="color:#ffb340">EMA 50</i> · <i style="color:#6ea8ff">Bollinger</i></span><em id="brPrice"></em></div><div id="brChart"></div><div id="brPairInfo" class="brinfo">Loading the chart…</div></div>
+    <div class="trdh">🧠 Robot brain · what it is thinking for each pair (tap one to see its chart)</div><div id="brBrain"></div>
+    <div class="trdh">📈 Robot profit curve (closed robot trades)</div><div class="brbox"><div id="brEq"></div><div id="brEqInfo" class="brinfo"></div></div>
+    <div id="trdRsi" style="display:none"></div>
     <div class="trdh">Open trades</div><div id="trdOpen"></div>
     <div class="trdctl"><button id="trdRefresh">↻ Refresh</button><button id="trdCloseAll">✕ Close all trades</button></div>
     <div class="trdctl"><button id="trdReport" style="background:#0a84ff">📊 PDF report</button></div>
@@ -1600,7 +1605,7 @@ const trdEsc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&l
 async function trdRefresh() {
   if (TRD.busy) return; TRD.busy = true; $('trdMsg').textContent = 'Updating…';
   try {
-    const c = trdCfg(), [s, open, closed] = await Promise.all([trdApi('/v3/accounts/{A}/summary'), trdApi('/v3/accounts/{A}/openTrades'), trdApi('/v3/accounts/{A}/trades?state=CLOSED&count=50')]);
+    const c = trdCfg(), [s, open, closed] = await Promise.all([trdApi('/v3/accounts/{A}/summary'), trdApi('/v3/accounts/{A}/openTrades'), trdApi('/v3/accounts/{A}/trades?state=CLOSED&count=200')]);
     const a = s.account, cur = a.currency, upl = +a.unrealizedPL;
     $('trdMode').textContent = c.env === 'live' ? 'LIVE — REAL MONEY' : 'PRACTICE'; $('trdMode').className = 'trdmode ' + (c.env === 'live' ? 'live' : '');
     $('trdNav').textContent = trdMoney(+a.NAV, cur); $('trdBal').textContent = trdMoney(+a.balance, cur);
@@ -1614,21 +1619,171 @@ async function trdRefresh() {
     }).join('') : '<div class="trdnone">No open trades</div>';
     $('trdHist').innerHTML = (closed.trades || []).slice(0, 8).map(t => { const pl = +t.realizedPL; return `<div class="trdrow sm"><div><b>${trdEsc(t.instrument.replace('_', '/'))} ${+t.initialUnits > 0 ? 'BUY' : 'SELL'}</b><span>${trdEsc((t.closeTime || '').slice(0, 16).replace('T', ' '))} UTC</span></div><em class="${pl >= 0 ? 'up' : 'dn'}">${trdMoney(pl, '')}</em></div>`; }).join('') || '<div class="trdnone">No closed trades yet</div>';
     // RSI of each pair on completed 30-min candles — same rule as the robot
-    const rs = await Promise.all(TRD_PAIRS.map(p => trdApi(`/v3/instruments/${p}/candles?granularity=M30&count=200&price=M`).then(j => trdRsi(j.candles.filter(k => k.complete).map(k => +k.mid.c))).catch(() => null)));
-    $('trdRsi').innerHTML = TRD_PAIRS.map((p, i) => { const r = rs[i], sig = ''; return `<div class="trdchip ${sig}"><b>${p.replace('_', '/')}</b><span>RSI ${r == null ? '—' : r.toFixed(0)}${sig ? ' · ' + sig.toUpperCase() : ''}</span></div>`; }).join('');
+    brRefresh(ot, closed.trades || [], cur);
     $('trdMsg').textContent = 'Updated ' + new Date().toLocaleTimeString(); ctlStatus();
   } catch (e) {
     $('trdMsg').textContent = /Failed to fetch|Load failed|NetworkError/i.test(e.message) ? 'Could not reach OANDA from the browser — check the token/account, or your connection' : e.message;
   } finally { TRD.busy = false; }
 }
+
+/* ---------- Auto Trader: live chart, robot brain, equity curve (same maths as bot.py) ---------- */
+const BR = { pair: 'EUR_USD', chart: null, cs: null, ema: null, bbu: null, bbl: null, eq: null, eqChart: null, lines: [], tick: 0, data: {}, last: null, lib: null };
+const BR_P = { adxT: 20, adxR: 20, pb: 48, rr: 38, asia: ['JPY', 'AUD', 'NZD'] };   // keep equal to trader.yml
+function brEma(v, n) { const o = Array(v.length).fill(null), k = 2 / (n + 1); let e = null; v.forEach((x, i) => { if (i === n - 1) e = v.slice(0, n).reduce((a, b) => a + b, 0) / n; else if (i >= n) e = x * k + e * (1 - k); o[i] = e; }); return o; }
+function brRsi(c, n = 14) {
+  const o = Array(c.length).fill(null); if (c.length <= n) return o; let ag = 0, al = 0;
+  for (let i = 1; i <= n; i++) { const d = c[i] - c[i - 1]; ag += Math.max(0, d); al += Math.max(0, -d); } ag /= n; al /= n; o[n] = al === 0 ? 100 : 100 - 100 / (1 + ag / al);
+  for (let i = n + 1; i < c.length; i++) { const d = c[i] - c[i - 1]; ag = (ag * (n - 1) + Math.max(0, d)) / n; al = (al * (n - 1) + Math.max(0, -d)) / n; o[i] = al === 0 ? 100 : 100 - 100 / (1 + ag / al); }
+  return o;
+}
+function brAtrAdx(cs, n = 14) {
+  const N = cs.length, atr = Array(N).fill(null), adx = Array(N).fill(null), tr = Array(N).fill(0), pd = Array(N).fill(0), md = Array(N).fill(0);
+  for (let i = 1; i < N; i++) { const h = cs[i].h, l = cs[i].l, pc = cs[i - 1].c; tr[i] = Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc)); const up = h - cs[i - 1].h, dn = cs[i - 1].l - l; pd[i] = up > dn && up > 0 ? up : 0; md[i] = dn > up && dn > 0 ? dn : 0; }
+  if (N <= 2 * n) return { atr, adx };
+  let st = 0, sp = 0, sm = 0; for (let i = 1; i <= n; i++) { st += tr[i]; sp += pd[i]; sm += md[i]; }
+  let a = st / n, ad = null; const dxs = [];
+  for (let i = n; i < N; i++) {
+    if (i > n) { st = st - st / n + tr[i]; sp = sp - sp / n + pd[i]; sm = sm - sm / n + md[i]; a = (a * (n - 1) + tr[i]) / n; }
+    atr[i] = a; const pdi = st ? 100 * sp / st : 0, mdi = st ? 100 * sm / st : 0, dx = pdi + mdi ? 100 * Math.abs(pdi - mdi) / (pdi + mdi) : 0;
+    if (ad === null) { dxs.push(dx); if (dxs.length === n) ad = dxs.reduce((x, y) => x + y, 0) / n; } else ad = (ad * (n - 1) + dx) / n;
+    adx[i] = ad;
+  }
+  return { atr, adx };
+}
+function brBb(c, n = 20, k = 2) {
+  const u = Array(c.length).fill(null), l = Array(c.length).fill(null);
+  for (let i = n - 1; i < c.length; i++) { const w = c.slice(i - n + 1, i + 1), m = w.reduce((a, b) => a + b, 0) / n, sd = Math.sqrt(w.reduce((a, b) => a + (b - m) ** 2, 0) / n); u[i] = m + k * sd; l[i] = m - k * sd; }
+  return { u, l };
+}
+function brTrend(h4) { const c = h4.map(x => x.c), e50 = brEma(c, 50), e200 = brEma(c, 200), i = c.length - 1; if (i < 0 || e200[i] == null) return 0; return e50[i] > e200[i] && c[i] > e200[i] ? 1 : e50[i] < e200[i] && c[i] < e200[i] ? -1 : 0; }
+const brCandles = j => (j.candles || []).map(k => ({ t: Math.floor(Date.parse(k.time) / 1000), o: +k.mid.o, h: +k.mid.h, l: +k.mid.l, c: +k.mid.c, done: k.complete }));
+function brInSession(pair, d = new Date()) { const h = d.getUTCHours(), wd = d.getUTCDay(); if (wd === 0 || wd === 6) return false; if (pair.split('_').some(c => BR_P.asia.includes(c))) return !(h >= 21 && h < 23); return h >= 7 && h < 20; }
+/* the robot's decision for one pair, in words */
+function brThink(pair, all, h4, openT) {
+  const cs = all.filter(x => x.done), c = cs.map(x => x.c), i = cs.length - 1;
+  const r = brRsi(c), { atr, adx } = brAtrAdx(cs), e50 = brEma(c, 50), bb = brBb(c), tr = brTrend(h4);
+  const R = r[i], Rp = r[i - 1], A = adx[i], E = e50[i], cl = cs[i].c, green = cl > cs[i].o, red = cl < cs[i].o;
+  const out = { trend: tr, adx: A, rsi: R, cls: '', txt: '', sig: null };
+  if (R == null || A == null) { out.txt = 'loading…'; return out; }
+  const lo = BR_P.pb, hi = 100 - BR_P.pb;
+  if (A >= BR_P.adxT) {
+    if (tr === 1 && cl > E && Rp < lo && R >= lo && green) out.sig = 'BUY'; else if (tr === -1 && cl < E && Rp > hi && R <= hi && red) out.sig = 'SELL';
+  }
+  if (!out.sig && A < BR_P.adxR) {
+    const pc = cs[i - 1].c;
+    if (tr >= 0 && pc < bb.l[i - 1] && Rp < BR_P.rr && cl > bb.l[i] && green) out.sig = 'BUY'; else if (tr <= 0 && pc > bb.u[i - 1] && Rp > 100 - BR_P.rr && cl < bb.u[i] && red) out.sig = 'SELL';
+  }
+  if (openT) { const u = +openT.currentUnits; out.cls = 'in'; out.txt = `🤖 In a ${u > 0 ? 'BUY' : 'SELL'} trade · P/L ${trdMoney(+openT.unrealizedPL, '')}`; return out; }
+  if (out.sig) { out.cls = out.sig.toLowerCase(); out.txt = brInSession(pair) ? `⚡ ${out.sig} setup! Robot enters at the next scan` : `⚡ ${out.sig} setup, but outside trading hours`; return out; }
+  if (!brInSession(pair)) { out.txt = '😴 Outside London / New York hours'; return out; }
+  if (A >= BR_P.adxT && tr === 1) out.txt = R < lo ? `👀 Up-trend pull-back in progress · waiting for a green turn (RSI ${R.toFixed(0)})` : `👀 Up-trend · waiting for a dip, RSI under ${lo} (now ${R.toFixed(0)})`;
+  else if (A >= BR_P.adxT && tr === -1) out.txt = R > hi ? `👀 Down-trend rally in progress · waiting for a red turn (RSI ${R.toFixed(0)})` : `👀 Down-trend · waiting for a rally, RSI over ${hi} (now ${R.toFixed(0)})`;
+  else if (A >= BR_P.adxT) out.txt = '✋ Moving, but no clear 4-hour trend · standing aside';
+  else out.txt = `↔ Ranging · waiting for price to hit a Bollinger band (RSI ${R.toFixed(0)})`;
+  return out;
+}
+function brLib() {
+  if (window.LightweightCharts) return Promise.resolve();
+  if (!BR.lib) BR.lib = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js'; s.onload = ok; s.onerror = () => { BR.lib = null; no(new Error('chart library did not load')); }; document.head.appendChild(s); });
+  return BR.lib;
+}
+function brMakeCharts() {
+  if (BR.chart) return;
+  const L = window.LightweightCharts, opt = { layout: { background: { color: 'transparent' }, textColor: '#c8d3e6', fontSize: 11 }, grid: { vertLines: { color: '#ffffff0d' }, horzLines: { color: '#ffffff0d' } }, rightPriceScale: { borderColor: '#ffffff22' }, timeScale: { borderColor: '#ffffff22', timeVisible: true, secondsVisible: false }, crosshair: { mode: 0 }, handleScroll: true, handleScale: true };
+  BR.chart = L.createChart($('brChart'), { ...opt, height: 300, width: $('brChart').clientWidth });
+  BR.extra = [];
+  BR.cs = BR.chart.addCandlestickSeries({ upColor: '#3ddc84', downColor: '#ff6961', wickUpColor: '#3ddc84', wickDownColor: '#ff6961', borderVisible: false,
+    autoscaleInfoProvider: orig => { const r = orig(); if (r && BR.extra.length) { r.priceRange.minValue = Math.min(r.priceRange.minValue, ...BR.extra); r.priceRange.maxValue = Math.max(r.priceRange.maxValue, ...BR.extra); } return r; } });
+  BR.ema = BR.chart.addLineSeries({ color: '#ffb340', lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+  BR.bbu = BR.chart.addLineSeries({ color: '#6ea8ff88', lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+  BR.bbl = BR.chart.addLineSeries({ color: '#6ea8ff88', lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+  BR.eqChart = L.createChart($('brEq'), { ...opt, height: 150, width: $('brEq').clientWidth });
+  BR.eq = BR.eqChart.addBaselineSeries({ baseValue: { type: 'price', price: 0 }, topLineColor: '#3ddc84', topFillColor1: '#3ddc8455', topFillColor2: '#3ddc8405', bottomLineColor: '#ff6961', bottomFillColor1: '#ff696105', bottomFillColor2: '#ff696155', lineWidth: 2 });
+  new ResizeObserver(() => { BR.chart.applyOptions({ width: $('brChart').clientWidth }); BR.eqChart.applyOptions({ width: $('brEq').clientWidth }); }).observe($('brChart'));
+}
+const brLine = (vals, cs) => vals.map((v, i) => v == null ? null : { time: cs[i].t, value: v }).filter(Boolean);
+function brDrawPair(open, closed) {
+  const d = BR.data[BR.pair]; if (!d || !BR.chart) return;
+  const cs = d.m30, c = cs.map(x => x.c), prec = BR.pair.includes('JPY') ? 3 : 5;
+  BR.cs.applyOptions({ priceFormat: { type: 'price', precision: prec, minMove: 1 / 10 ** prec } }); BR.extra = [];
+  BR.cs.setData(cs.map(x => ({ time: x.t, open: x.o, high: x.h, low: x.l, close: x.c })));
+  BR.ema.setData(brLine(brEma(c, 50), cs)); const bb = brBb(c); BR.bbu.setData(brLine(bb.u, cs)); BR.bbl.setData(brLine(bb.l, cs));
+  BR.lines.forEach(l => BR.cs.removePriceLine(l)); BR.lines = [];
+  const t0 = cs.length ? cs[0].t : 0, snap = t => { let best = t0; for (const x of cs) { if (x.t <= t) best = x.t; else break; } return best; }, mk = [];
+  (closed || []).filter(t => t.instrument === BR.pair).forEach(t => {
+    const bot = (t.clientExtensions || {}).tag === 'rsi-bot', buy = +t.initialUnits > 0, ot = Date.parse(t.openTime) / 1000, ct = Date.parse(t.closeTime) / 1000, pl = +t.realizedPL;
+    if (ot >= t0) mk.push({ time: snap(ot), position: buy ? 'belowBar' : 'aboveBar', color: buy ? '#3ddc84' : '#ff6961', shape: buy ? 'arrowUp' : 'arrowDown', text: (bot ? '🤖 ' : '') + (buy ? 'BUY' : 'SELL') });
+    if (ct >= t0) mk.push({ time: snap(ct), position: 'inBar', color: pl >= 0 ? '#3ddc84' : '#ff6961', shape: 'circle', text: (pl >= 0 ? '+' : '') + pl.toFixed(0) });
+  });
+  (open || []).filter(t => t.instrument === BR.pair).forEach(t => {
+    const buy = +t.currentUnits > 0, ot = Date.parse(t.openTime) / 1000;
+    if (ot >= t0) mk.push({ time: snap(ot), position: buy ? 'belowBar' : 'aboveBar', color: '#ffd23f', shape: buy ? 'arrowUp' : 'arrowDown', text: '🤖 ' + (buy ? 'BUY' : 'SELL') });
+    BR.extra.push(+t.price); if (t.stopLossOrder) BR.extra.push(+t.stopLossOrder.price); if (t.takeProfitOrder) BR.extra.push(+t.takeProfitOrder.price);
+    BR.lines.push(BR.cs.createPriceLine({ price: +t.price, color: '#ffd23f', lineWidth: 2, lineStyle: 0, axisLabelVisible: true, title: 'ENTRY' }));
+    if (t.stopLossOrder) BR.lines.push(BR.cs.createPriceLine({ price: +t.stopLossOrder.price, color: '#ff6961', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: 'STOP' }));
+    if (t.takeProfitOrder) BR.lines.push(BR.cs.createPriceLine({ price: +t.takeProfitOrder.price, color: '#3ddc84', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: 'TARGET' }));
+  });
+  BR.cs.setMarkers(mk.sort((a, b) => a.time - b.time));
+  const th = d.think; $('brPairName').textContent = BR.pair.replace('_', '/');
+  $('brPairInfo').innerHTML = `4h trend <b class="${th.trend > 0 ? 'up' : th.trend < 0 ? 'dn' : ''}">${th.trend > 0 ? '▲ UP' : th.trend < 0 ? '▼ DOWN' : '— FLAT'}</b> · ADX <b>${th.adx == null ? '—' : th.adx.toFixed(0)}</b> ${th.adx >= BR_P.adxT ? '(trending)' : '(ranging)'} · RSI <b>${th.rsi == null ? '—' : th.rsi.toFixed(0)}</b><br>${trdEsc(th.txt)}`;
+}
+function brDrawBrain(open) {
+  $('brBrain').innerHTML = TRD_PAIRS.map(p => {
+    const d = BR.data[p]; if (!d) return `<div class="brrow" data-p="${p}"><b>${p.replace('_', '/')}</b><span>—</span></div>`;
+    const th = d.think, arrow = th.trend > 0 ? '<i class="up">▲</i>' : th.trend < 0 ? '<i class="dn">▼</i>' : '<i>—</i>';
+    return `<div class="brrow ${th.cls} ${p === BR.pair ? 'sel' : ''}" data-p="${p}"><b>${arrow} ${p.replace('_', '/')}</b><span>${trdEsc(th.txt)}</span></div>`;
+  }).join('');
+}
+function brDrawEquity(closed, cur) {
+  if (!BR.eq) return;
+  const bot = (closed || []).filter(t => (t.clientExtensions || {}).tag === 'rsi-bot' && t.closeTime).sort((a, b) => a.closeTime < b.closeTime ? -1 : 1);
+  let sum = 0, last = 0; const pts = [];
+  bot.forEach(t => { sum += +t.realizedPL; let tm = Math.floor(Date.parse(t.closeTime) / 1000); if (tm <= last) tm = last + 1; last = tm; pts.push({ time: tm, value: +sum.toFixed(2) }); });
+  BR.eq.setData(pts); BR.eqChart.timeScale().fitContent();
+  const w = bot.filter(t => +t.realizedPL > 0).length;
+  $('brEqInfo').innerHTML = bot.length ? `${bot.length} robot trades · ${w} wins / ${bot.length - w} losses (${Math.round(w / bot.length * 100)}%) · total <b class="${sum >= 0 ? 'up' : 'dn'}">${trdMoney(sum, cur)}</b>` : 'No closed robot trades yet — the curve starts with the first one.';
+}
+function brNextScan() {
+  const now = new Date(), m = now.getUTCMinutes(), s = now.getUTCSeconds(), left = ((m < 30 ? 30 : 60) - m) * 60 - s;
+  $('brPulse').innerHTML = `<i class="brdot"></i> Robot scanning ${TRD_PAIRS.length} pairs every 30 min · next scan in <b>${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</b>`;
+}
+async function brRefresh(open, closed, cur) {
+  try { await brLib(); brMakeCharts(); } catch (e) { $('brPairInfo').textContent = 'Chart could not load: ' + e.message; }
+  const om = {}; (open || []).forEach(t => { om[t.instrument] = t; });
+  if (!BR.picked && open && open.length && TRD_PAIRS.includes(open[0].instrument)) BR.pair = open[0].instrument;   // show a live trade first
+  await Promise.all(TRD_PAIRS.map(async p => {
+    try {
+      const [m, h] = await Promise.all([trdApi(`/v3/instruments/${p}/candles?granularity=M30&count=200&price=M`), trdApi(`/v3/instruments/${p}/candles?granularity=H4&count=260&price=M`)]);
+      const m30 = brCandles(m), h4 = brCandles(h).filter(x => x.done);
+      BR.data[p] = { m30, think: brThink(p, m30, h4, om[p]) };
+    } catch (e) { }
+  }));
+  BR.last = { open, closed, cur };
+  brDrawBrain(open); brDrawPair(open, closed); brDrawEquity(closed, cur);
+}
+async function brTick() {          // live price: moves the last candle every 3 s
+  if (document.hidden || !BR.cs || !BR.data[BR.pair]) return;
+  try {
+    const j = await trdApi(`/v3/accounts/{A}/pricing?instruments=${BR.pair}`), p = j.prices[0], mid = (+p.bids[0].price + +p.asks[0].price) / 2;
+    const cs = BR.data[BR.pair].m30, k = cs[cs.length - 1], now = Math.floor(Date.now() / 1000), slot = now - now % 1800;
+    if (slot > k.t) cs.push({ t: slot, o: k.c, h: Math.max(k.c, mid), l: Math.min(k.c, mid), c: mid, done: false });
+    else { k.c = mid; k.h = Math.max(k.h, mid); k.l = Math.min(k.l, mid); }
+    const x = cs[cs.length - 1]; BR.cs.update({ time: x.t, open: x.o, high: x.h, low: x.l, close: x.c });
+    $('brPrice').innerHTML = `<i class="brdot"></i> LIVE ${mid.toFixed(BR.pair.includes('JPY') ? 3 : 5)}`;
+  } catch (e) { }
+  brNextScan();
+}
+$('brBrain').addEventListener('click', e => { const r = e.target.closest('.brrow'); if (!r) return; BR.pair = r.dataset.p; BR.picked = true; brDrawBrain(); if (BR.last) brDrawPair(BR.last.open, BR.last.closed); $('brChartBox').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+
 function traderOpen() {
   $('trader').classList.add('open'); const c = trdCfg();
   $('trdAcct').value = c.account || ''; $('trdTok').value = c.token ? '••••••••' : ''; $('trdEnv').value = c.env || 'practice';
   $('ctlGh').value = c.gh ? '••••••••' : ''; $('ctlNtfy').value = c.ntfy || ''; ctlStatus();
   if (c.token) trdRefresh(); else $('trdMsg').textContent = 'Enter your OANDA token and account ID below';
   clearInterval(TRD.timer); TRD.timer = setInterval(() => { if (!document.hidden) trdRefresh(); }, 30000);
+  clearInterval(BR.tick); BR.tick = setInterval(brTick, 3000); brNextScan();
 }
-function traderClose() { clearInterval(TRD.timer); TRD.timer = 0; $('trader').classList.remove('open'); }
+function traderClose() { clearInterval(TRD.timer); TRD.timer = 0; clearInterval(BR.tick); BR.tick = 0; $('trader').classList.remove('open'); }
 $('traderClose').addEventListener('click', traderClose);
 $('trdRefresh').addEventListener('click', trdRefresh);
 $('trdSave').addEventListener('click', () => {
@@ -1724,7 +1879,7 @@ async function ctlDispatch(test, back) {
   const b = back ? $('ctlBack') : test ? $('ctlTest') : $('ctlRun'); b.disabled = true; ctlMsg(back ? 'Starting the back-test…' : test ? 'Starting a TEST trade…' : 'Starting the robot…');
   try {
     const wf = await ghApi('/actions/workflows/' + GH_WF); if (wf.state !== 'active') throw new Error('The robot is paused — press ▶ Resume robot first');
-    await ghApi('/actions/workflows/' + GH_WF + '/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { test_trade: test ? 'true' : 'false', backtest: back ? 'true' : 'false' } }) });
+    await ghApi('/actions/workflows/' + GH_WF + '/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: back ? { test_trade: 'false', backtest: 'true' } : { test_trade: test ? 'true' : 'false' } }) });
     if (back) { ctlMsg('📈 Back-test started — the result arrives as a notification in 1–3 minutes'); setTimeout(ctlStatus, 4000); return; }
     ctlMsg(test ? '🧪 Test trade started — a notification should arrive in ~30 s' : '▶ Robot started — it finishes in ~20 s'); setTimeout(ctlStatus, 4000); setTimeout(() => { ctlStatus(); trdRefresh(); }, 30000);
   } catch (e) { ctlMsg('❌ ' + e.message); } finally { b.disabled = false; }
