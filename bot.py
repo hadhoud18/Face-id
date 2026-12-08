@@ -2,12 +2,12 @@
 """
 OANDA RSI auto-trader — runs once per call (GitHub Actions starts it every 30 minutes).
 
-Strategy (on completed 30-minute candles):
-  * RSI(14) below 30  -> BUY   (market is oversold)
-  * RSI(14) above 70  -> SELL  (market is overbought)
-  * Stop-loss   = 1.5 x ATR(14) away from the entry
-  * Take-profit = 2.0 x ATR(14) away from the entry  (reward 1.33 x risk)
-  * Position size so that hitting the stop loses RISK_PCT of the account (default 2%)
+Strategy: COMBINED trend + pull-back + range system (see the STRATEGY block below)
+  * 4-hour trend filter, ADX market-type filter, RSI + candle-colour + Bollinger entries
+  * London/New York hours (24 h for JPY/AUD/NZD pairs), max 2 trades per currency, max trades per day, pause after a loss
+  * Stop 1.5 x ATR, target 3 x ATR (trend) or 2 x ATR (range), break-even at +1R
+  * Position size so that hitting the stop loses RISK_PCT of the account
+  * BACKTEST=1 replays ~100 days and compares it with the old RSI rule
 Safety:
   * Practice account by default — trades real money only if OANDA_ENV=live
   * One trade per pair, at most MAX_OPEN trades open at once
@@ -16,8 +16,14 @@ Safety:
   * Set the GitHub variable BOT_PAUSED=1 to stop new trades (open trades keep their stop/target)
 Only the Python standard library is used, so nothing has to be installed.
 """
-import json, os, sys, time, urllib.request, urllib.error
-from datetime import datetime, timezone
+import json, os, sys, time, urllib.request, urllib.error, smtplib, ssl
+from email.mime.text import MIMEText
+from datetime import datetime, timezone, timedelta
+try:
+    from zoneinfo import ZoneInfo
+    NY = ZoneInfo("America/New_York")
+except Exception:
+    NY = timezone(timedelta(hours=-5))
 
 TOKEN = os.environ.get("OANDA_TOKEN", "").strip()
 ACCOUNT = os.environ.get("OANDA_ACCOUNT", "").strip()
@@ -51,6 +57,27 @@ def notify(title, msg, tags="robot", priority="default"):
         log(f"(notification not sent: {e})")
 
 
+# e-mail: a summary every cycle + a daily report at the forex close (5 PM New York)
+EMAIL_TO = os.environ.get("EMAIL_TO", "").strip()
+GMAIL_USER = os.environ.get("GMAIL_USER", "").strip()
+GMAIL_PASS = os.environ.get("GMAIL_APP_PASSWORD", "").replace(" ", "").strip()
+TRIGGER = os.environ.get("TRIGGER", "")                 # GitHub event: only cron-job.org / manual runs send e-mails (no duplicates from the backup schedule)
+REPORT = {"rows": [], "opened": [], "closed": [], "notes": [], "nav": None, "home": "", "open": []}
+
+
+def send_email(subject, body):
+    if not (EMAIL_TO and GMAIL_USER and GMAIL_PASS):
+        return
+    try:
+        msg = MIMEText(body, "plain", "utf-8"); msg["Subject"] = subject; msg["From"] = f"OANDA Robot <{GMAIL_USER}>"; msg["To"] = EMAIL_TO
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context(), timeout=20) as srv:
+            srv.login(GMAIL_USER, GMAIL_PASS); srv.sendmail(GMAIL_USER, [a.strip() for a in EMAIL_TO.split(",")], msg.as_string())
+        log(f"E-mail sent: {subject}")
+    except Exception as e:
+        log(f"(e-mail not sent: {e})")
+
+
+BACKTEST = os.environ.get("BACKTEST", "false").strip().lower() in ("1", "true", "yes")
 TEST_TRADE = os.environ.get("TEST_TRADE", "false").strip().lower() in ("1", "true", "yes")   # one tiny demo trade, Practice only   # public repo: logs are visible to everyone, so hide amounts
 
 
@@ -112,11 +139,242 @@ def atr(candles, n=ATR_LEN):
     return a
 
 
-def candles(pair):
-    j = api("GET", f"/v3/instruments/{pair}/candles?granularity={GRANULARITY}&count=200&price=M")
-    out = [{"h": float(c["mid"]["h"]), "l": float(c["mid"]["l"]), "c": float(c["mid"]["c"]), "time": c["time"]}
+def candles(pair, gran=None, count=300):
+    j = api("GET", f"/v3/instruments/{pair}/candles?granularity={gran or GRANULARITY}&count={count}&price=M")
+    out = [{"o": float(c["mid"]["o"]), "h": float(c["mid"]["h"]), "l": float(c["mid"]["l"]), "c": float(c["mid"]["c"]), "time": c["time"]}
            for c in j.get("candles", []) if c.get("complete")]
     return out
+
+
+# ======================================================================
+#  COMBINED STRATEGY  ("trend + pullback + range" with filters)
+# ----------------------------------------------------------------------
+#  1. Big trend   : 4-hour EMA50 vs EMA200 -> UP / DOWN / FLAT
+#  2. Market type : ADX(14) on 30-min candles -> trending (>= ADX_TREND) or ranging (< ADX_RANGE)
+#  3a. TREND mode : buy pull-backs in an UP trend (sell rallies in a DOWN trend):
+#                   price above EMA50, RSI dipped under 45 and turns back up,
+#                   the signal candle closes green (red for sells)
+#  3b. RANGE mode : only when the 4-hour trend is not against us:
+#                   candle closed outside the Bollinger band (20, 2) with RSI < 35 (> 65),
+#                   next candle closes back inside the band
+#  4. Filters     : London + New York hours only, spread < 20% of ATR,
+#                   no 2 trades sharing a currency, 2 h pause on a pair after a loss
+#  5. Exits       : stop 1.5 x ATR · target 3 x ATR (trend) / 2 x ATR (range)
+#                   stop moved to break-even once the trade is +1R
+# ======================================================================
+ADX_TREND, ADX_RANGE = float(os.environ.get("ADX_TREND", 22)), float(os.environ.get("ADX_RANGE", 18))
+SESSION_UTC = tuple(int(x) for x in os.environ.get("SESSION_UTC", "7-20").split("-"))   # trade between 07:00 and 20:00 UTC
+COOLDOWN_MIN = 120
+PULLBACK_RSI = float(os.environ.get("PULLBACK_RSI", 45))   # trend mode: RSI dips under this (over 100-this for sells) then turns
+RANGE_RSI = float(os.environ.get("RANGE_RSI", 35))         # range mode: RSI under this (over 100-this) at the band
+MAX_PER_CCY = int(os.environ.get("MAX_PER_CCY", 2))        # at most N open trades that use the same currency
+MAX_PER_DAY = int(os.environ.get("MAX_PER_DAY", 20))       # at most N new robot trades per day (UTC)
+ASIA_CCY = {"JPY", "AUD", "NZD"}                           # pairs with these currencies also trade in the Asian session
+
+
+def ema_series(vals, n):
+    out, k, e = [None] * len(vals), 2 / (n + 1), None
+    for i, v in enumerate(vals):
+        if i == n - 1:
+            e = sum(vals[:n]) / n
+        elif i >= n:
+            e = v * k + e * (1 - k)
+        out[i] = e
+    return out
+
+
+def rsi_series(closes, n=14):
+    out = [None] * len(closes)
+    if len(closes) <= n:
+        return out
+    g = [max(0.0, closes[i] - closes[i - 1]) for i in range(1, len(closes))]
+    l = [max(0.0, closes[i - 1] - closes[i]) for i in range(1, len(closes))]
+    ag, al = sum(g[:n]) / n, sum(l[:n]) / n
+    out[n] = 100.0 if al == 0 else 100 - 100 / (1 + ag / al)
+    for i in range(n, len(g)):
+        ag, al = (ag * (n - 1) + g[i]) / n, (al * (n - 1) + l[i]) / n
+        out[i + 1] = 100.0 if al == 0 else 100 - 100 / (1 + ag / al)
+    return out
+
+
+def atr_adx_series(cs, n=14):
+    """Wilder ATR and ADX for every candle."""
+    N = len(cs); atr_o, adx_o = [None] * N, [None] * N
+    tr, pdm, mdm = [0.0] * N, [0.0] * N, [0.0] * N
+    for i in range(1, N):
+        h, l, pc = cs[i]["h"], cs[i]["l"], cs[i - 1]["c"]
+        tr[i] = max(h - l, abs(h - pc), abs(l - pc))
+        up, dn = h - cs[i - 1]["h"], cs[i - 1]["l"] - l
+        pdm[i] = up if up > dn and up > 0 else 0.0
+        mdm[i] = dn if dn > up and dn > 0 else 0.0
+    if N <= 2 * n:
+        return atr_o, adx_o
+    s_tr, s_p, s_m = sum(tr[1:n + 1]), sum(pdm[1:n + 1]), sum(mdm[1:n + 1])
+    a = s_tr / n; dxs = []; adx = None
+    for i in range(n, N):
+        if i > n:
+            s_tr = s_tr - s_tr / n + tr[i]; s_p = s_p - s_p / n + pdm[i]; s_m = s_m - s_m / n + mdm[i]
+            a = (a * (n - 1) + tr[i]) / n
+        atr_o[i] = a
+        pdi, mdi = (100 * s_p / s_tr, 100 * s_m / s_tr) if s_tr else (0, 0)
+        dx = 100 * abs(pdi - mdi) / (pdi + mdi) if pdi + mdi else 0
+        if adx is None:
+            dxs.append(dx)
+            if len(dxs) == n:
+                adx = sum(dxs) / n
+        else:
+            adx = (adx * (n - 1) + dx) / n
+        adx_o[i] = adx
+    return atr_o, adx_o
+
+
+def bb_series(closes, n=20, k=2.0):
+    up, lo, mid = [None] * len(closes), [None] * len(closes), [None] * len(closes)
+    for i in range(n - 1, len(closes)):
+        w = closes[i - n + 1:i + 1]; m = sum(w) / n
+        sd = (sum((x - m) ** 2 for x in w) / n) ** 0.5
+        up[i], lo[i], mid[i] = m + k * sd, m - k * sd, m
+    return up, lo, mid
+
+
+def indicators(cs):
+    c = [x["c"] for x in cs]
+    atr_s, adx_s = atr_adx_series(cs)
+    up, lo, mid = bb_series(c)
+    return {"ema50": ema_series(c, 50), "rsi": rsi_series(c), "atr": atr_s, "adx": adx_s, "bbu": up, "bbl": lo, "bbm": mid}
+
+
+def trend_series(h4):
+    """4-hour trend for every H4 candle: +1 up, -1 down, 0 flat."""
+    c = [x["c"] for x in h4]; e50, e200 = ema_series(c, 50), ema_series(c, 200)
+    out = []
+    for i in range(len(c)):
+        if e200[i] is None:
+            out.append(0)
+        elif e50[i] > e200[i] and c[i] > e200[i]:
+            out.append(1)
+        elif e50[i] < e200[i] and c[i] < e200[i]:
+            out.append(-1)
+        else:
+            out.append(0)
+    return out
+
+
+def in_session(t, pair=""):
+    """London + New York hours; pairs with JPY/AUD/NZD trade around the clock except the 21-23 UTC roll-over (wide spreads)."""
+    if t.weekday() >= 5:
+        return False
+    if ASIA_CCY & set(pair.split("_")):
+        return not (21 <= t.hour < 23)
+    a, b = SESSION_UTC
+    return a <= t.hour < b
+
+
+def signal(cs, ind, i, trend):
+    """Signal on the completed candle i. Returns None or {side, kind, sl, tp, why}."""
+    if i < 2 or ind["adx"][i] is None or ind["ema50"][i] is None or ind["rsi"][i - 1] is None or ind["bbl"][i - 1] is None:
+        return None
+    c, o = cs[i]["c"], cs[i]["o"]
+    r, rp, adx, e50 = ind["rsi"][i], ind["rsi"][i - 1], ind["adx"][i], ind["ema50"][i]
+    green, red = c > o, c < o
+    # A) TREND pull-back
+    if adx >= ADX_TREND:
+        lo, hi = PULLBACK_RSI, 100 - PULLBACK_RSI
+        if trend == 1 and c > e50 and rp < lo <= r and green:
+            return {"side": "BUY", "kind": "trend", "sl": 1.5, "tp": 3.0, "why": f"uptrend pull-back · ADX {adx:.0f} · RSI {rp:.0f}->{r:.0f}"}
+        if trend == -1 and c < e50 and rp > hi >= r and red:
+            return {"side": "SELL", "kind": "trend", "sl": 1.5, "tp": 3.0, "why": f"downtrend rally · ADX {adx:.0f} · RSI {rp:.0f}->{r:.0f}"}
+    # B) RANGE bounce off the Bollinger band
+    if adx < ADX_RANGE:
+        pc = cs[i - 1]["c"]
+        if trend >= 0 and pc < ind["bbl"][i - 1] and rp < RANGE_RSI and c > ind["bbl"][i] and green:
+            return {"side": "BUY", "kind": "range", "sl": 1.5, "tp": 2.0, "why": f"range bounce at lower band · ADX {adx:.0f} · RSI {rp:.0f}"}
+        if trend <= 0 and pc > ind["bbu"][i - 1] and rp > 100 - RANGE_RSI and c < ind["bbu"][i] and red:
+            return {"side": "SELL", "kind": "range", "sl": 1.5, "tp": 2.0, "why": f"range rejection at upper band · ADX {adx:.0f} · RSI {rp:.0f}"}
+    return None
+
+
+def ptime(s):
+    return datetime.strptime(str(s)[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+
+
+# ---------------------------------------------------------------- back-test
+def backtest(pairs, count=5000):
+    """Replays the last `count` 30-min candles per pair with the combined strategy AND the old RSI 35/65 rule.
+    Results are in R (1R = the amount risked per trade), after paying today's spread on every trade."""
+    def sim(cs, entries, cost):
+        res, i_busy = [], -1
+        for e in entries:
+            i = e["i"]
+            if i <= i_busy or i + 1 >= len(cs):
+                continue
+            a = e["atr"]; buy = e["side"] == "BUY"; entry = cs[i + 1]["o"]
+            sl = entry - e["sl"] * a if buy else entry + e["sl"] * a
+            tp = entry + e["tp"] * a if buy else entry - e["tp"] * a
+            risk = e["sl"] * a; be = e.get("be", False); moved = False; out = None
+            for j in range(i + 1, min(len(cs), i + 1 + 96)):          # 2 days maximum
+                h, l = cs[j]["h"], cs[j]["l"]
+                hit_sl = l <= sl if buy else h >= sl
+                hit_tp = h >= tp if buy else l <= tp
+                if hit_sl:                                            # worst case first when both are touched
+                    out = (sl - entry if buy else entry - sl); break
+                if hit_tp:
+                    out = (tp - entry if buy else entry - tp); break
+                if be and not moved and ((h - entry) if buy else (entry - l)) >= risk:
+                    sl, moved = entry, True
+            if out is None:
+                j = min(len(cs) - 1, i + 96); out = (cs[j]["c"] - entry) if buy else (entry - cs[j]["c"])
+            res.append((out - cost) / risk); i_busy = j
+        return res
+
+    def stats(rs):
+        if not rs:
+            return {"n": 0, "win": 0, "R": 0, "pf": 0, "dd": 0}
+        w = [x for x in rs if x > 0]; l = [x for x in rs if x <= 0]
+        eq = pk = dd = 0
+        for x in rs:
+            eq += x; pk = max(pk, eq); dd = max(dd, pk - eq)
+        return {"n": len(rs), "win": 100 * len(w) / len(rs), "R": sum(rs), "pf": (sum(w) / -sum(l)) if l and sum(l) else 99, "dd": dd}
+
+    pj = api("GET", f"/v3/accounts/{ACCOUNT}/pricing?instruments={','.join(pairs)}")
+    spreads = {p["instrument"]: float(p["asks"][0]["price"]) - float(p["bids"][0]["price"]) for p in pj.get("prices", [])}
+    allnew, allold, lines = [], [], []
+    for pair in pairs:
+        cs = candles(pair, GRANULARITY, count); h4 = candles(pair, "H4", 1500)
+        ind = indicators(cs); tr = trend_series(h4)
+        h4end = [ptime(x["time"]) + timedelta(hours=4) for x in h4]
+        new_e, old_e, k = [], [], -1
+        for i in range(len(cs)):
+            t_close = ptime(cs[i]["time"]) + timedelta(minutes=30)
+            while k + 1 < len(h4) and h4end[k + 1] <= t_close:
+                k += 1
+            if ind["atr"][i] is None:
+                continue
+            if in_session(t_close, pair):
+                s = signal(cs, ind, i, tr[k] if k >= 0 else 0)
+                if s:
+                    new_e.append({"i": i, "side": s["side"], "sl": s["sl"], "tp": s["tp"], "atr": ind["atr"][i], "be": True})
+            r = ind["rsi"][i]
+            if r is not None and (r < 35 or r > 65):
+                old_e.append({"i": i, "side": "BUY" if r < 35 else "SELL", "sl": 1.5, "tp": 2.0, "atr": ind["atr"][i]})
+        cost = spreads.get(pair, 0)
+        rn, ro = sim(cs, new_e, cost), sim(cs, old_e, cost)
+        allnew += rn; allold += ro; sn, so = stats(rn), stats(ro)
+        days = (ptime(cs[-1]["time"]) - ptime(cs[0]["time"])).days
+        lines.append(f"{pair.replace('_', '/'):8} NEW {sn['n']:3} trades {sn['win']:3.0f}% win {sn['R']:+6.1f}R | OLD {so['n']:3} trades {so['win']:3.0f}% win {so['R']:+6.1f}R")
+        log(lines[-1])
+    sn, so = stats(allnew), stats(allold)
+    head = (f"Back-test of the last {days} days ({GRANULARITY}, spread included, 1R = risk per trade)\n"
+            f"NEW combined: {sn['n']} trades · {sn['win']:.0f}% wins · {sn['R']:+.1f}R · profit factor {sn['pf']:.2f} · worst drawdown {sn['dd']:.1f}R\n"
+            f"OLD RSI 35/65: {so['n']} trades · {so['win']:.0f}% wins · {so['R']:+.1f}R · profit factor {so['pf']:.2f} · worst drawdown {so['dd']:.1f}R")
+    log(head)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a") as f:
+            f.write("## Back-test\n```\n" + head + "\n\n" + "\n".join(lines) + "\n```\n")
+    notify("Robot back-test result", head, tags="bar_chart")
+    return 0
+# ======================================================================
 
 
 def fmt_price(x, precision):
@@ -149,7 +407,31 @@ def test_trade(home, pair="EUR_USD", units=100):
     log("Test trade not filled — " + ((res.get("orderCancelTransaction") or {}).get("reason") or json.dumps(res)[:200])); return 1
 
 
-def main():
+def manage_breakeven(open_trades):
+    """Move the stop-loss of robot trades to the entry price once they are +1R (risk-free trade)."""
+    for t in open_trades:
+        try:
+            if (t.get("clientExtensions") or {}).get("tag") != "rsi-bot" or "stopLossOrder" not in t:
+                continue
+            entry, sl = float(t["price"]), float(t["stopLossOrder"]["price"])
+            buy = float(t["currentUnits"]) > 0
+            risk = (entry - sl) if buy else (sl - entry)
+            if risk <= 0:                                   # already at break-even or better
+                continue
+            px = api("GET", f"/v3/accounts/{ACCOUNT}/pricing?instruments={t['instrument']}")["prices"][0]
+            now_px = float(px["bids"][0]["price"]) if buy else float(px["asks"][0]["price"])
+            gain = (now_px - entry) if buy else (entry - now_px)
+            if gain >= risk:
+                prec = int(api("GET", f"/v3/accounts/{ACCOUNT}/instruments?instruments={t['instrument']}")["instruments"][0]["displayPrecision"])
+                if not DRY_RUN:
+                    api("PUT", f"/v3/accounts/{ACCOUNT}/trades/{t['id']}/orders", {"stopLoss": {"price": fmt_price(entry, prec), "timeInForce": "GTC"}})
+                log(f"{t['instrument']}: trade {t['id']} is +1R — stop moved to break-even {fmt_price(entry, prec)}")
+                notify(f"Robot: {t['instrument'].replace('_', '/')} now risk-free", f"🛡 Stop-loss moved to the entry price {fmt_price(entry, prec)}. This trade can no longer lose.", tags="shield")
+        except Exception as e:
+            log(f"break-even check failed for trade {t.get('id')}: {e}")
+
+
+def run():
     if not TOKEN or not ACCOUNT:
         log("Missing OANDA_TOKEN or OANDA_ACCOUNT secret — nothing to do."); return 1
     log(f"Account {'LIVE' if ENV == 'live' else 'PRACTICE'} · pairs {','.join(PAIRS)} · {GRANULARITY} · risk {RISK_PCT}%"
@@ -157,12 +439,15 @@ def main():
 
     acct = api("GET", f"/v3/accounts/{ACCOUNT}/summary")["account"]
     nav, home = float(acct["NAV"]), acct["currency"]
+    REPORT.update(nav=nav, home=home, balance=float(acct.get("balance", nav)), upl=float(acct.get("unrealizedPL", 0)))
     log(f"NAV {money(nav, home)} · open trades {acct.get('openTradeCount', 0)} · unrealized {money(float(acct.get('unrealizedPL', 0)))}")
 
     if TEST_TRADE:
         return test_trade(home)
+    if BACKTEST:
+        return backtest(PAIRS)
     if PAUSED:
-        log("Robot is paused (BOT_PAUSED=1): no new trades."); return 0
+        log("Robot is paused (BOT_PAUSED=1): no new trades."); REPORT["notes"].append("Robot is PAUSED (BOT_PAUSED=1): no new trades."); return 0
 
     # daily loss stop: realized P/L of trades closed today (UTC)
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -171,6 +456,7 @@ def main():
     day_pl += float(acct.get("unrealizedPL", 0))
     if day_pl <= -nav * DAILY_STOP_PCT / 100:
         log(f"Daily stop hit ({money(day_pl, home)} today) — no new trades until tomorrow.")
+        REPORT["notes"].append(f"Daily loss limit reached ({day_pl:,.2f} {home} today): no new trades until tomorrow.")
         if not any(str(t.get("closeTime", "")) > (datetime.now(timezone.utc).replace(second=0, microsecond=0) - __import__("datetime").timedelta(minutes=31)).isoformat() for t in closed): return 0
         notify("Robot paused for today", f"Daily loss limit reached: {day_pl:,.2f} {home} today. No new trades until tomorrow (UTC).", tags="stop_sign", priority="high"); return 0
 
@@ -181,10 +467,21 @@ def main():
             continue
         if datetime.strptime(ct, "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc) >= since:
             pl = float(t.get("realizedPL", 0)); side = "BUY" if float(t.get("initialUnits", 0)) > 0 else "SELL"
+            REPORT["closed"].append(f"{side} {t['instrument'].replace('_', '/')} closed at {t.get('averageClosePrice', '?')} → {pl:+,.2f} {home}")
             notify(f"Robot trade closed {'+' if pl >= 0 else ''}{pl:,.2f} {home}", f"{'✅ Profit' if pl >= 0 else '❌ Loss'}: {side} {t['instrument'].replace('_', '/')} closed at {t.get('averageClosePrice', '?')}\nResult {pl:+,.2f} {home}", tags="white_check_mark" if pl >= 0 else "x")
     open_trades = api("GET", f"/v3/accounts/{ACCOUNT}/openTrades").get("trades", [])
     busy = {t["instrument"] for t in open_trades}
     slots = MAX_OPEN - len(open_trades)
+    ccy_count = {}
+    for t in open_trades:
+        for c in t["instrument"].split("_"):
+            ccy_count[c] = ccy_count.get(c, 0) + 1
+    is_bot = lambda t: (t.get("clientExtensions") or {}).get("tag") == "rsi-bot"
+    opened_today = sum(1 for t in closed + open_trades if is_bot(t) and str(t.get("openTime", "")).startswith(today))
+    now = datetime.now(timezone.utc)
+    cool = {t["instrument"] for t in closed if (t.get("clientExtensions") or {}).get("tag") == "rsi-bot"
+            and float(t.get("realizedPL", 0)) < 0 and t.get("closeTime") and now - ptime(t["closeTime"]) < timedelta(minutes=COOLDOWN_MIN)}
+    manage_breakeven(open_trades)
 
     insts = {i["name"]: i for i in api("GET", f"/v3/accounts/{ACCOUNT}/instruments?instruments={','.join(PAIRS)}")["instruments"]}
     pj = api("GET", f"/v3/accounts/{ACCOUNT}/pricing?instruments={','.join(PAIRS)}&includeHomeConversions=true")
@@ -195,25 +492,37 @@ def main():
     for pair in PAIRS:
         try:
             cs = candles(pair)
-            closes = [c["c"] for c in cs]
-            r, a = rsi(closes), atr(cs)
-            if r is None or a is None:
+            ind = indicators(cs); i = len(cs) - 1
+            h4 = candles(pair, "H4", 260); trend = trend_series(h4)[-1] if h4 else 0
+            r, a, adx = ind["rsi"][i], ind["atr"][i], ind["adx"][i]
+            if r is None or a is None or adx is None:
                 log(f"{pair}: not enough candles"); continue
             px = prices.get(pair)
             if not px or not px.get("tradeable", True):
                 log(f"{pair}: RSI {r:.1f} · market closed / not tradeable"); continue
             bid, ask = float(px["bids"][0]["price"]), float(px["asks"][0]["price"])
             spread = ask - bid
-            side = "BUY" if r < RSI_LOW else "SELL" if r > RSI_HIGH else None
-            note = f"{pair}: RSI {r:.1f} · ATR {a:.5f} · spread {spread:.5f}"
+            sig = signal(cs, ind, i, trend)
+            side = sig["side"] if sig else None
+            note = f"{pair}: 4h trend {'UP' if trend > 0 else 'DOWN' if trend < 0 else 'FLAT'} · ADX {adx:.0f} · RSI {r:.1f} · ATR {a:.5f} · spread {spread:.5f}"
+            REPORT["rows"].append({"pair": pair, "rsi": r, "action": "no signal"})
             if not side:
-                log(note + " · no signal"); continue
+                REPORT["rows"][-1]["action"] = "no signal"; log(note + " · no signal"); continue
+            note += f" · {sig['kind']} setup ({sig['why']})"
+            if not in_session(now, pair):
+                REPORT["rows"][-1]["action"] = f"{side} signal – outside London/New York hours"; log(note + " · skipped: outside trading hours"); continue
+            if pair in cool:
+                REPORT["rows"][-1]["action"] = f"{side} signal – pair cooling down after a loss"; log(note + " · skipped: 2 h pause after a loss"); continue
+            if any(ccy_count.get(c, 0) >= MAX_PER_CCY for c in pair.split("_")):
+                REPORT["rows"][-1]["action"] = f"{side} signal – {MAX_PER_CCY} trades already use this currency"; log(note + f" · skipped: {MAX_PER_CCY} trades already use one of these currencies"); continue
+            if opened_today >= MAX_PER_DAY:
+                REPORT["rows"][-1]["action"] = f"{side} signal – {MAX_PER_DAY} trades already opened today"; log(note + f" · skipped: daily maximum of {MAX_PER_DAY} trades reached"); continue
             if pair in busy:
-                log(note + f" · {side} signal but a {pair} trade is already open"); continue
+                REPORT["rows"][-1]["action"] = f"{side} signal – trade already open"; log(note + f" · {side} signal but a {pair} trade is already open"); continue
             if slots <= 0:
-                log(note + f" · {side} signal but {MAX_OPEN} trades already open"); continue
+                REPORT["rows"][-1]["action"] = f"{side} signal – {MAX_OPEN} trades already open"; log(note + f" · {side} signal but {MAX_OPEN} trades already open"); continue
             if spread > MAX_SPREAD_ATR * a:
-                log(note + f" · {side} signal skipped: spread too wide"); continue
+                REPORT["rows"][-1]["action"] = f"{side} signal – skipped, spread too wide"; log(note + f" · {side} signal skipped: spread too wide"); continue
 
             inst = insts[pair]
             prec = int(inst["displayPrecision"])
@@ -221,7 +530,7 @@ def main():
             to_home = conv.get(quote)
             if not to_home:
                 log(note + f" · cannot convert {quote} to {home}, skipped"); continue
-            sl_dist, tp_dist = SL_ATR * a, TP_ATR * a
+            sl_dist, tp_dist = sig["sl"] * a, sig["tp"] * a
             risk_money = nav * RISK_PCT / 100
             units = int(risk_money / (sl_dist * to_home))           # loss at stop = units * sl_dist * quote->home
             margin_rate = float(inst.get("marginRate", 0.02))
@@ -238,7 +547,7 @@ def main():
                                "timeInForce": "FOK", "positionFill": "DEFAULT",
                                "stopLossOnFill": {"price": fmt_price(sl, prec), "timeInForce": "GTC"},
                                "takeProfitOnFill": {"price": fmt_price(tp, prec), "timeInForce": "GTC"},
-                               "clientExtensions": {"tag": "rsi-bot", "comment": f"RSI {r:.1f}"}}}
+                               "clientExtensions": {"tag": "rsi-bot", "comment": f"{sig['kind']} {side}"[:60]}}}
             log(note + f" · {side} {'***' if HIDE_MONEY else units} units · SL {fmt_price(sl, prec)} · TP {fmt_price(tp, prec)} · risk ≈ {money(risk_money, home)}")
             if DRY_RUN:
                 continue
@@ -246,15 +555,78 @@ def main():
             if "orderFillTransaction" in res:
                 f = res["orderFillTransaction"]
                 log(f"{pair}: FILLED at {f.get('price')} (trade {f.get('tradeOpened', {}).get('tradeID', '?')})")
-                notify(f"Robot {side} {pair.replace('_', '/')}", f"🤖 {side} {units:,} units {pair.replace('_', '/')} at {f.get('price')}\nRSI {r:.1f}\nStop-loss {fmt_price(sl, prec)} · Take-profit {fmt_price(tp, prec)}\nRisk ≈ {risk_money:,.2f} {home}", tags="robot,chart_with_upwards_trend" if side == "BUY" else "robot,chart_with_downwards_trend", priority="high")
-                busy.add(pair); slots -= 1
+                notify(f"Robot {side} {pair.replace('_', '/')}", f"🤖 {side} {units:,} units {pair.replace('_', '/')} at {f.get('price')}\n{sig['kind'].upper()} setup: {sig['why']}\nStop-loss {fmt_price(sl, prec)} · Take-profit {fmt_price(tp, prec)}\nRisk ≈ {risk_money:,.2f} {home}", tags="robot,chart_with_upwards_trend" if side == "BUY" else "robot,chart_with_downwards_trend", priority="high")
+                busy.add(pair); slots -= 1; opened_today += 1
+                for c in pair.split("_"):
+                    ccy_count[c] = ccy_count.get(c, 0) + 1
+                REPORT["rows"][-1]["action"] = f"OPENED {side} {units:,} units at {f.get('price')} (SL {fmt_price(sl, prec)}, TP {fmt_price(tp, prec)})"
+                REPORT["opened"].append(f"{side} {pair.replace('_', '/')} {units:,} units at {f.get('price')} · SL {fmt_price(sl, prec)} · TP {fmt_price(tp, prec)} · risk ≈ {risk_money:,.2f} {home}")
             else:
                 reason = (res.get("orderCancelTransaction") or {}).get("reason") or json.dumps(res)[:200]
                 log(f"{pair}: order not filled — {reason}")
+                REPORT["rows"][-1]["action"] = f"{side} order refused: {reason}"
                 notify(f"Robot order not filled {pair}", f"{side} {pair.replace('_', '/')} was refused by OANDA: {reason}", tags="warning")
         except Exception as e:  # one bad pair must not stop the others
             log(f"{pair}: error — {e}")
     return 0
+
+
+def cycle_email():
+    now = datetime.now(NY); h = REPORT["home"]
+    lines = [f"OANDA robot cycle — {now:%a %b %d, %I:%M %p} (New York) · {'LIVE' if ENV == 'live' else 'PRACTICE'}", ""]
+    if REPORT["nav"] is not None:
+        lines += [f"Account value (NAV): {REPORT['nav']:,.2f} {h}", f"Balance: {REPORT['balance']:,.2f} {h}", f"Open profit/loss: {REPORT['upl']:+,.2f} {h}", ""]
+    lines += ["Signals this cycle (RSI 14, 30-min candles; <30 BUY, >70 SELL):"] + [f"  • {r['pair'].replace('_', '/')}: RSI {r['rsi']:.1f} — {r['action']}" for r in REPORT["rows"]] + [""]
+    lines += ["Trades opened this cycle:"] + ([f"  • {x}" for x in REPORT["opened"]] or ["  • none"]) + [""]
+    lines += ["Trades closed since the last cycle:"] + ([f"  • {x}" for x in REPORT["closed"]] or ["  • none"])
+    if REPORT["open"]:
+        lines += ["", "Open trades now:"] + [f"  • {x}" for x in REPORT["open"]]
+    if REPORT["notes"]:
+        lines += [""] + [f"⚠ {n}" for n in REPORT["notes"]]
+    subj = f"Robot {now:%I:%M %p}: " + (f"{len(REPORT['opened'])} opened, " if REPORT["opened"] else "") + (f"{len(REPORT['closed'])} closed, " if REPORT["closed"] else "") + (f"NAV {REPORT['nav']:,.2f} {h}" if REPORT["nav"] is not None else "check the robot")
+    send_email(subj, "\n".join(lines))
+
+
+def daily_email():
+    """Daily report at the 5 PM New York forex close: every trade closed in the last 24 h, wins, losses and net result."""
+    now_utc = datetime.now(timezone.utc); since = now_utc - timedelta(hours=24)
+    closed = api("GET", f"/v3/accounts/{ACCOUNT}/trades?state=CLOSED&count=200").get("trades", [])
+    acct = api("GET", f"/v3/accounts/{ACCOUNT}/summary")["account"]; h = acct["currency"]
+    day = []
+    for t in closed:
+        ct = str(t.get("closeTime", ""))[:19]
+        if ct and datetime.strptime(ct, "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc) >= since: day.append(t)
+    wins = [t for t in day if float(t.get("realizedPL", 0)) > 0]; losses = [t for t in day if float(t.get("realizedPL", 0)) < 0]
+    net = sum(float(t.get("realizedPL", 0)) for t in day); now = datetime.now(NY)
+    lines = [f"OANDA robot DAILY REPORT — {now:%A %B %d, %Y} (5 PM New York close) · {'LIVE' if ENV == 'live' else 'PRACTICE'}", "",
+             f"Trades closed (last 24 h): {len(day)}", f"Wins: {len(wins)}  ·  Losses: {len(losses)}" + (f"  ·  Win rate: {len(wins) / len(day) * 100:.0f}%" if day else ""),
+             f"Net result: {net:+,.2f} {h}", f"Biggest win: {max([float(t['realizedPL']) for t in wins], default=0):+,.2f} {h}  ·  Biggest loss: {min([float(t['realizedPL']) for t in losses], default=0):+,.2f} {h}", "",
+             f"Account value (NAV): {float(acct['NAV']):,.2f} {h}", f"Balance: {float(acct['balance']):,.2f} {h}", f"Open trades: {acct.get('openTradeCount', 0)} (open P/L {float(acct.get('unrealizedPL', 0)):+,.2f} {h})", "", "Trades:"]
+    for t in sorted(day, key=lambda t: t.get("closeTime", "")):
+        u = float(t.get("initialUnits", 0)); pl = float(t.get("realizedPL", 0)); who = "🤖" if (t.get("clientExtensions") or {}).get("tag") == "rsi-bot" else "manual"
+        lines.append(f"  • {t.get('closeTime', '')[11:16]} UTC  {'BUY' if u > 0 else 'SELL'} {t['instrument'].replace('_', '/')} {abs(u):,.0f} units  {t.get('price')} → {t.get('averageClosePrice', '?')}  {pl:+,.2f} {h}  ({who})")
+    if not day: lines.append("  • no trades closed today")
+    send_email(f"Robot DAILY REPORT {now:%b %d}: {net:+,.2f} {h} ({len(wins)} wins / {len(losses)} losses)", "\n".join(lines))
+
+
+def main():
+    code = 1
+    try:
+        code = run()
+    finally:
+        if TRIGGER != "schedule" and TOKEN and ACCOUNT and (os.environ.get("EMAIL_EVERY_RUN", "0") == "1" or datetime.now(NY).hour == 17):
+            try:
+                ot = api("GET", f"/v3/accounts/{ACCOUNT}/openTrades").get("trades", [])
+                REPORT["open"] = [f"{'BUY' if float(t['currentUnits']) > 0 else 'SELL'} {t['instrument'].replace('_', '/')} {abs(float(t['currentUnits'])):,.0f} units at {t['price']} · P/L {float(t.get('unrealizedPL', 0)):+,.2f}" for t in ot]
+            except Exception:
+                pass
+            if os.environ.get("EMAIL_EVERY_RUN", "0") == "1":     # off: only the daily report is e-mailed
+                cycle_email()
+            ny = datetime.now(NY)
+            if ny.hour == 17 and ny.minute < 30:                 # the 5:00 PM New York run = forex daily close
+                try: daily_email()
+                except Exception as e: log(f"(daily report failed: {e})")
+    return code
 
 
 if __name__ == "__main__":
