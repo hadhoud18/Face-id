@@ -176,6 +176,7 @@ h1{font-size:26px;font-weight:600;text-align:center}
 .trdrow{display:flex;align-items:center;gap:10px;background:#ffffff10;border-radius:12px;padding:10px 12px;margin-bottom:6px}.trdrow div{flex:1;min-width:0}.trdrow b{display:block;font-size:15px}.trdrow span{font-size:12px;color:#ffffffa0}.trdrow em{font-style:normal;font-weight:700}.trdrow.sm{padding:7px 12px}.trdrow.sm b{font-size:13px}
 .trdnone{font-size:13px;color:#ffffff70;padding:6px 2px}#trdRsi{display:flex;gap:6px;flex-wrap:wrap}.trdchip{background:#ffffff12;border-radius:12px;padding:6px 10px}.trdchip b{display:block;font-size:12px}.trdchip span{font-size:11px;color:#ffffffa0}.trdchip.buy{background:#3ddc8433}.trdchip.sell{background:#ff453a33}
 .trdctl{display:flex;gap:8px}.trdctl button,.trdset button{flex:1;background:#ffffff1c;border:0;color:#fff;font:600 14px -apple-system,sans-serif;padding:11px;border-radius:12px}#trdCloseAll{background:#ff453a;color:#fff}
+.ctlcard{background:#ffffff0d;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;font-size:13px}#ctlMsg{font-size:12px;color:#ffd23f;min-height:14px}.ctlrun{display:flex;justify-content:space-between;color:#fff;text-decoration:none;background:#ffffff10;border-radius:9px;padding:7px 10px;font-size:12.5px}.ctlrun span{color:#8fa3bf}.trdctl button:disabled{opacity:.5}
 .trdset{background:#ffffff0d;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:#ffffffb0;margin-bottom:calc(env(safe-area-inset-bottom) + 16px)}.trdset input,.trdset select{background:#ffffff1c;border:0;color:#fff;border-radius:10px;padding:9px;font-size:15px;color-scheme:dark}.trdset b{color:#fff;font-size:14px}
 #trdMsg{font-size:12px;color:#ffd23f;text-align:center;min-height:16px}
 /* Messages */
@@ -384,12 +385,21 @@ h1{font-size:26px;font-weight:600;text-align:center}
     <div class="trdh">Open trades</div><div id="trdOpen"></div>
     <div class="trdctl"><button id="trdRefresh">↻ Refresh</button><button id="trdCloseAll">✕ Close all trades</button></div>
     <div class="trdctl"><button id="trdReport" style="background:#0a84ff">📊 PDF report</button></div>
+    <div class="trdh">🤖 Robot control</div>
+    <div class="ctlcard"><div id="ctlState">Robot status: …</div>
+      <div class="trdctl"><button id="ctlRun">▶ Run now</button><button id="ctlTest">🧪 Test trade</button></div>
+      <div class="trdctl"><button id="ctlPause">⏸ Pause robot</button><button id="ctlNotify">🔔 Test notification</button></div>
+      <div id="ctlMsg"></div><div class="trdh" style="margin:2px 0 0">Last robot runs</div><div id="ctlRuns"></div></div>
     <div class="trdh">Last closed trades</div><div id="trdHist"></div>
     <div class="trdset"><b>OANDA connection</b><span>Token and account ID stay on this phone. The robot runs on GitHub, so it keeps trading when this app is closed.</span>
       <input id="trdAcct" placeholder="Account ID (e.g. 101-002-1234567-001)" autocomplete="off" spellcheck="false">
       <input id="trdTok" placeholder="API token" autocomplete="off" spellcheck="false">
       <select id="trdEnv"><option value="practice">Practice (demo money)</option><option value="live">Live (real money)</option></select>
       <button id="trdSave">Save &amp; connect</button></div>
+    <div class="trdset"><b>Robot settings</b><span>GitHub token (the github_pat_… one, Actions: Read and write) and your ntfy topic. Both stay on this phone only — never in the public files.</span>
+      <input id="ctlGh" placeholder="GitHub token (github_pat_…)" autocomplete="off" spellcheck="false">
+      <input id="ctlNtfy" placeholder="ntfy topic (hedi-robot-…)" autocomplete="off" spellcheck="false">
+      <button id="ctlSave">Save robot settings</button></div>
   </div>
   <div class="appview msgview" id="messages">
     <div class="avbar"><span></span><b></b><button id="messagesClose">Done</button></div>
@@ -1605,7 +1615,7 @@ async function trdRefresh() {
     // RSI of each pair on completed 30-min candles — same rule as the robot
     const rs = await Promise.all(TRD_PAIRS.map(p => trdApi(`/v3/instruments/${p}/candles?granularity=M30&count=200&price=M`).then(j => trdRsi(j.candles.filter(k => k.complete).map(k => +k.mid.c))).catch(() => null)));
     $('trdRsi').innerHTML = TRD_PAIRS.map((p, i) => { const r = rs[i], sig = r == null ? '' : r < TRD_LOW ? 'buy' : r > TRD_HIGH ? 'sell' : ''; return `<div class="trdchip ${sig}"><b>${p.replace('_', '/')}</b><span>RSI ${r == null ? '—' : r.toFixed(0)}${sig ? ' · ' + sig.toUpperCase() : ''}</span></div>`; }).join('');
-    $('trdMsg').textContent = 'Updated ' + new Date().toLocaleTimeString();
+    $('trdMsg').textContent = 'Updated ' + new Date().toLocaleTimeString(); ctlStatus();
   } catch (e) {
     $('trdMsg').textContent = /Failed to fetch|Load failed|NetworkError/i.test(e.message) ? 'Could not reach OANDA from the browser — check the token/account, or your connection' : e.message;
   } finally { TRD.busy = false; }
@@ -1613,6 +1623,7 @@ async function trdRefresh() {
 function traderOpen() {
   $('trader').classList.add('open'); const c = trdCfg();
   $('trdAcct').value = c.account || ''; $('trdTok').value = c.token ? '••••••••' : ''; $('trdEnv').value = c.env || 'practice';
+  $('ctlGh').value = c.gh ? '••••••••' : ''; $('ctlNtfy').value = c.ntfy || ''; ctlStatus();
   if (c.token) trdRefresh(); else $('trdMsg').textContent = 'Enter your OANDA token and account ID below';
   clearInterval(TRD.timer); TRD.timer = setInterval(() => { if (!document.hidden) trdRefresh(); }, 30000);
 }
@@ -1684,6 +1695,60 @@ async function trdReport() {
   finally { btn.disabled = false; btn.textContent = '📊 PDF report'; }
 }
 $('trdReport').addEventListener('click', trdReport);
+// ---- 🤖 Robot control: run / test trade / pause / resume / test notification, through the GitHub API (token stays on this phone) ----
+const GH_REPO = 'hadhoud18/Face-id', GH_WF = 'trader.yml';
+async function ghApi(path, opt = {}) {
+  const c = trdCfg(); if (!c.gh) throw new Error('Add your GitHub token in Robot settings below');
+  const r = await fetch('https://api.github.com/repos/' + GH_REPO + path, { ...opt, headers: { Authorization: 'Bearer ' + c.gh, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opt.body ? { 'Content-Type': 'application/json' } : {}) } });
+  if (r.status === 204) return {}; const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(r.status === 401 ? 'GitHub token is wrong or expired' : r.status === 404 ? 'GitHub token has no access to Face-id (needs Actions: Read and write)' : (j.message || 'GitHub error ' + r.status));
+  return j;
+}
+function ctlMsg(t) { $('ctlMsg').textContent = t || ''; }
+async function ctlStatus() {
+  const c = trdCfg(); if (!c.gh) { $('ctlState').textContent = 'Robot status: add your GitHub token below'; $('ctlRuns').innerHTML = ''; return; }
+  try {
+    const [wf, runs] = await Promise.all([ghApi('/actions/workflows/' + GH_WF), ghApi('/actions/workflows/' + GH_WF + '/runs?per_page=6')]);
+    const on = wf.state === 'active'; $('ctlState').innerHTML = on ? '🟢 <b>Robot ACTIVE</b> — runs every 30 min' : '⏸ <b>Robot PAUSED</b> — no new trades (open trades keep their SL/TP)';
+    $('ctlPause').textContent = on ? '⏸ Pause robot' : '▶ Resume robot'; $('ctlPause').dataset.on = on ? '1' : '';
+    $('ctlRuns').innerHTML = (runs.workflow_runs || []).map(r => {
+      const icon = r.status !== 'completed' ? '🟡' : r.conclusion === 'success' ? '✅' : r.conclusion === 'cancelled' ? '⚪' : '❌';
+      const t = new Date(r.run_started_at || r.created_at).toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit' });
+      const kind = r.event === 'schedule' ? 'backup schedule' : (r.display_title || '').includes('TEST') ? 'test' : 'run';
+      return `<a class="ctlrun" href="${r.html_url}" target="_blank" rel="noopener">${icon} ${t} · #${r.run_number} · ${r.status === 'completed' ? r.conclusion : r.status} <span>${kind} ›</span></a>`;
+    }).join('') || '<div class="trdnone">No runs yet</div>';
+  } catch (e) { $('ctlState').textContent = 'Robot status: ' + e.message; }
+}
+async function ctlDispatch(test) {
+  const b = test ? $('ctlTest') : $('ctlRun'); b.disabled = true; ctlMsg(test ? 'Starting a TEST trade…' : 'Starting the robot…');
+  try {
+    const wf = await ghApi('/actions/workflows/' + GH_WF); if (wf.state !== 'active') throw new Error('The robot is paused — press ▶ Resume robot first');
+    await ghApi('/actions/workflows/' + GH_WF + '/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { test_trade: test ? 'true' : 'false' } }) });
+    ctlMsg(test ? '🧪 Test trade started — a notification should arrive in ~30 s' : '▶ Robot started — it finishes in ~20 s'); setTimeout(ctlStatus, 4000); setTimeout(() => { ctlStatus(); trdRefresh(); }, 30000);
+  } catch (e) { ctlMsg('❌ ' + e.message); } finally { b.disabled = false; }
+}
+async function ctlPause() {
+  const on = !!$('ctlPause').dataset.on;
+  if (on && !confirm('Pause the robot? It will stop opening new trades. Open trades keep their stop-loss and take-profit.')) return;
+  try { await ghApi('/actions/workflows/' + GH_WF + (on ? '/disable' : '/enable'), { method: 'PUT' }); ctlMsg(on ? '⏸ Robot paused' : '▶ Robot resumed'); ctlStatus(); }
+  catch (e) { ctlMsg('❌ ' + e.message); }
+}
+async function ctlNotify() {
+  const c = trdCfg(); if (!c.ntfy) { ctlMsg('Add your ntfy topic in Robot settings below'); return; }
+  try { const r = await fetch('https://ntfy.sh/' + encodeURIComponent(c.ntfy), { method: 'POST', body: '🔔 Test from the Auto Trader app — notifications work!', headers: { Title: 'Auto Trader test', Tags: 'bell' } }); if (!r.ok) throw new Error('ntfy error ' + r.status); ctlMsg('🔔 Test notification sent — check your phone'); }
+  catch (e) { ctlMsg('❌ ' + e.message); }
+}
+$('ctlRun').addEventListener('click', () => ctlDispatch(false));
+$('ctlTest').addEventListener('click', () => { if (confirm('Open a tiny TEST trade (100 units EUR/USD, Practice only)?')) ctlDispatch(true); });
+$('ctlPause').addEventListener('click', ctlPause);
+$('ctlNotify').addEventListener('click', ctlNotify);
+$('ctlSave').addEventListener('click', () => {
+  const c = trdCfg(), gh = $('ctlGh').value.trim(), nt = $('ctlNtfy').value.trim();
+  if (gh && !gh.startsWith('••')) c.gh = gh; if (!gh) delete c.gh; if (nt) c.ntfy = nt; else delete c.ntfy;
+  try { localStorage.setItem('oanda-dash-v1', JSON.stringify(c)); } catch (e) {}
+  $('ctlGh').value = c.gh ? '••••••••' : ''; ctlMsg('Robot settings saved'); ctlStatus();
+});
+
 
 
 /* ---------- Messages: AI assistant chat (Gemini) + SMS threads that hand off to the iPhone Messages app ---------- */
