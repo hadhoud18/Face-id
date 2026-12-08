@@ -380,7 +380,7 @@ h1{font-size:26px;font-weight:600;text-align:center}
     <div class="trdmode" id="trdMode">PRACTICE</div>
     <div class="trdstats"><div><span>Account value (NAV)</span><b id="trdNav">–</b></div><div><span>Balance</span><b id="trdBal">–</b></div><div><span>Open profit / loss</span><b id="trdUpl">–</b></div><div><span>Closed today</span><b id="trdDay">–</b></div></div>
     <div id="trdMsg"></div>
-    <div class="trdh">Robot signals (RSI, 30-min candles: below 30 = BUY, above 70 = SELL)</div><div id="trdRsi"></div>
+    <div class="trdh">Robot signals (RSI, 30-min candles: below 35 = BUY, above 65 = SELL)</div><div id="trdRsi"></div>
     <div class="trdh">Open trades</div><div id="trdOpen"></div>
     <div class="trdctl"><button id="trdRefresh">↻ Refresh</button><button id="trdCloseAll">✕ Close all trades</button></div>
     <div class="trdctl"><button id="trdReport" style="background:#0a84ff">📊 PDF report</button></div>
@@ -1569,7 +1569,8 @@ $('expAiOff').addEventListener('click', () => { try { localStorage.removeItem(EX
 
 /* ---------- Auto Trader: dashboard for the OANDA RSI robot (the robot itself runs 24/7 on GitHub Actions) ---------- */
 const TRD = { timer: 0, busy: false };
-const TRD_PAIRS = ['EUR_USD', 'GBP_USD', 'USD_JPY', 'USD_CAD', 'AUD_USD'];
+const TRD_PAIRS = ['EUR_USD', 'GBP_USD', 'USD_JPY', 'USD_CAD', 'AUD_USD', 'EUR_GBP', 'EUR_JPY', 'GBP_JPY', 'NZD_USD'];
+const TRD_LOW = 35, TRD_HIGH = 65;   // same thresholds as the robot (trader.yml RSI_LOW / RSI_HIGH)
 const trdCfg = () => { try { return JSON.parse(localStorage.getItem('oanda-dash-v1') || '{}'); } catch (e) { return {}; } };
 const trdApiBase = c => c.env === 'live' ? 'https://api-fxtrade.oanda.com' : 'https://api-fxpractice.oanda.com';
 async function trdApi(path, opt = {}) {
@@ -1603,7 +1604,7 @@ async function trdRefresh() {
     $('trdHist').innerHTML = (closed.trades || []).slice(0, 8).map(t => { const pl = +t.realizedPL; return `<div class="trdrow sm"><div><b>${trdEsc(t.instrument.replace('_', '/'))} ${+t.initialUnits > 0 ? 'BUY' : 'SELL'}</b><span>${trdEsc((t.closeTime || '').slice(0, 16).replace('T', ' '))} UTC</span></div><em class="${pl >= 0 ? 'up' : 'dn'}">${trdMoney(pl, '')}</em></div>`; }).join('') || '<div class="trdnone">No closed trades yet</div>';
     // RSI of each pair on completed 30-min candles — same rule as the robot
     const rs = await Promise.all(TRD_PAIRS.map(p => trdApi(`/v3/instruments/${p}/candles?granularity=M30&count=200&price=M`).then(j => trdRsi(j.candles.filter(k => k.complete).map(k => +k.mid.c))).catch(() => null)));
-    $('trdRsi').innerHTML = TRD_PAIRS.map((p, i) => { const r = rs[i], sig = r == null ? '' : r < 30 ? 'buy' : r > 70 ? 'sell' : ''; return `<div class="trdchip ${sig}"><b>${p.replace('_', '/')}</b><span>RSI ${r == null ? '—' : r.toFixed(0)}${sig ? ' · ' + sig.toUpperCase() : ''}</span></div>`; }).join('');
+    $('trdRsi').innerHTML = TRD_PAIRS.map((p, i) => { const r = rs[i], sig = r == null ? '' : r < TRD_LOW ? 'buy' : r > TRD_HIGH ? 'sell' : ''; return `<div class="trdchip ${sig}"><b>${p.replace('_', '/')}</b><span>RSI ${r == null ? '—' : r.toFixed(0)}${sig ? ' · ' + sig.toUpperCase() : ''}</span></div>`; }).join('');
     $('trdMsg').textContent = 'Updated ' + new Date().toLocaleTimeString();
   } catch (e) {
     $('trdMsg').textContent = /Failed to fetch|Load failed|NetworkError/i.test(e.message) ? 'Could not reach OANDA from the browser — check the token/account, or your connection' : e.message;
