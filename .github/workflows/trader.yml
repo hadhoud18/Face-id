@@ -10,7 +10,7 @@ on:
         type: boolean
         default: false
       backtest:
-        description: "Back-test the strategy on the last ~100 days (no trades)"
+        description: "Back-test all strategies A-F on past data (no trades)"
         type: boolean
         default: false
 
@@ -21,7 +21,7 @@ concurrency:
 jobs:
   trade:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Run the robot once
@@ -34,6 +34,7 @@ jobs:
           MAX_PER_CCY: "2"             # at most 2 open trades using the same currency
           MAX_PER_DAY: "20"            # at most 20 new trades per day
           DAILY_STOP_PCT: "5"          # pause for the day after losing 5%
+          STRATEGY: "A"                # A-F: pick the winner of the back-test (A 30-min strict · B 30-min loose · C 1-hour · D 1-hour trend · E 4-hour trend · F 4-hour breakout)
           ADX_TREND: "20"              # ADX at or above this = trending market (pull-back trades)
           ADX_RANGE: "20"              # ADX below this = ranging market (Bollinger bounce trades)
           SESSION_UTC: "7-20"          # London + New York hours (UTC); JPY/AUD/NZD pairs also trade at night
