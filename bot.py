@@ -139,10 +139,16 @@ def atr(candles, n=ATR_LEN):
     return a
 
 
-def candles(pair, gran=None, count=300):
-    j = api("GET", f"/v3/instruments/{pair}/candles?granularity={gran or GRANULARITY}&count={count}&price=M")
-    out = [{"o": float(c["mid"]["o"]), "h": float(c["mid"]["h"]), "l": float(c["mid"]["l"]), "c": float(c["mid"]["c"]), "time": c["time"]}
-           for c in j.get("candles", []) if c.get("complete")]
+def candles(pair, gran=None, count=300, price="M"):
+    j = api("GET", f"/v3/instruments/{pair}/candles?granularity={gran or GRANULARITY}&count={count}&price={price}")
+    out = []
+    for c in j.get("candles", []):
+        if not c.get("complete"):
+            continue
+        x = {"o": float(c["mid"]["o"]), "h": float(c["mid"]["h"]), "l": float(c["mid"]["l"]), "c": float(c["mid"]["c"]), "time": c["time"]}
+        if "ask" in c and "bid" in c:
+            x["sp"] = float(c["ask"]["o"]) - float(c["bid"]["o"])      # real spread when the candle opened
+        out.append(x)
     return out
 
 
@@ -270,27 +276,49 @@ def in_session(t, pair=""):
     return a <= t.hour < b
 
 
-def signal(cs, ind, i, trend):
+# ---- strategy variants (the back-test compares them all; STRATEGY picks the one that trades live) ----
+VARIANTS = {
+    "A": {"name": "30-min combined, strict", "gran": "M30", "htf": "H4", "adxT": 22, "adxR": 18, "pb": 45, "rr": 35, "trend": True, "range": True, "brk": False, "sl": 1.5, "tp": 3.0, "session": True},
+    "B": {"name": "30-min combined, loose", "gran": "M30", "htf": "H4", "adxT": 20, "adxR": 20, "pb": 48, "rr": 38, "trend": True, "range": True, "brk": False, "sl": 1.5, "tp": 3.0, "session": True},
+    "C": {"name": "1-hour combined, strict", "gran": "H1", "htf": "H4", "adxT": 22, "adxR": 18, "pb": 45, "rr": 35, "trend": True, "range": True, "brk": False, "sl": 1.5, "tp": 3.0, "session": True},
+    "D": {"name": "1-hour trend pull-back only", "gran": "H1", "htf": "H4", "adxT": 22, "adxR": 0, "pb": 45, "rr": 35, "trend": True, "range": False, "brk": False, "sl": 1.5, "tp": 3.0, "session": True},
+    "E": {"name": "4-hour trend pull-back only", "gran": "H4", "htf": "D", "adxT": 20, "adxR": 0, "pb": 45, "rr": 35, "trend": True, "range": False, "brk": False, "sl": 1.5, "tp": 3.0, "session": False},
+    "F": {"name": "4-hour breakout (Donchian 20)", "gran": "H4", "htf": "D", "adxT": 0, "adxR": 0, "pb": 45, "rr": 35, "trend": False, "range": False, "brk": True, "sl": 2.0, "tp": 4.0, "session": False},
+}
+STRATEGY = os.environ.get("STRATEGY", "").strip().upper()
+LIVE = dict(VARIANTS.get(STRATEGY) or {"name": "custom (trader.yml values)", "gran": GRANULARITY, "htf": "H4", "adxT": ADX_TREND, "adxR": ADX_RANGE, "pb": PULLBACK_RSI, "rr": RANGE_RSI,
+                                     "trend": True, "range": True, "brk": False, "sl": 1.5, "tp": 3.0, "session": True})
+
+
+def signal(cs, ind, i, trend, P=None):
     """Signal on the completed candle i. Returns None or {side, kind, sl, tp, why}."""
-    if i < 2 or ind["adx"][i] is None or ind["ema50"][i] is None or ind["rsi"][i - 1] is None or ind["bbl"][i - 1] is None:
+    P = P or LIVE
+    if i < 21 or ind["adx"][i] is None or ind["ema50"][i] is None or ind["rsi"][i - 1] is None or ind["bbl"][i - 1] is None:
         return None
     c, o = cs[i]["c"], cs[i]["o"]
     r, rp, adx, e50 = ind["rsi"][i], ind["rsi"][i - 1], ind["adx"][i], ind["ema50"][i]
     green, red = c > o, c < o
     # A) TREND pull-back
-    if adx >= ADX_TREND:
-        lo, hi = PULLBACK_RSI, 100 - PULLBACK_RSI
+    if P["trend"] and adx >= P["adxT"]:
+        lo, hi = P["pb"], 100 - P["pb"]
         if trend == 1 and c > e50 and rp < lo <= r and green:
-            return {"side": "BUY", "kind": "trend", "sl": 1.5, "tp": 3.0, "why": f"uptrend pull-back · ADX {adx:.0f} · RSI {rp:.0f}->{r:.0f}"}
+            return {"side": "BUY", "kind": "trend", "sl": P["sl"], "tp": P["tp"], "why": f"uptrend pull-back · ADX {adx:.0f} · RSI {rp:.0f}->{r:.0f}"}
         if trend == -1 and c < e50 and rp > hi >= r and red:
-            return {"side": "SELL", "kind": "trend", "sl": 1.5, "tp": 3.0, "why": f"downtrend rally · ADX {adx:.0f} · RSI {rp:.0f}->{r:.0f}"}
+            return {"side": "SELL", "kind": "trend", "sl": P["sl"], "tp": P["tp"], "why": f"downtrend rally · ADX {adx:.0f} · RSI {rp:.0f}->{r:.0f}"}
     # B) RANGE bounce off the Bollinger band
-    if adx < ADX_RANGE:
+    if P["range"] and adx < P["adxR"]:
         pc = cs[i - 1]["c"]
-        if trend >= 0 and pc < ind["bbl"][i - 1] and rp < RANGE_RSI and c > ind["bbl"][i] and green:
-            return {"side": "BUY", "kind": "range", "sl": 1.5, "tp": 2.0, "why": f"range bounce at lower band · ADX {adx:.0f} · RSI {rp:.0f}"}
-        if trend <= 0 and pc > ind["bbu"][i - 1] and rp > 100 - RANGE_RSI and c < ind["bbu"][i] and red:
-            return {"side": "SELL", "kind": "range", "sl": 1.5, "tp": 2.0, "why": f"range rejection at upper band · ADX {adx:.0f} · RSI {rp:.0f}"}
+        if trend >= 0 and pc < ind["bbl"][i - 1] and rp < P["rr"] and c > ind["bbl"][i] and green:
+            return {"side": "BUY", "kind": "range", "sl": P["sl"], "tp": 2.0, "why": f"range bounce at lower band · ADX {adx:.0f} · RSI {rp:.0f}"}
+        if trend <= 0 and pc > ind["bbu"][i - 1] and rp > 100 - P["rr"] and c < ind["bbu"][i] and red:
+            return {"side": "SELL", "kind": "range", "sl": P["sl"], "tp": 2.0, "why": f"range rejection at upper band · ADX {adx:.0f} · RSI {rp:.0f}"}
+    # C) BREAKOUT of the last 20 candles, in the direction of the daily trend
+    if P["brk"]:
+        hh = max(x["h"] for x in cs[i - 20:i]); ll = min(x["l"] for x in cs[i - 20:i])
+        if trend == 1 and c > hh:
+            return {"side": "BUY", "kind": "breakout", "sl": P["sl"], "tp": P["tp"], "why": f"broke the 20-candle high {hh:.5g}"}
+        if trend == -1 and c < ll:
+            return {"side": "SELL", "kind": "breakout", "sl": P["sl"], "tp": P["tp"], "why": f"broke the 20-candle low {ll:.5g}"}
     return None
 
 
@@ -300,79 +328,100 @@ def ptime(s):
 
 # ---------------------------------------------------------------- back-test
 def backtest(pairs, count=5000):
-    """Replays the last `count` 30-min candles per pair with the combined strategy AND the old RSI 35/65 rule.
-    Results are in R (1R = the amount risked per trade), after paying today's spread on every trade."""
-    def sim(cs, entries, cost):
-        res, i_busy = [], -1
+    """Replays history for every strategy variant (A-F) and the old RSI rule.
+    Costs: the real historical spread of each entry candle. Results in R (1R = the amount risked per trade).
+    'Recent 30%' = the newest part of the data, a check that a variant did not just get lucky early on."""
+    def sim(cs, entries):
+        res, busy_to = [], -1
         for e in entries:
             i = e["i"]
-            if i <= i_busy or i + 1 >= len(cs):
+            if i <= busy_to or i + 1 >= len(cs):
                 continue
-            a = e["atr"]; buy = e["side"] == "BUY"; entry = cs[i + 1]["o"]
+            a = e["atr"]; buy = e["side"] == "BUY"; entry = cs[i + 1]["o"]; cost = cs[i + 1].get("sp", 0)
             sl = entry - e["sl"] * a if buy else entry + e["sl"] * a
             tp = entry + e["tp"] * a if buy else entry - e["tp"] * a
-            risk = e["sl"] * a; be = e.get("be", False); moved = False; out = None
-            for j in range(i + 1, min(len(cs), i + 1 + 96)):          # 2 days maximum
+            risk = e["sl"] * a; moved = False; out = None
+            for j in range(i + 1, min(len(cs), i + 1 + e["maxc"])):
                 h, l = cs[j]["h"], cs[j]["l"]
-                hit_sl = l <= sl if buy else h >= sl
-                hit_tp = h >= tp if buy else l <= tp
-                if hit_sl:                                            # worst case first when both are touched
-                    out = (sl - entry if buy else entry - sl); break
-                if hit_tp:
-                    out = (tp - entry if buy else entry - tp); break
-                if be and not moved and ((h - entry) if buy else (entry - l)) >= risk:
+                if (l <= sl) if buy else (h >= sl):        # worst case first when both are touched
+                    out = (sl - entry) if buy else (entry - sl); break
+                if (h >= tp) if buy else (l <= tp):
+                    out = (tp - entry) if buy else (entry - tp); break
+                if not moved and ((h - entry) if buy else (entry - l)) >= risk:
                     sl, moved = entry, True
             if out is None:
-                j = min(len(cs) - 1, i + 96); out = (cs[j]["c"] - entry) if buy else (entry - cs[j]["c"])
-            res.append((out - cost) / risk); i_busy = j
+                j = min(len(cs) - 1, i + e["maxc"]); out = (cs[j]["c"] - entry) if buy else (entry - cs[j]["c"])
+            res.append(((out - cost) / risk, i >= e["split"])); busy_to = j
         return res
 
     def stats(rs):
         if not rs:
-            return {"n": 0, "win": 0, "R": 0, "pf": 0, "dd": 0}
-        w = [x for x in rs if x > 0]; l = [x for x in rs if x <= 0]
+            return {"n": 0, "win": 0, "R": 0, "pf": 0, "dd": 0, "rec": 0}
+        v = [x for x, _ in rs]; w = [x for x in v if x > 0]; l = [x for x in v if x <= 0]
         eq = pk = dd = 0
-        for x in rs:
+        for x in v:
             eq += x; pk = max(pk, eq); dd = max(dd, pk - eq)
-        return {"n": len(rs), "win": 100 * len(w) / len(rs), "R": sum(rs), "pf": (sum(w) / -sum(l)) if l and sum(l) else 99, "dd": dd}
+        return {"n": len(v), "win": 100 * len(w) / len(v), "R": sum(v), "pf": (sum(w) / -sum(l)) if l and sum(l) else 99, "dd": dd,
+                "rec": sum(x for x, late in rs if late)}
 
-    pj = api("GET", f"/v3/accounts/{ACCOUNT}/pricing?instruments={','.join(pairs)}")
-    spreads = {p["instrument"]: float(p["asks"][0]["price"]) - float(p["bids"][0]["price"]) for p in pj.get("prices", [])}
-    allnew, allold, lines = [], [], []
+    data = {}
     for pair in pairs:
-        cs = candles(pair, GRANULARITY, count); h4 = candles(pair, "H4", 1500)
-        ind = indicators(cs); tr = trend_series(h4)
-        h4end = [ptime(x["time"]) + timedelta(hours=4) for x in h4]
-        new_e, old_e, k = [], [], -1
-        for i in range(len(cs)):
-            t_close = ptime(cs[i]["time"]) + timedelta(minutes=30)
-            while k + 1 < len(h4) and h4end[k + 1] <= t_close:
-                k += 1
-            if ind["atr"][i] is None:
+        for g in ("M30", "H1", "H4", "D"):
+            try:
+                data[(pair, g)] = candles(pair, g, 600 if g == "D" else count, price="MBA")
+            except Exception as e:
+                log(f"{pair} {g}: {e}"); data[(pair, g)] = []
+    results, per_pair = {}, {}
+    for key, P in list(VARIANTS.items()) + [("OLD", None)]:
+        allr = []
+        for pair in pairs:
+            gran = P["gran"] if P else "M30"; cs = data[(pair, gran)]
+            if len(cs) < 300:
                 continue
-            if in_session(t_close, pair):
-                s = signal(cs, ind, i, tr[k] if k >= 0 else 0)
-                if s:
-                    new_e.append({"i": i, "side": s["side"], "sl": s["sl"], "tp": s["tp"], "atr": ind["atr"][i], "be": True})
-            r = ind["rsi"][i]
-            if r is not None and (r < 35 or r > 65):
-                old_e.append({"i": i, "side": "BUY" if r < 35 else "SELL", "sl": 1.5, "tp": 2.0, "atr": ind["atr"][i]})
-        cost = spreads.get(pair, 0)
-        rn, ro = sim(cs, new_e, cost), sim(cs, old_e, cost)
-        allnew += rn; allold += ro; sn, so = stats(rn), stats(ro)
-        days = (ptime(cs[-1]["time"]) - ptime(cs[0]["time"])).days
-        lines.append(f"{pair.replace('_', '/'):8} NEW {sn['n']:3} trades {sn['win']:3.0f}% win {sn['R']:+6.1f}R | OLD {so['n']:3} trades {so['win']:3.0f}% win {so['R']:+6.1f}R")
-        log(lines[-1])
-    sn, so = stats(allnew), stats(allold)
-    head = (f"Back-test of the last {days} days ({GRANULARITY}, spread included, 1R = risk per trade)\n"
-            f"NEW combined: {sn['n']} trades · {sn['win']:.0f}% wins · {sn['R']:+.1f}R · profit factor {sn['pf']:.2f} · worst drawdown {sn['dd']:.1f}R\n"
-            f"OLD RSI 35/65: {so['n']} trades · {so['win']:.0f}% wins · {so['R']:+.1f}R · profit factor {so['pf']:.2f} · worst drawdown {so['dd']:.1f}R")
-    log(head)
+            ind = indicators(cs); entries = []; split = int(len(cs) * 0.7)
+            maxc = {"M30": 96, "H1": 72, "H4": 60}[gran]
+            if P:
+                htf = data[(pair, P["htf"])]; tr = trend_series(htf)
+                hdur = {"H4": timedelta(hours=4), "D": timedelta(days=1)}[P["htf"]]
+                hend = [ptime(x["time"]) + hdur for x in htf]
+                step = {"M30": timedelta(minutes=30), "H1": timedelta(hours=1), "H4": timedelta(hours=4)}[gran]
+            k = -1
+            for i in range(len(cs)):
+                if ind["atr"][i] is None:
+                    continue
+                if P is None:
+                    r = ind["rsi"][i]
+                    if r is not None and (r < 35 or r > 65):
+                        entries.append({"i": i, "side": "BUY" if r < 35 else "SELL", "sl": 1.5, "tp": 2.0, "atr": ind["atr"][i], "maxc": maxc, "split": split})
+                    continue
+                t_close = ptime(cs[i]["time"]) + step
+                while k + 1 < len(htf) and hend[k + 1] <= t_close:
+                    k += 1
+                if P["session"] and not in_session(t_close, pair):
+                    continue
+                sg = signal(cs, ind, i, tr[k] if k >= 0 else 0, P)
+                if sg:
+                    entries.append({"i": i, "side": sg["side"], "sl": sg["sl"], "tp": sg["tp"], "atr": ind["atr"][i], "maxc": maxc, "split": split})
+            rs = sim(cs, entries); allr += rs; per_pair[(key, pair)] = stats(rs)
+        results[key] = stats(allr)
+    days = {g: (ptime(data[(pairs[0], g)][-1]["time"]) - ptime(data[(pairs[0], g)][0]["time"])).days for g in ("M30", "H1", "H4") if data.get((pairs[0], g))}
+    lines = [f"Back-test, real spreads, 1R = risk per trade. History: 30-min {days.get('M30')} d · 1-hour {days.get('H1')} d · 4-hour {days.get('H4')} d", ""]
+    best = max(VARIANTS, key=lambda k: (results[k]["R"] > 0 and results[k]["rec"] > 0, results[k]["pf"]))
+    for key in list(VARIANTS) + ["OLD"]:
+        r = results[key]; name = VARIANTS[key]["name"] if key in VARIANTS else "old RSI 35/65"
+        mark = " ◀ LIVE" if key == STRATEGY else ""
+        lines.append(f"{key} {name}{mark}\n   {r['n']} trades · {r['win']:.0f}% wins · {r['R']:+.1f}R · PF {r['pf']:.2f} · recent 30% {r['rec']:+.1f}R · worst drop {r['dd']:.1f}R")
+    lines += ["", f"Best: {best} ({VARIANTS[best]['name']})" + (" — but it still loses money" if results[best]["R"] <= 0 else "")]
+    text = "\n".join(lines); log(text)
+    detail = ["", "Per pair (R):", "pair      " + " ".join(f"{k:>7}" for k in list(VARIANTS) + ["OLD"])]
+    for pair in pairs:
+        detail.append(f"{pair:9} " + " ".join(f"{per_pair.get((k, pair), {'R': 0})['R']:+7.1f}" for k in list(VARIANTS) + ["OLD"]))
+    log("\n".join(detail))
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a") as f:
-            f.write("## Back-test\n```\n" + head + "\n\n" + "\n".join(lines) + "\n```\n")
-    notify("Robot back-test result", head, tags="bar_chart")
+            f.write("## Back-test\n```\n" + text + "\n" + "\n".join(detail) + "\n```\n")
+    notify("Robot back-test: all strategies", text, tags="bar_chart")
     return 0
 # ======================================================================
 
@@ -434,7 +483,7 @@ def manage_breakeven(open_trades):
 def run():
     if not TOKEN or not ACCOUNT:
         log("Missing OANDA_TOKEN or OANDA_ACCOUNT secret — nothing to do."); return 1
-    log(f"Account {'LIVE' if ENV == 'live' else 'PRACTICE'} · pairs {','.join(PAIRS)} · {GRANULARITY} · risk {RISK_PCT}%"
+    log(f"Account {'LIVE' if ENV == 'live' else 'PRACTICE'} · strategy {STRATEGY or 'custom'}: {LIVE['name']} · pairs {','.join(PAIRS)} · risk {RISK_PCT}%"
         + (" · DRY RUN" if DRY_RUN else "") + (" · PAUSED" if PAUSED else ""))
 
     acct = api("GET", f"/v3/accounts/{ACCOUNT}/summary")["account"]
@@ -477,6 +526,10 @@ def run():
         for c in t["instrument"].split("_"):
             ccy_count[c] = ccy_count.get(c, 0) + 1
     is_bot = lambda t: (t.get("clientExtensions") or {}).get("tag") == "rsi-bot"
+    last_open = {}
+    for t in closed + open_trades:
+        if is_bot(t) and t.get("openTime"):
+            ot = ptime(t["openTime"]); last_open[t["instrument"]] = max(last_open.get(t["instrument"], ot), ot)
     opened_today = sum(1 for t in closed + open_trades if is_bot(t) and str(t.get("openTime", "")).startswith(today))
     now = datetime.now(timezone.utc)
     cool = {t["instrument"] for t in closed if (t.get("clientExtensions") or {}).get("tag") == "rsi-bot"
@@ -491,9 +544,10 @@ def run():
 
     for pair in PAIRS:
         try:
-            cs = candles(pair)
+            cs = candles(pair, LIVE["gran"])
             ind = indicators(cs); i = len(cs) - 1
-            h4 = candles(pair, "H4", 260); trend = trend_series(h4)[-1] if h4 else 0
+            h4 = candles(pair, LIVE["htf"], 300); trend = trend_series(h4)[-1] if h4 else 0
+            bar_close = ptime(cs[i]["time"]) + {"M30": timedelta(minutes=30), "H1": timedelta(hours=1), "H4": timedelta(hours=4)}.get(LIVE["gran"], timedelta(minutes=30))
             r, a, adx = ind["rsi"][i], ind["atr"][i], ind["adx"][i]
             if r is None or a is None or adx is None:
                 log(f"{pair}: not enough candles"); continue
@@ -504,12 +558,14 @@ def run():
             spread = ask - bid
             sig = signal(cs, ind, i, trend)
             side = sig["side"] if sig else None
-            note = f"{pair}: 4h trend {'UP' if trend > 0 else 'DOWN' if trend < 0 else 'FLAT'} · ADX {adx:.0f} · RSI {r:.1f} · ATR {a:.5f} · spread {spread:.5f}"
+            note = f"{pair}: {LIVE['htf']} trend {'UP' if trend > 0 else 'DOWN' if trend < 0 else 'FLAT'} · ADX {adx:.0f} · RSI {r:.1f} · ATR {a:.5f} · spread {spread:.5f}"
             REPORT["rows"].append({"pair": pair, "rsi": r, "action": "no signal"})
             if not side:
                 REPORT["rows"][-1]["action"] = "no signal"; log(note + " · no signal"); continue
             note += f" · {sig['kind']} setup ({sig['why']})"
-            if not in_session(now, pair):
+            if last_open.get(pair) and last_open[pair] >= bar_close:
+                REPORT["rows"][-1]["action"] = f"{side} signal – already traded this candle"; log(note + " · skipped: already traded on this candle"); continue
+            if LIVE["session"] and not in_session(now, pair):
                 REPORT["rows"][-1]["action"] = f"{side} signal – outside London/New York hours"; log(note + " · skipped: outside trading hours"); continue
             if pair in cool:
                 REPORT["rows"][-1]["action"] = f"{side} signal – pair cooling down after a loss"; log(note + " · skipped: 2 h pause after a loss"); continue

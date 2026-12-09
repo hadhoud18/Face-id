@@ -394,7 +394,7 @@ h1{font-size:26px;font-weight:600;text-align:center}
     <div class="ctlcard"><div id="ctlState">Robot status: …</div>
       <div class="trdctl"><button id="ctlRun">▶ Run now</button><button id="ctlTest">🧪 Test trade</button></div>
       <div class="trdctl"><button id="ctlPause">⏸ Pause robot</button><button id="ctlNotify">🔔 Test notification</button></div>
-      <div class="trdctl"><button id="ctlBack">📈 Back-test strategy (last ~100 days)</button></div>
+      <div class="trdctl"><button id="ctlBack">📈 Back-test all strategies (A–F)</button></div>
       <div id="ctlMsg"></div><div class="trdh" style="margin:2px 0 0">Last robot runs</div><div id="ctlRuns"></div></div>
     <div class="trdh">Last closed trades</div><div id="trdHist"></div>
     <div class="trdset"><b>OANDA connection</b><span>Token and account ID stay on this phone. The robot runs on GitHub, so it keeps trading when this app is closed.</span>
@@ -1628,7 +1628,7 @@ async function trdRefresh() {
 
 /* ---------- Auto Trader: live chart, robot brain, equity curve (same maths as bot.py) ---------- */
 const BR = { pair: 'EUR_USD', chart: null, cs: null, ema: null, bbu: null, bbl: null, eq: null, eqChart: null, lines: [], tick: 0, data: {}, last: null, lib: null };
-const BR_P = { adxT: 20, adxR: 20, pb: 48, rr: 38, asia: ['JPY', 'AUD', 'NZD'] };   // keep equal to trader.yml
+const BR_P = { adxT: 22, adxR: 18, pb: 45, rr: 35, asia: ['JPY', 'AUD', 'NZD'] };   // = strategy A in bot.py (keep equal to STRATEGY in trader.yml)
 function brEma(v, n) { const o = Array(v.length).fill(null), k = 2 / (n + 1); let e = null; v.forEach((x, i) => { if (i === n - 1) e = v.slice(0, n).reduce((a, b) => a + b, 0) / n; else if (i >= n) e = x * k + e * (1 - k); o[i] = e; }); return o; }
 function brRsi(c, n = 14) {
   const o = Array(c.length).fill(null); if (c.length <= n) return o; let ag = 0, al = 0;
@@ -1880,7 +1880,7 @@ async function ctlDispatch(test, back) {
   try {
     const wf = await ghApi('/actions/workflows/' + GH_WF); if (wf.state !== 'active') throw new Error('The robot is paused — press ▶ Resume robot first');
     await ghApi('/actions/workflows/' + GH_WF + '/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: back ? { test_trade: 'false', backtest: 'true' } : { test_trade: test ? 'true' : 'false' } }) });
-    if (back) { ctlMsg('📈 Back-test started — the result arrives as a notification in 1–3 minutes'); setTimeout(ctlStatus, 4000); return; }
+    if (back) { ctlMsg('📈 Back-test started — the result arrives as a notification in 2–5 minutes'); setTimeout(ctlStatus, 4000); return; }
     ctlMsg(test ? '🧪 Test trade started — a notification should arrive in ~30 s' : '▶ Robot started — it finishes in ~20 s'); setTimeout(ctlStatus, 4000); setTimeout(() => { ctlStatus(); trdRefresh(); }, 30000);
   } catch (e) { ctlMsg('❌ ' + e.message); } finally { b.disabled = false; }
 }
