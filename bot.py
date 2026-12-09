@@ -247,7 +247,7 @@ def indicators(cs):
     c = [x["c"] for x in cs]
     atr_s, adx_s = atr_adx_series(cs)
     up, lo, mid = bb_series(c)
-    return {"ema50": ema_series(c, 50), "rsi": rsi_series(c), "atr": atr_s, "adx": adx_s, "bbu": up, "bbl": lo, "bbm": mid}
+    return {"ema50": ema_series(c, 50), "ema200": ema_series(c, 200), "rsi": rsi_series(c), "atr": atr_s, "adx": adx_s, "bbu": up, "bbl": lo, "bbm": mid}
 
 
 def trend_series(h4):
@@ -284,6 +284,9 @@ VARIANTS = {
     "D": {"name": "1-hour trend pull-back only", "gran": "H1", "htf": "H4", "adxT": 22, "adxR": 0, "pb": 45, "rr": 35, "trend": True, "range": False, "brk": False, "sl": 1.5, "tp": 3.0, "session": True},
     "E": {"name": "4-hour trend pull-back only", "gran": "H4", "htf": "D", "adxT": 20, "adxR": 0, "pb": 45, "rr": 35, "trend": True, "range": False, "brk": False, "sl": 1.5, "tp": 3.0, "session": False},
     "F": {"name": "4-hour breakout (Donchian 20)", "gran": "H4", "htf": "D", "adxT": 0, "adxR": 0, "pb": 45, "rr": 35, "trend": False, "range": False, "brk": True, "sl": 2.0, "tp": 4.0, "session": False},
+    # daily trend following ("Turtle" style): break of the N-day high/low in the direction of the 200-day EMA, no target, trailing stop
+    "G": {"name": "DAILY trend following (55-day breakout, 3 ATR trailing stop)", "gran": "D", "htf": "self", "adxT": 0, "adxR": 0, "pb": 45, "rr": 35, "trend": False, "range": False, "brk": True, "n": 55, "sl": 3.0, "tp": 0, "trail": True, "session": False},
+    "H": {"name": "DAILY trend following (20-day breakout, 3 ATR trailing stop)", "gran": "D", "htf": "self", "adxT": 0, "adxR": 0, "pb": 45, "rr": 35, "trend": False, "range": False, "brk": True, "n": 20, "sl": 3.0, "tp": 0, "trail": True, "session": False},
 }
 STRATEGY = os.environ.get("STRATEGY", "").strip().upper()
 LIVE = dict(VARIANTS.get(STRATEGY) or {"name": "custom (trader.yml values)", "gran": GRANULARITY, "htf": "H4", "adxT": ADX_TREND, "adxR": ADX_RANGE, "pb": PULLBACK_RSI, "rr": RANGE_RSI,
@@ -314,11 +317,15 @@ def signal(cs, ind, i, trend, P=None):
             return {"side": "SELL", "kind": "range", "sl": P["sl"], "tp": 2.0, "why": f"range rejection at upper band · ADX {adx:.0f} · RSI {rp:.0f}"}
     # C) BREAKOUT of the last 20 candles, in the direction of the daily trend
     if P["brk"]:
-        hh = max(x["h"] for x in cs[i - 20:i]); ll = min(x["l"] for x in cs[i - 20:i])
+        n = P.get("n", 20)
+        if i < n:
+            return None
+        hh = max(x["h"] for x in cs[i - n:i]); ll = min(x["l"] for x in cs[i - n:i])
+        kind = "daily-trend" if P.get("trail") else "breakout"
         if trend == 1 and c > hh:
-            return {"side": "BUY", "kind": "breakout", "sl": P["sl"], "tp": P["tp"], "why": f"broke the 20-candle high {hh:.5g}"}
+            return {"side": "BUY", "kind": kind, "sl": P["sl"], "tp": P["tp"], "trail": P.get("trail", False), "why": f"broke the {n}-candle high {hh:.5g}"}
         if trend == -1 and c < ll:
-            return {"side": "SELL", "kind": "breakout", "sl": P["sl"], "tp": P["tp"], "why": f"broke the 20-candle low {ll:.5g}"}
+            return {"side": "SELL", "kind": kind, "sl": P["sl"], "tp": P["tp"], "trail": P.get("trail", False), "why": f"broke the {n}-candle low {ll:.5g}"}
     return None
 
 
@@ -337,17 +344,21 @@ def backtest(pairs, count=5000):
             i = e["i"]
             if i <= busy_to or i + 1 >= len(cs):
                 continue
-            a = e["atr"]; buy = e["side"] == "BUY"; entry = cs[i + 1]["o"]; cost = cs[i + 1].get("sp", 0)
+            a = e["atr"]; buy = e["side"] == "BUY"; entry = cs[i + 1]["o"]; cost = e.get("cost", cs[i + 1].get("sp", 0))
             sl = entry - e["sl"] * a if buy else entry + e["sl"] * a
-            tp = entry + e["tp"] * a if buy else entry - e["tp"] * a
-            risk = e["sl"] * a; moved = False; out = None
+            tp = (entry + e["tp"] * a if buy else entry - e["tp"] * a) if e["tp"] else None
+            risk = e["sl"] * a; moved = False; out = None; best = entry; trail = e.get("trail")
             for j in range(i + 1, min(len(cs), i + 1 + e["maxc"])):
                 h, l = cs[j]["h"], cs[j]["l"]
                 if (l <= sl) if buy else (h >= sl):        # worst case first when both are touched
-                    out = (sl - entry) if buy else (entry - sl); break
-                if (h >= tp) if buy else (l <= tp):
+                    fill = min(sl, cs[j]["o"]) if buy else max(sl, cs[j]["o"])   # a gap through the stop fills at the open
+                    out = (fill - entry) if buy else (entry - fill); break
+                if tp is not None and ((h >= tp) if buy else (l <= tp)):
                     out = (tp - entry) if buy else (entry - tp); break
-                if not moved and ((h - entry) if buy else (entry - l)) >= risk:
+                if trail:                                   # trailing stop follows the best price
+                    best = max(best, h) if buy else min(best, l)
+                    sl = max(sl, best - e["sl"] * a) if buy else min(sl, best + e["sl"] * a)
+                elif not moved and ((h - entry) if buy else (entry - l)) >= risk:
                     sl, moved = entry, True
             if out is None:
                 j = min(len(cs) - 1, i + e["maxc"]); out = (cs[j]["c"] - entry) if buy else (entry - cs[j]["c"])
@@ -368,7 +379,7 @@ def backtest(pairs, count=5000):
     for pair in pairs:
         for g in ("M30", "H1", "H4", "D"):
             try:
-                data[(pair, g)] = candles(pair, g, 600 if g == "D" else count, price="MBA")
+                data[(pair, g)] = candles(pair, g, count, price="MBA")
             except Exception as e:
                 log(f"{pair} {g}: {e}"); data[(pair, g)] = []
     results, per_pair = {}, {}
@@ -379,12 +390,18 @@ def backtest(pairs, count=5000):
             if len(cs) < 300:
                 continue
             ind = indicators(cs); entries = []; split = int(len(cs) * 0.7)
-            maxc = {"M30": 96, "H1": 72, "H4": 60}[gran]
+            maxc = {"M30": 96, "H1": 72, "H4": 60, "D": 260}[gran]
+            sps = sorted(x.get("sp", 0) for x in cs); med_sp = sps[len(sps) // 2] if sps else 0
             if P:
-                htf = data[(pair, P["htf"])]; tr = trend_series(htf)
-                hdur = {"H4": timedelta(hours=4), "D": timedelta(days=1)}[P["htf"]]
-                hend = [ptime(x["time"]) + hdur for x in htf]
-                step = {"M30": timedelta(minutes=30), "H1": timedelta(hours=1), "H4": timedelta(hours=4)}[gran]
+                step = {"M30": timedelta(minutes=30), "H1": timedelta(hours=1), "H4": timedelta(hours=4), "D": timedelta(days=1)}[gran]
+                if P["htf"] == "self":                    # trend = this chart's own 200-candle EMA
+                    htf = cs; e200 = ind["ema200"]
+                    tr = [0 if e200[q] is None else (1 if cs[q]["c"] > e200[q] else -1) for q in range(len(cs))]
+                    hend = [ptime(x["time"]) + step for x in cs]
+                else:
+                    htf = data[(pair, P["htf"])]; tr = trend_series(htf)
+                    hdur = {"H4": timedelta(hours=4), "D": timedelta(days=1)}[P["htf"]]
+                    hend = [ptime(x["time"]) + hdur for x in htf]
             k = -1
             for i in range(len(cs)):
                 if ind["atr"][i] is None:
@@ -401,11 +418,12 @@ def backtest(pairs, count=5000):
                     continue
                 sg = signal(cs, ind, i, tr[k] if k >= 0 else 0, P)
                 if sg:
-                    entries.append({"i": i, "side": sg["side"], "sl": sg["sl"], "tp": sg["tp"], "atr": ind["atr"][i], "maxc": maxc, "split": split})
+                    entries.append({"i": i, "side": sg["side"], "sl": sg["sl"], "tp": sg["tp"], "trail": sg.get("trail"), "atr": ind["atr"][i], "maxc": maxc, "split": split,
+                                    **({"cost": med_sp * 1.5} if gran == "D" else {})})   # daily entries: typical spread +50% (avoid the 5 PM roll-over spike)
             rs = sim(cs, entries); allr += rs; per_pair[(key, pair)] = stats(rs)
         results[key] = stats(allr)
-    days = {g: (ptime(data[(pairs[0], g)][-1]["time"]) - ptime(data[(pairs[0], g)][0]["time"])).days for g in ("M30", "H1", "H4") if data.get((pairs[0], g))}
-    lines = [f"Back-test, real spreads, 1R = risk per trade. History: 30-min {days.get('M30')} d · 1-hour {days.get('H1')} d · 4-hour {days.get('H4')} d", ""]
+    days = {g: (ptime(data[(pairs[0], g)][-1]["time"]) - ptime(data[(pairs[0], g)][0]["time"])).days for g in ("M30", "H1", "H4", "D") if data.get((pairs[0], g))}
+    lines = [f"Back-test, real spreads, 1R = risk per trade. History: 30-min {days.get('M30')} d · 1-hour {days.get('H1')} d · 4-hour {round(days.get('H4', 0) / 365, 1)} y · daily {round(days.get('D', 0) / 365, 1)} y", ""]
     best = max(VARIANTS, key=lambda k: (results[k]["R"] > 0 and results[k]["rec"] > 0, results[k]["pf"]))
     for key in list(VARIANTS) + ["OLD"]:
         r = results[key]; name = VARIANTS[key]["name"] if key in VARIANTS else "old RSI 35/65"
@@ -460,7 +478,7 @@ def manage_breakeven(open_trades):
     """Move the stop-loss of robot trades to the entry price once they are +1R (risk-free trade)."""
     for t in open_trades:
         try:
-            if (t.get("clientExtensions") or {}).get("tag") != "rsi-bot" or "stopLossOrder" not in t:
+            if (t.get("clientExtensions") or {}).get("tag") != "rsi-bot" or "stopLossOrder" not in t or str((t.get("clientExtensions") or {}).get("comment", "")).startswith("daily"):
                 continue
             entry, sl = float(t["price"]), float(t["stopLossOrder"]["price"])
             buy = float(t["currentUnits"]) > 0
@@ -546,8 +564,11 @@ def run():
         try:
             cs = candles(pair, LIVE["gran"])
             ind = indicators(cs); i = len(cs) - 1
-            h4 = candles(pair, LIVE["htf"], 300); trend = trend_series(h4)[-1] if h4 else 0
-            bar_close = ptime(cs[i]["time"]) + {"M30": timedelta(minutes=30), "H1": timedelta(hours=1), "H4": timedelta(hours=4)}.get(LIVE["gran"], timedelta(minutes=30))
+            if LIVE["htf"] == "self":
+                e2 = ind["ema200"][i]; trend = 0 if e2 is None else (1 if cs[i]["c"] > e2 else -1)
+            else:
+                h4 = candles(pair, LIVE["htf"], 300); trend = trend_series(h4)[-1] if h4 else 0
+            bar_close = ptime(cs[i]["time"]) + {"M30": timedelta(minutes=30), "H1": timedelta(hours=1), "H4": timedelta(hours=4), "D": timedelta(days=1)}.get(LIVE["gran"], timedelta(minutes=30))
             r, a, adx = ind["rsi"][i], ind["atr"][i], ind["adx"][i]
             if r is None or a is None or adx is None:
                 log(f"{pair}: not enough candles"); continue
@@ -558,7 +579,7 @@ def run():
             spread = ask - bid
             sig = signal(cs, ind, i, trend)
             side = sig["side"] if sig else None
-            note = f"{pair}: {LIVE['htf']} trend {'UP' if trend > 0 else 'DOWN' if trend < 0 else 'FLAT'} · ADX {adx:.0f} · RSI {r:.1f} · ATR {a:.5f} · spread {spread:.5f}"
+            note = f"{pair}: {'200-EMA' if LIVE['htf'] == 'self' else LIVE['htf']} trend {'UP' if trend > 0 else 'DOWN' if trend < 0 else 'FLAT'} · ADX {adx:.0f} · RSI {r:.1f} · ATR {a:.5f} · spread {spread:.5f}"
             REPORT["rows"].append({"pair": pair, "rsi": r, "action": "no signal"})
             if not side:
                 REPORT["rows"][-1]["action"] = "no signal"; log(note + " · no signal"); continue
@@ -604,6 +625,9 @@ def run():
                                "stopLossOnFill": {"price": fmt_price(sl, prec), "timeInForce": "GTC"},
                                "takeProfitOnFill": {"price": fmt_price(tp, prec), "timeInForce": "GTC"},
                                "clientExtensions": {"tag": "rsi-bot", "comment": f"{sig['kind']} {side}"[:60]}}}
+            if sig.get("trail"):                          # daily trend trades: no target, the stop trails the price
+                del order["order"]["takeProfitOnFill"]
+                order["order"]["trailingStopLossOnFill"] = {"distance": fmt_price(sl_dist, prec), "timeInForce": "GTC"}
             log(note + f" · {side} {'***' if HIDE_MONEY else units} units · SL {fmt_price(sl, prec)} · TP {fmt_price(tp, prec)} · risk ≈ {money(risk_money, home)}")
             if DRY_RUN:
                 continue
@@ -611,7 +635,7 @@ def run():
             if "orderFillTransaction" in res:
                 f = res["orderFillTransaction"]
                 log(f"{pair}: FILLED at {f.get('price')} (trade {f.get('tradeOpened', {}).get('tradeID', '?')})")
-                notify(f"Robot {side} {pair.replace('_', '/')}", f"🤖 {side} {units:,} units {pair.replace('_', '/')} at {f.get('price')}\n{sig['kind'].upper()} setup: {sig['why']}\nStop-loss {fmt_price(sl, prec)} · Take-profit {fmt_price(tp, prec)}\nRisk ≈ {risk_money:,.2f} {home}", tags="robot,chart_with_upwards_trend" if side == "BUY" else "robot,chart_with_downwards_trend", priority="high")
+                notify(f"Robot {side} {pair.replace('_', '/')}", f"🤖 {side} {units:,} units {pair.replace('_', '/')} at {f.get('price')}\n{sig['kind'].upper()} setup: {sig['why']}\n" + (f"Trailing stop {fmt_price(sl_dist, prec)} behind the price (no target)" if sig.get('trail') else f"Stop-loss {fmt_price(sl, prec)} · Take-profit {fmt_price(tp, prec)}") + f"\nRisk ≈ {risk_money:,.2f} {home}", tags="robot,chart_with_upwards_trend" if side == "BUY" else "robot,chart_with_downwards_trend", priority="high")
                 busy.add(pair); slots -= 1; opened_today += 1
                 for c in pair.split("_"):
                     ccy_count[c] = ccy_count.get(c, 0) + 1
