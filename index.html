@@ -248,6 +248,88 @@ h1{font-size:26px;font-weight:600;text-align:center}
 .kdone[hidden]{display:none}
 .kdone{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);background:#0b0d14d9;border:1px solid #ffffff30;color:#fff;
   border-radius:12px;padding:8px 16px;font:600 15px -apple-system,system-ui,sans-serif;cursor:pointer;z-index:2}
+/* Interview AI: live interview copilot (all classes and ids start with "iv") */
+.ivview{--ivfs:22px;padding-left:12px;padding-right:12px;gap:12px;overflow-y:auto;justify-content:flex-start;align-items:stretch;
+  background:radial-gradient(90% 55% at 10% 0%,#2a1f6bcc 0%,transparent 60%),radial-gradient(70% 50% at 100% 8%,#0f3a7acc 0%,transparent 55%),#070a18!important}
+.ivview>.avbar{align-self:center}
+.ivtop,.ivwrap{width:100%;max-width:1400px;margin:0 auto;flex:none}
+.ivcard{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.ivcard h4{margin:0;font:700 11px -apple-system,system-ui,sans-serif;letter-spacing:1.6px;color:#9aa8d6;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ivtop{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;justify-content:space-between}
+.ivstatus{display:flex;align-items:center;gap:10px;font:600 15px -apple-system,system-ui,sans-serif}
+#ivDot{width:12px;height:12px;border-radius:50%;background:#59607a;flex:none}
+#ivDot.live{background:#ff453a;animation:ivlive 1.4s infinite}
+#ivDot.paused{background:#ffb000}
+@keyframes ivlive{0%{box-shadow:0 0 0 0 #ff453a99}70%{box-shadow:0 0 0 10px #ff453a00}100%{box-shadow:0 0 0 0 #ff453a00}}
+.ivmeter{width:120px;height:8px;border-radius:4px;background:#ffffff1a;overflow:hidden;flex:none}
+#ivLevel{display:block;height:100%;width:0;background:linear-gradient(90deg,#3d7bff,#a35bff);transition:width .08s linear}
+.ivbtns{display:flex;gap:8px;flex-wrap:wrap}
+.ivbtns button,.ivacts button,.ivrow button,.ivask button{border:0;border-radius:12px;padding:11px 16px;font:600 15px -apple-system,system-ui,sans-serif;color:#fff;background:#ffffff1c;cursor:pointer;transition:transform .12s,background .2s,opacity .2s}
+.ivbtns button:active,.ivacts button:active,.ivrow button:active,.ivask button:active{transform:scale(.97)}
+.ivacts button:disabled{opacity:.4;cursor:default}
+#ivStart{background:linear-gradient(135deg,#2f6bff,#8a3ffc);font-size:17px;padding:14px 22px;box-shadow:0 8px 24px #5b4bff55;letter-spacing:.5px}
+#ivStop{background:#ff453a}
+#ivPause.on{background:#30d158;color:#04210d}
+.ivalert{width:100%;border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.4;background:#ffb00022;border:1px solid #ffb00066;color:#ffd58a;-webkit-user-select:text;user-select:text}
+.ivalert.bad{background:#ff453a22;border-color:#ff453a77;color:#ffb3ad}
+.ivalert.ok{background:#30d15822;border-color:#30d15866;color:#a6f0b8}
+.ivalert[hidden]{display:none}
+.ivwrap{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding-bottom:calc(env(safe-area-inset-bottom) + 20px)}
+.ivans,.ivside{display:flex;flex-direction:column;gap:12px;min-width:0}
+@media (min-width:960px){
+  .ivwrap{grid-template-columns:minmax(0,1.4fr) minmax(330px,1fr);align-items:start}
+  .ivans{position:sticky;top:0;max-height:calc(100vh - 150px);overflow-y:auto;border-radius:18px}
+}
+.ivq p{margin:0;font-size:calc(var(--ivfs) * 1.05);font-weight:600;line-height:1.35;color:#fff;-webkit-user-select:text;user-select:text}
+.ivq p.pending{color:#9aa8d6;font-style:italic;font-weight:500}
+.ivai{border-color:#8a5cff66;background:linear-gradient(160deg,rgba(80,60,200,.24),rgba(30,90,220,.12));box-shadow:0 0 0 1px #8a5cff33,0 14px 40px rgba(60,40,180,.35)}
+.ivtext{margin:0;font-size:var(--ivfs);line-height:1.5;color:#f4f2ff;-webkit-user-select:text;user-select:text;white-space:pre-wrap;min-height:3em}
+.ivai.busy .ivtext,.ivai.busy #ivPts{opacity:.5}
+.ivbadge{font:700 11px -apple-system,system-ui,sans-serif;letter-spacing:.5px;padding:3px 9px;border-radius:20px;background:#3d7bff33;color:#9cc0ff}
+.ivbadge.fu{background:#a35bff33;color:#d4b3ff}
+.ivbadge[hidden]{display:none}
+.ivlen{display:flex;background:#00000033;border-radius:12px;padding:3px;gap:3px}
+.ivlen button{flex:1;border:0;background:none;color:#c9d0ea;font:600 13px -apple-system,system-ui,sans-serif;padding:8px 4px;border-radius:9px;cursor:pointer}
+.ivlen button.on{background:linear-gradient(135deg,#2f6bff,#8a3ffc);color:#fff}
+.ivlen small{display:block;font-size:11px;font-weight:500;opacity:.8;margin-top:1px}
+#ivPts{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px;font-size:calc(var(--ivfs) * .78);line-height:1.4;color:#dfe4ff;-webkit-user-select:text;user-select:text}
+.ivterms{display:flex;flex-wrap:wrap;gap:6px}
+.ivterms span{font:600 12px ui-monospace,Menlo,monospace;background:#ffffff14;border:1px solid #ffffff26;border-radius:8px;padding:3px 8px;color:#bfe0ff}
+.ivacts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ivload{font:600 12px -apple-system,system-ui,sans-serif;color:#c9b6ff;letter-spacing:0;display:inline-flex;align-items:center;gap:3px}
+.ivload i{width:6px;height:6px;border-radius:50%;background:#a98bff;animation:ivdot 1s infinite}
+.ivload i:nth-child(2){animation-delay:.15s}.ivload i:nth-child(3){animation-delay:.3s}
+@keyframes ivdot{50%{transform:translateY(-4px);opacity:.4}}
+.ivload[hidden]{display:none}
+.ivfade{animation:ivfade .35s ease}
+@keyframes ivfade{from{opacity:0;transform:translateY(6px)}}
+.ivtxcard{border-color:#ffffff14;background:rgba(255,255,255,.035)}
+.ivtx{max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.4;color:#c8cee4;-webkit-user-select:text;user-select:text}
+.ivtx div{padding:6px 10px;border-radius:10px;background:#ffffff08;border-left:3px solid #ffffff22}
+.ivtx div.isq{border-left-color:#8a5cff;background:#8a5cff1f;color:#fff}
+.ivtx div.typed{border-left-color:#3d7bff}
+.ivtx time{font:11px ui-monospace,Menlo,monospace;color:#7f88a8;margin-right:8px}
+.ivtx mark{background:none;color:#7fd3ff;font-weight:700}
+.ivinterim{min-height:1.3em;font-size:15px;color:#8f98b8;font-style:italic}
+.ivempty{color:#7f88a8;font-size:14px}
+.ivask{display:flex;gap:8px}.ivask input{flex:1;min-width:0}
+.ivask button{background:linear-gradient(135deg,#2f6bff,#8a3ffc)}
+.ivside input:not([type=checkbox]):not([type=range]),.ivside select,.ivside textarea{background:#ffffff14;border:1px solid #ffffff1f;color:#fff;border-radius:10px;padding:10px;
+  font:15px -apple-system,system-ui,sans-serif;width:100%;box-sizing:border-box;color-scheme:dark;-webkit-user-select:text;user-select:text}
+.ivside select:disabled{opacity:.5}
+.ivside textarea{resize:vertical;line-height:1.4}
+.ivside label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:#b8c0dc}
+.ivside label.ivchk{flex-direction:row;align-items:center;gap:8px}
+.ivside label[hidden]{display:none}
+.ivrow{display:flex;gap:8px;flex-wrap:wrap}.ivrow button{flex:1}
+.ivhint{margin:0;font-size:12.5px;color:#9aa3c4;line-height:1.45}
+.ivhint b{color:#d6dcf5}
+#ivHist{display:flex;flex-direction:column;gap:6px}
+#ivHist button{text-align:left;background:#ffffff0d;border:1px solid transparent;border-radius:10px;padding:8px 10px;color:#e4e8f7;font:14px -apple-system,system-ui,sans-serif;cursor:pointer}
+#ivHist button.on{border-color:#8a5cff}
+#ivHist button span{display:block;font-size:11px;color:#9aa3c4;margin-top:2px}
+@media (max-width:520px){.ivacts{grid-template-columns:1fr}.ivlen button{font-size:12px}.ivmeter{width:80px}}
 .appear .app{animation:pop .5s cubic-bezier(.2,.9,.3,1.2) both}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -475,6 +557,56 @@ h1{font-size:26px;font-weight:600;text-align:center}
       <div class="xrsl"><span>Forward / back</span><input type="range" id="xrZ" min="-30" max="30" value="0"></div>
       <button class="lnk" id="xrReset">Reset fit</button></div>
     <div class="xrnote">The skull is a real 3D scan of one adult (CC0, Khronos glTF sample “ScatteringSkull”), scaled and pinned to your head pose. It shows roughly where structures sit — it is not your anatomy and not a medical tool. The brain and the body skeleton are illustrations that follow your movement. For the full body, stand back so your whole body is in the picture. Video is processed on this phone and never uploaded.</div>
+  </div>
+  <div class="appview ivview" id="interview">
+    <div class="avbar"><span></span><b>Interview AI</b><button id="interviewClose">Done</button></div>
+    <div class="ivtop">
+      <div class="ivstatus"><i id="ivDot"></i><span id="ivState">Not listening</span><div class="ivmeter" title="Audio level"><i id="ivLevel"></i></div></div>
+      <div class="ivbtns"><button id="ivStart">🎙️ START LISTENING</button><button id="ivPause" hidden>⏸ Pause</button><button id="ivStop" hidden>⏹ STOP LISTENING</button></div>
+      <div id="ivAlert" class="ivalert" hidden></div>
+    </div>
+    <div class="ivwrap">
+      <section class="ivans">
+        <div class="ivcard ivq"><h4>LIVE QUESTION <span id="ivCat" class="ivbadge" hidden></span><span id="ivFollow" class="ivbadge fu" hidden>FOLLOW-UP</span></h4>
+          <p id="ivQ" class="pending">Waiting for the interviewer's question…</p></div>
+        <div class="ivcard ivai" id="ivAiCard"><h4>AI SUGGESTED ANSWER <span id="ivLoad" class="ivload" hidden><i></i><i></i><i></i>&nbsp;generating…</span></h4>
+          <div class="ivlen" id="ivLen"><button data-l="short">Short<small>15–20 s</small></button><button data-l="standard" class="on">Standard<small>30–45 s</small></button><button data-l="detailed">Detailed<small>60–90 s</small></button></div>
+          <p id="ivA" class="ivtext">When a question is detected, a ready-to-say answer appears here.</p>
+          <h4>KEY POINTS</h4><ul id="ivPts"></ul>
+          <div id="ivTerms" class="ivterms"></div>
+          <div class="ivacts"><button id="ivCopy">📋 Copy Answer</button><button id="ivAnother">🔄 Show Another Answer</button><button id="ivSimple">🪶 Simplify Answer</button><button id="ivTech">🔬 More Technical Detail</button></div>
+        </div>
+      </section>
+      <section class="ivside">
+        <div class="ivcard ivtxcard"><h4>LIVE TRANSCRIPTION</h4>
+          <div id="ivTx" class="ivtx"><div class="ivempty">Press START LISTENING — what is said appears here.</div></div>
+          <div id="ivInterim" class="ivinterim"></div>
+          <div class="ivask"><input id="ivManual" placeholder="Type or paste a question…" autocomplete="off"><button id="ivAskBtn">Answer</button></div>
+          <div class="ivrow"><button id="ivAnswerLast">⚡ Answer what was just said</button><button id="ivClear">🗑 New session</button></div>
+        </div>
+        <div class="ivcard"><h4>INTERVIEW CONTEXT</h4>
+          <label>Position<select id="ivRole"><option>Embedded Software Engineer</option><option>Firmware Engineer</option><option>Electronics Engineer</option><option>Automation Engineer</option><option>Technical Support Engineer</option><option>General HR Interview</option></select></label>
+          <label>Audio input<select id="ivSrc"><option value="speech">Microphone · browser speech recognition (free)</option><option value="cloud">Microphone / virtual cable · cloud transcription</option><option value="tab">Meeting tab audio (Chrome / Edge on a computer)</option></select></label>
+          <label id="ivDevRow" hidden>Input device<select id="ivDev"><option value="">Default microphone</option></select></label>
+          <p class="ivhint" id="ivSrcHint"></p>
+          <label>Speech language<select id="ivLang"><option value="en-US">English (US)</option><option value="en-CA">English (Canada)</option><option value="en-GB">English (UK)</option></select></label>
+          <label class="ivchk"><input type="checkbox" id="ivAuto" checked> Answer detected questions automatically</label>
+          <label>Answer text size<input type="range" id="ivSize" min="16" max="36" value="22"></label>
+        </div>
+        <div class="ivcard"><h4>AI BACKEND</h4>
+          <p class="ivhint">Your own server holds the AI key, so it is never in this page. Paste its address and the access code you chose (see INTERVIEW_AI_SETUP.md).</p>
+          <input id="ivUrl" placeholder="https://interview-ai.yourname.workers.dev" autocomplete="off" spellcheck="false">
+          <input id="ivCode" type="password" placeholder="Access code" autocomplete="off" spellcheck="false">
+          <div class="ivrow"><button id="ivSaveCfg">Save</button><button id="ivTest">Test connection</button></div>
+          <p class="ivhint" id="ivCfgMsg"></p>
+        </div>
+        <div class="ivcard"><h4>MY PROFILE · THE AI USES ONLY THESE FACTS</h4>
+          <textarea id="ivProfile" rows="12" spellcheck="false"></textarea>
+          <div class="ivrow"><button id="ivSaveProf">Save profile</button><button id="ivResetProf">Reset to default</button></div>
+        </div>
+        <div class="ivcard"><h4>THIS SESSION</h4><div id="ivHist"><div class="ivempty">Answered questions appear here.</div></div></div>
+      </section>
+    </div>
   </div>
   <div class="sheet" id="sheet"><div class="sheetbox">
     <b>Face ID &amp; Passcode</b>
@@ -741,7 +873,9 @@ ICONS['Book Scan'] = I('linear-gradient(135deg,#7a3e12,#2b1405)',
   '<rect x="6" y="8" width="4" height="19" rx="1" fill="#ffb000"/><rect x="11" y="6" width="4" height="21" rx="1" fill="#5ac8fa"/><rect x="16" y="9" width="3.5" height="18" rx="1" fill="#ff6961"/><rect x="21" y="7" width="4" height="20" rx="1" transform="rotate(8 23 17)" fill="#3ddc84"/><path d="M4 28h26" stroke="#fff" stroke-width="1.6"/><rect x="10" y="5" width="6" height="23" rx="1.5" fill="none" stroke="#fff" stroke-width="1.4"/>');
 ICONS['X-Ray Mirror'] = I('linear-gradient(135deg,#0b1430,#000)',
   '<path d="M17 5c-5.5 0-9 3.8-9 9 0 3 1.2 5 3 6.3V24h12v-3.7c1.8-1.3 3-3.3 3-6.3 0-5.2-3.5-9-9-9z" fill="none" stroke="#dff1ff" stroke-width="1.8"/><ellipse cx="13.3" cy="14.5" rx="2.4" ry="2.1" fill="#dff1ff"/><ellipse cx="20.7" cy="14.5" rx="2.4" ry="2.1" fill="#dff1ff"/><path d="M16 19l1-2 1 2z" fill="#dff1ff"/><path d="M13 24v4M15.7 24v4M18.3 24v4M21 24v4" stroke="#dff1ff" stroke-width="1.4"/><circle cx="17" cy="16" r="13.5" fill="none" stroke="#5ac8fa66" stroke-width="1"/>');
-const GRID = ['Tic-Tac-Toe','Calculator','Snake','Space Raid','Street Fury','Speed Cam','Expiry Scan','Auto Trader','Fence Guard','Book Scan','X-Ray Mirror','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
+ICONS['Interview AI'] = I('linear-gradient(135deg,#2f6bff,#8a3ffc)',
+  '<rect x="13" y="5" width="8" height="14" rx="4" fill="#fff"/><path d="M9.5 15a7.5 7.5 0 0 0 15 0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M17 22.5V27M13 27.5h8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M27.5 3.5l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1z" fill="#ffe27a"/>');
+const GRID = ['Tic-Tac-Toe','Calculator','Snake','Space Raid','Street Fury','Speed Cam','Expiry Scan','Auto Trader','Fence Guard','Book Scan','X-Ray Mirror','Interview AI','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
 const DOCK = ['Phone','Safari','Mail','Music'];
 const appHtml = n => `<button class="app" data-app="${n}"><div class="icon" style="background:${ICONS[n].bg}"><svg viewBox="0 0 34 34">${ICONS[n].svg}</svg></div><span>${n}</span></button>`;
 $('grid').innerHTML = GRID.map(appHtml).join('');
@@ -769,6 +903,7 @@ $('sHome').addEventListener('click', e => {
   if (a.dataset.app === 'Fence Guard') { fenceOpen(); return; }
   if (a.dataset.app === 'Book Scan') { booksOpen(); return; }
   if (a.dataset.app === 'X-Ray Mirror') { xrayOpen(); return; }
+  if (a.dataset.app === 'Interview AI') { interviewOpen(); return; }
   const t = $('toast'); t.textContent = a.dataset.app + ' opened'; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1200);
 });
@@ -2550,10 +2685,395 @@ const spdC = $('spdCanvas');
 spdC.addEventListener('touchstart', e => spdPointer(e, 'start'), { passive: false }); spdC.addEventListener('touchmove', e => spdPointer(e, 'move'), { passive: false }); spdC.addEventListener('touchend', e => spdPointer(e, 'end'));
 spdC.addEventListener('mousedown', e => spdPointer(e, 'start')); addEventListener('mousemove', e => { if (SPD.drag) spdPointer(e, 'move'); }); addEventListener('mouseup', e => spdPointer(e, 'end'));
 
+/* ---------- Interview AI: live interview copilot ----------
+   speech → transcript → question detection → answer from YOUR backend (the AI key lives on the server, never in this page).
+   Audio sources: browser speech recognition (free), microphone/virtual cable + cloud transcription, or a Chrome/Edge meeting tab. */
+const IV = { state: 'idle', src: 'speech', sr: null, stream: null, ctx: null, raf: 0, level: 0, srRestarts: [], lines: [], pending: '', pendingEls: [], debT: 0,
+  hist: [], cur: null, len: 'standard', ctl: null, lastQ: '', lastQT: 0, vad: null, txChain: Promise.resolve(), txBusy: 0, wake: null, seq: 0 };
+const IV_CFG = 'interview-ai-v1';
+const IV_SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const IV_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IV_DEFAULT_PROFILE = `Name: Mohamed Hedi Bouhoula (Hedi)
+Location: Ottawa, Canada
+Education: Engineering degree in Electrical and Automation Engineering, assessed by WES as equivalent to a Canadian Master's degree.
+Work experience:
+- Electronics Engineer
+- Technical Sales Engineer
+- IPTV Systems Technician
+Projects:
+- Arduino motor-control projects
+- Automated N95 mask sanitization machine, a project involving Carnegie Mellon University Qatar and Hamad Medical Corporation
+Skills:
+- Basic embedded C programming
+- Arduino, ESP32, Raspberry Pi
+- Electronics troubleshooting
+- Automation and motor control
+Currently learning: STM32 and professional embedded software development.
+Availability / notice period: [fill in]
+Salary expectation: [fill in, or leave blank to deflect politely]`;
+const IV_HINTS = {
+  speech: 'Free, fast, uses your <b>default microphone</b> (Chrome, Edge, Safari). A web page cannot hear the Zoom / Teams app directly: the mic hears the interviewer only through your <b>speakers</b> (no headphones, volume up). To capture meeting audio cleanly, use the cloud or tab option below.',
+  cloud: 'Records the input you pick and transcribes it on your AI backend (works in any browser). To capture the <b>Zoom / Teams desktop app</b> directly, install a virtual audio cable (VB-CABLE on Windows, BlackHole on Mac), send the meeting sound to it, and pick it here.',
+  tab: 'Best for <b>Google Meet</b>, or Zoom / Teams opened in the browser. Chrome or Edge on a computer: choose the meeting tab and switch on <b>“Share tab audio”</b>. Only the interviewer\'s voice is captured, then transcribed on your AI backend.'
+};
+const ivCfg = () => { try { return JSON.parse(localStorage.getItem(IV_CFG) || '{}'); } catch (e) { return {}; } };
+const ivSet = patch => { const c = { ...ivCfg(), ...patch }; try { localStorage.setItem(IV_CFG, JSON.stringify(c)); } catch (e) {} return c; };
+const ivEsc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const ivProfile = () => ($('ivProfile').value || '').trim() || IV_DEFAULT_PROFILE;
+function ivAlert(text, kind) { const a = $('ivAlert'); a.textContent = text || ''; a.className = 'ivalert' + (kind ? ' ' + kind : ''); a.hidden = !text; }
+
+/* ---- technical terms: fix common speech-recognition slips and highlight them ---- */
+const IV_FIX = [
+  [/\bfree[\s-]?(?:r[\s-]?toss|r[\s-]?tos|artos|are[\s-]?toss|our[\s-]?toss|rtos)\b/gi, 'FreeRTOS'],
+  [/\b(?:r[\s-]toss|r[\s-]tos|artos|are[\s-]toss|our[\s-]toss|r\s?t\s?o\s?s|rtos)\b/gi, 'RTOS'],
+  [/\bs[\s.]?t[\s.]?m[\s-]?(?:32|thirty[\s-]two)\b/gi, 'STM32'],
+  [/\be[\s.]?s[\s.]?p[\s-]?(?:32|thirty[\s-]two)\b/gi, 'ESP32'],
+  [/\b(?:i[\s-]squared[\s-]c|i[\s-]square[\s-]c|i[\s-]2[\s-]c|i[\s-]two[\s-]c|eye[\s-]two[\s-]see|i2c)\b/gi, 'I2C'],
+  [/\b(?:you[\s-]art|u[\s.]a[\s.]r[\s.]t|uart)\b/gi, 'UART'],
+  [/\bc[\s-]?plus[\s-]?plus\b|\bc\s?\+\s?\+/gi, 'C++'],
+  [/\bcan[\s-]bus\b/gi, 'CAN bus'],
+  [/\b(?:jay[\s-]tag|j[\s.]tag|jtag)\b/gi, 'JTAG'],
+  [/\braspberry[\s-]pie\b/gi, 'Raspberry Pi'],
+  [/\b(?:our[\s-]?dweeno|arduino)\b/gi, 'Arduino']
+];
+const IV_ACRO = ['SPI', 'PWM', 'ADC', 'DAC', 'GPIO', 'DMA', 'ISR', 'PLC', 'HMI', 'VFD', 'SCADA', 'MCU', 'PCB', 'IPTV', 'EEPROM', 'IoT', 'OOP', 'API', 'USB', 'HAL', 'WES'];
+for (const a of IV_ACRO) {
+  const letters = a.split('').join('[\\s.]');                             // spelled out: "g p i o"
+  IV_FIX.push([new RegExp('\\b' + letters + '\\b', 'gi'), a], [new RegExp('\\b' + a + '\\b', 'gi'), a]);
+}
+const IV_TERM_RE = /\b(?:FreeRTOS|RTOS|STM32|ESP32|I2C|UART|C\+\+|CAN bus|JTAG|Raspberry Pi|Arduino|SPI|PWM|ADC|DAC|GPIO|DMA|ISR|PLC|HMI|VFD|SCADA|MCU|PCB|IPTV|EEPROM|IoT|HAL)(?![\w+])/g;
+function ivFix(t) { let s = String(t).replace(/\s+/g, ' ').trim(); for (const [re, to] of IV_FIX) s = s.replace(re, to); return s; }
+const ivMark = t => ivEsc(t).replace(IV_TERM_RE, m => `<mark>${m}</mark>`);
+
+/* ---- is this worth sending to the AI? (cheap local filter, the AI makes the final call) ---- */
+function ivLooksLikeQuestion(t) {
+  const s = t.toLowerCase().replace(/[“”"]/g, '').trim();
+  if (s.split(/\s+/).length < 3) return false;
+  if (/\b(can|could) you (hear|see) me\b|\bam i (audible|on mute|muted)\b|\byou('re| are) (on )?mute|\bshare (your|my) screen\b/.test(s)) return false;
+  if (s.includes('?')) return true;
+  return /^(?:(?:so|and|okay|ok|alright|now|great|right|well|um|uh|next|then|perfect|thanks|thank you|good)[,.]?\s+)*(what|why|how|when|where|which|who|whose|is|are|do|does|did|can|could|would|will|should|have|has|tell|walk|describe|explain|give|share|talk|introduce|define|compare|name|list|imagine|suppose)\b/.test(s)
+    || /\b(tell me|walk me through|take me through|(can|could|would) you (tell|explain|describe|give|walk|talk|share|elaborate)|what (is|are|was|were|would|do|does|did|makes|happens|kind|type)|how (do|does|did|would|will|can|could|is|are|many|much|long|often)|why (do|does|did|would|should|is|are|did)|difference between|an example of|describe a (time|situation)|talk (to me )?about|explain (how|what|why|the)|your (biggest )?(strengths?|weakness(es)?|salary|expectations?|availability|notice)|where do you see yourself|why should we|do you have (any )?(experience|questions)|have you (ever )?(worked|used|done|had|faced|dealt)|what would you do|how would you (handle|approach|debug|design))\b/.test(s);
+}
+const ivWords = s => new Set(s.toLowerCase().replace(/[^a-z0-9+ ]/g, ' ').split(/\s+/).filter(w => w.length > 2));
+function ivSimilar(a, b) { const A = ivWords(a), B = ivWords(b); if (!A.size || !B.size) return 0; let n = 0; A.forEach(w => { if (B.has(w)) n++; }); return n / (A.size + B.size - n); }
+
+/* ---- transcript ---- */
+function ivAddLine(text, kind) {
+  const box = $('ivTx'); if (box.querySelector('.ivempty')) box.innerHTML = '';
+  const d = new Date(), el = document.createElement('div'); if (kind) el.className = kind;
+  el.innerHTML = `<time>${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time>${ivMark(text)}`;
+  box.appendChild(el); IV.lines.push({ t: d.getTime(), text });
+  if (IV.lines.length > 400) IV.lines.shift();
+  while (box.children.length > 200) box.firstChild.remove();
+  box.scrollTop = box.scrollHeight; return el;
+}
+function ivHeard(raw) {                       // one finished piece of speech
+  const text = ivFix(raw); if (!text) return;
+  const el = ivAddLine(text); IV.pending = (IV.pending + ' ' + text).trim(); IV.pendingEls.push(el);
+  clearTimeout(IV.debT); IV.debT = setTimeout(ivEvaluate, IV.src === 'speech' ? 1100 : 250);   // wait for the speaker to finish the whole question
+}
+function ivEvaluate() {
+  const utt = IV.pending.trim(), els = IV.pendingEls; IV.pending = ''; IV.pendingEls = [];
+  if (!utt || !$('ivAuto').checked || !ivLooksLikeQuestion(utt)) return;
+  if (Date.now() - IV.lastQT < 45000 && ivSimilar(utt, IV.lastQ) > 0.7) return;          // same question repeated: keep the current answer
+  ivAsk(utt, 'auto', els);
+}
+
+/* ---- AI requests (to your backend) ---- */
+async function ivPost(path, body, signal) {
+  const c = ivCfg(); if (!c.url) throw new Error('NO_BACKEND');
+  const res = await fetch(c.url.replace(/\/+$/, '') + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Access-Code': c.code || '' }, body: JSON.stringify(body), signal });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error || 'Backend error ' + res.status);
+  return j;
+}
+function ivNoBackend() { ivAlert('Add your AI backend address and access code in “AI BACKEND” (setup steps are in INTERVIEW_AI_SETUP.md).', 'bad'); $('ivUrl').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+function ivBusy(on) { $('ivLoad').hidden = !on; $('ivAiCard').classList.toggle('busy', on); ['ivAnother', 'ivSimple', 'ivTech'].forEach(id => $(id).disabled = on || !IV.cur); }
+async function ivAsk(utt, mode, els) {
+  if (!ivCfg().url) { ivNoBackend(); return; }
+  const base = mode === 'auto' || mode === 'force' ? null : IV.cur; if (mode !== 'auto' && mode !== 'force' && !base) return;
+  if (IV.ctl) IV.ctl.abort();                                              // a newer question replaces an older one still loading
+  const ctl = IV.ctl = new AbortController(), seq = ++IV.seq, prevQ = $('ivQ').textContent, prevPending = $('ivQ').classList.contains('pending');
+  if (!base) { $('ivQ').textContent = utt; $('ivQ').classList.add('pending'); }
+  ivBusy(true);
+  try {
+    const j = await ivPost('/answer', {
+      mode, role: $('ivRole').value, profile: ivProfile(), utterance: base ? base.question : utt,
+      transcript: IV.lines.slice(-14).map(l => l.text).join('\n'),
+      history: IV.hist.filter(h => h !== base).slice(-4).map(h => ({ q: h.question, a: h.answers.standard })),
+      previous: base ? base.answers : null
+    }, ctl.signal);
+    if (seq !== IV.seq) return;
+    if (mode === 'auto' && !j.is_question) {                               // the AI says it was not a real interview question
+      $('ivQ').textContent = prevQ; $('ivQ').classList.toggle('pending', prevPending); return;
+    }
+    const ans = j.answers || {}, r = base || { question: j.question || utt, category: j.category || '', is_follow_up: !!j.is_follow_up, t: Date.now() };
+    r.answers = { short: ans.short || '', standard: ans.standard || ans.short || '', detailed: ans.detailed || ans.standard || '' };
+    r.key_points = Array.isArray(j.key_points) ? j.key_points.slice(0, 5) : []; r.terms = Array.isArray(j.terms) ? j.terms.slice(0, 10) : [];
+    if (!base) { IV.hist.push(r); IV.lastQ = r.question; IV.lastQT = Date.now(); (els || []).forEach(e => e.classList.add('isq')); }
+    IV.cur = r; ivShow(true); ivHistRender();
+    if ($('ivAlert').classList.contains('bad') && /answer|backend|reach/i.test($('ivAlert').textContent)) ivAlert('');
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    if (seq === IV.seq && !base) { $('ivQ').textContent = prevQ; $('ivQ').classList.toggle('pending', prevPending); }
+    if (e.message === 'NO_BACKEND') ivNoBackend();
+    else ivAlert('Could not get an answer: ' + (/Failed to fetch|Load failed|NetworkError/i.test(e.message) ? 'the AI backend could not be reached — check the address and your connection' : e.message), 'bad');
+  } finally { if (seq === IV.seq) { ivBusy(false); IV.ctl = null; } }
+}
+function ivShow(fresh) {
+  const r = IV.cur; if (!r) return;
+  $('ivQ').textContent = r.question; $('ivQ').classList.remove('pending');
+  $('ivCat').textContent = (r.category || '').toUpperCase(); $('ivCat').hidden = !r.category; $('ivFollow').hidden = !r.is_follow_up;
+  $('ivA').textContent = r.answers[IV.len] || '(no answer of this length)';
+  $('ivPts').innerHTML = r.key_points.map(p => `<li>${ivEsc(p)}</li>`).join('');
+  $('ivTerms').innerHTML = r.terms.map(t => `<span>${ivEsc(t)}</span>`).join('');
+  if (fresh) { const a = $('ivA'); a.classList.remove('ivfade'); void a.offsetWidth; a.classList.add('ivfade'); }
+  ivBusy(!!IV.ctl);
+}
+function ivHistRender() {
+  const box = $('ivHist'); if (!IV.hist.length) { box.innerHTML = '<div class="ivempty">Answered questions appear here.</div>'; return; }
+  box.innerHTML = ''; IV.hist.slice().reverse().forEach(h => {
+    const b = document.createElement('button'); if (h === IV.cur) b.className = 'on';
+    b.innerHTML = `${ivEsc(h.question)}<span>${new Date(h.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${ivEsc(h.category || '')}${h.is_follow_up ? ' · follow-up' : ''}</span>`;
+    b.onclick = () => { IV.cur = h; ivShow(true); ivHistRender(); $('ivQ').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+    box.appendChild(b);
+  });
+}
+async function ivCopy() {
+  const t = IV.cur && IV.cur.answers[IV.len]; if (!t) return;
+  let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {
+    const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); try { ok = document.execCommand('copy'); } catch (e2) {} ta.remove();
+  }
+  const b = $('ivCopy'); b.textContent = ok ? '✓ Copied' : 'Copy failed'; setTimeout(() => b.textContent = '📋 Copy Answer', 1500);
+}
+
+/* ---- audio: level meter, voice detection, WAV encoding (cloud / tab transcription) ---- */
+function ivMeterLoop() {
+  cancelAnimationFrame(IV.raf);
+  const step = () => { IV.raf = requestAnimationFrame(step); if (IV.src === 'speech' && !IV.ctx) IV.level *= 0.94; $('ivLevel').style.width = Math.round(Math.min(1, IV.level) * 100) + '%'; };
+  step();
+}
+function ivAttachStream(stream, transcribe) {
+  IV.stream = stream;
+  stream.getAudioTracks().forEach(t => t.addEventListener('ended', () => { if (IV.state !== 'idle') ivLost(); }));
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  const ctx = IV.ctx = new AC(), src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1), mute = ctx.createGain();
+  mute.gain.value = 0; src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);   // silent output keeps the processor running
+  const ratio = ctx.sampleRate / 16000;
+  IV.vad = { floor: 0.004, pre: [], buf: [], active: false, speech: 0, silence: 0, len: 0 };
+  proc.onaudioprocess = e => {
+    const x = e.inputBuffer.getChannelData(0); let sum = 0; for (let i = 0; i < x.length; i++) sum += x[i] * x[i];
+    const rms = Math.sqrt(sum / x.length); IV.level = Math.max(IV.level * 0.8, Math.min(1, rms * 9));
+    if (!transcribe || IV.state !== 'listening') return;
+    const out = new Float32Array(Math.floor(x.length / ratio));                // down to 16 kHz mono
+    for (let i = 0; i < out.length; i++) { const a = Math.floor(i * ratio), b = Math.min(x.length, Math.floor((i + 1) * ratio)); let s = 0; for (let k = a; k < b; k++) s += x[k]; out[i] = s / Math.max(1, b - a); }
+    ivVad(out, rms, e.inputBuffer.duration);
+  };
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+}
+// cut the audio into utterances: start on speech, end after 0.9 s of silence (or 14 s max)
+function ivVad(chunk, rms, dur) {
+  const V = IV.vad, loud = rms > Math.max(0.012, V.floor * 3);
+  if (!loud) V.floor = V.floor * 0.97 + rms * 0.03;
+  if (!V.active) {
+    V.pre.push(chunk); if (V.pre.length > 3) V.pre.shift();
+    if (!loud) return; V.active = true; V.buf = V.pre; V.pre = []; V.speech = 0; V.silence = 0; V.len = 0;
+  } else V.buf.push(chunk);
+  V.len += dur; if (loud) { V.speech += dur; V.silence = 0; } else V.silence += dur;
+  if (V.silence > 0.9 || V.len > 14) ivSegmentDone();
+}
+function ivSegmentDone() {
+  const V = IV.vad; if (!V || !V.active) return; V.active = false;
+  const parts = V.buf; V.buf = []; if (V.speech < 0.35) return;               // too short: a cough or a click
+  const n = parts.reduce((m, p) => m + p.length, 0), all = new Float32Array(n); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+  ivTranscribe(ivWav(all));
+}
+function ivWav(s, rate = 16000) {
+  const b = new ArrayBuffer(44 + s.length * 2), d = new DataView(b), w = (o, t) => { for (let i = 0; i < t.length; i++) d.setUint8(o + i, t.charCodeAt(i)); };
+  w(0, 'RIFF'); d.setUint32(4, 36 + s.length * 2, true); w(8, 'WAVE'); w(12, 'fmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+  d.setUint32(24, rate, true); d.setUint32(28, rate * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); w(36, 'data'); d.setUint32(40, s.length * 2, true);
+  for (let i = 0; i < s.length; i++) { const v = Math.max(-1, Math.min(1, s[i])); d.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true); }
+  const u = new Uint8Array(b); let bin = ''; for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function ivTranscribe(b64) {
+  IV.txBusy++; $('ivInterim').textContent = 'transcribing…';
+  const p = ivPost('/transcribe', { audio: b64, mime: 'audio/wav', lang: $('ivLang').value });   // requests run in parallel …
+  IV.txChain = IV.txChain.then(() => p.then(j => { if (j.text && IV.state !== 'idle') ivHeard(j.text); })   // … results are shown in order
+    .catch(e => { if (IV.state !== 'idle') ivAlert('Transcription failed: ' + (e.message === 'NO_BACKEND' ? 'add your AI backend first' : e.message), 'bad'); }))
+    .finally(() => { if (--IV.txBusy <= 0) { IV.txBusy = 0; $('ivInterim').textContent = ''; } });
+}
+
+/* ---- browser speech recognition ---- */
+function ivSrStart() {
+  const r = IV.sr = new IV_SR(); r.lang = $('ivLang').value; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+  r.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) { const res = e.results[i]; if (res.isFinal) ivHeard(res[0].transcript); else interim += res[0].transcript; }
+    $('ivInterim').textContent = interim ? ivFix(interim) : '';
+    if (interim) { IV.level = Math.max(IV.level, 0.55); if (IV.pending) { clearTimeout(IV.debT); IV.debT = setTimeout(ivEvaluate, 1800); } }
+  };
+  r.onspeechstart = () => { IV.level = 0.7; };
+  r.onerror = e => {
+    if (e.error === 'no-speech' || e.error === 'aborted') return;
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { ivStopAll(); ivAlert('Microphone or speech recognition was blocked. Allow the microphone for this site (address-bar padlock › Microphone), then press START LISTENING.', 'bad'); }
+    else if (e.error === 'audio-capture') ivLost();
+    else if (e.error === 'network') ivAlert('The browser speech service cannot be reached (network). Retrying… If this continues, switch Audio input to cloud transcription.', 'bad');
+    else if (e.error === 'language-not-supported') { ivStopAll(); ivAlert('This browser does not support the selected speech language. Choose English (US).', 'bad'); }
+  };
+  r.onend = () => {                                                    // Chrome stops after silences: restart while listening
+    if (IV.sr !== r || IV.state !== 'listening') return;
+    const now = Date.now(); IV.srRestarts = IV.srRestarts.filter(t => now - t < 10000); IV.srRestarts.push(now);
+    if (IV.srRestarts.length > 6) { ivPause(); ivAlert('Speech recognition keeps stopping, so listening is paused. Press ▶ Resume, or switch Audio input to cloud transcription.', 'bad'); return; }
+    setTimeout(() => { if (IV.sr === r && IV.state === 'listening') { try { r.start(); } catch (err) {} } }, 250);
+  };
+  try { r.start(); } catch (e) {}
+}
+
+/* ---- start / pause / resume / stop ---- */
+async function ivStart() {
+  if (IV.state !== 'idle') return;
+  ivAlert(''); IV.src = $('ivSrc').value;
+  if (!window.isSecureContext || !navigator.mediaDevices) { ivAlert('The microphone only works when this page is opened from an https link.', 'bad'); return; }
+  if (IV.src === 'speech' && !IV_SR) { IV.src = 'cloud'; $('ivSrc').value = 'cloud'; ivSrcChanged(); ivAlert('This browser has no built-in speech recognition (e.g. Firefox), so cloud transcription is used instead.', ''); }
+  if (IV.src !== 'speech' && !ivCfg().url) { ivNoBackend(); return; }
+  $('ivStart').disabled = true; $('ivState').textContent = 'Requesting microphone…';
+  try {
+    if (IV.src === 'tab') {
+      if (!navigator.mediaDevices.getDisplayMedia) throw Object.assign(new Error('Capturing meeting-tab audio needs Chrome or Edge on a computer.'), { name: 'IvMsg' });
+      const s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: 'include', selfBrowserSurface: 'exclude' });
+      if (!s.getAudioTracks().length) { s.getTracks().forEach(t => t.stop()); throw Object.assign(new Error('No audio was shared. Start again, pick the meeting TAB and switch on “Share tab audio”.'), { name: 'IvMsg' }); }
+      s.getVideoTracks().forEach(t => t.stop());                         // only the sound is needed
+      ivAttachStream(new MediaStream(s.getAudioTracks()), true);
+    } else {
+      const dev = IV.src === 'cloud' ? $('ivDev').value : '', clean = !dev;   // a virtual cable needs the raw signal
+      const s = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: dev ? { exact: dev } : undefined, echoCancellation: clean, noiseSuppression: clean, autoGainControl: clean } });
+      if (IV.src === 'speech') {
+        if (IV_IOS) s.getTracks().forEach(t => t.stop());               // iPhone: speech recognition needs the mic to itself
+        else ivAttachStream(s, false);                                   // computer: keep it for the level meter
+      } else ivAttachStream(s, true);
+      ivListDevices();
+    }
+  } catch (e) {
+    $('ivStart').disabled = false; ivStopAll();
+    ivAlert(e.name === 'IvMsg' ? e.message : e.name === 'NotAllowedError' ? (IV.src === 'tab' ? 'Tab sharing was cancelled or blocked.' : 'Microphone permission was denied. Allow it for this site (address-bar padlock › Microphone, or Settings › Safari › Microphone on iPhone), then try again.')
+      : e.name === 'NotFoundError' || e.name === 'OverconstrainedError' ? 'No microphone found (or the selected device is gone). Plug one in and pick it under Audio input.' : 'Could not start: ' + e.message, 'bad');
+    return;
+  }
+  $('ivStart').disabled = false; IV.state = 'listening'; IV.srRestarts = []; if (IV.src === 'speech') ivSrStart(); ivMeterLoop(); ivUi(); ivWake(true);
+}
+function ivPause() {
+  if (IV.state !== 'listening') return; IV.state = 'paused';
+  if (IV.sr) { try { IV.sr.stop(); } catch (e) {} }
+  if (IV.vad) { IV.vad.active = false; IV.vad.buf = []; }
+  clearTimeout(IV.debT); ivEvaluate(); $('ivInterim').textContent = ''; ivUi();
+}
+function ivResume() {
+  if (IV.state !== 'paused') return;
+  if (IV.stream && !IV.stream.getAudioTracks().some(t => t.readyState === 'live')) { ivLost(); return; }
+  IV.state = 'listening'; IV.srRestarts = []; if (IV.src === 'speech') ivSrStart(); ivUi();
+}
+function ivStopAll() {
+  const was = IV.state; IV.state = 'idle';
+  if (IV.sr) { const r = IV.sr; IV.sr = null; try { r.abort(); } catch (e) {} }
+  if (IV.stream) { IV.stream.getTracks().forEach(t => t.stop()); IV.stream = null; }
+  if (IV.ctx) { IV.ctx.close().catch(() => {}); IV.ctx = null; }
+  IV.vad = null; cancelAnimationFrame(IV.raf); IV.level = 0; $('ivLevel').style.width = '0';
+  clearTimeout(IV.debT); if (was !== 'idle') ivEvaluate();
+  $('ivInterim').textContent = ''; ivWake(false); ivUi();
+}
+function ivLost() {
+  const tab = IV.src === 'tab'; ivStopAll();
+  ivAlert(tab ? 'Tab audio sharing stopped. Press START LISTENING to share the meeting tab again.' : '🎙️ The microphone was disconnected or taken by another app. Reconnect it, then press START LISTENING. Your session and answers are kept.', 'bad');
+}
+function ivUi() {
+  const s = IV.state, names = { speech: 'browser speech', cloud: 'cloud transcription', tab: 'meeting tab audio' };
+  $('ivDot').className = s === 'listening' ? 'live' : s === 'paused' ? 'paused' : '';
+  $('ivState').textContent = s === 'listening' ? 'Listening · ' + names[IV.src] : s === 'paused' ? 'Paused' : 'Not listening';
+  $('ivStart').hidden = s !== 'idle'; $('ivStop').hidden = s === 'idle'; $('ivPause').hidden = s === 'idle';
+  $('ivPause').textContent = s === 'paused' ? '▶ Resume' : '⏸ Pause'; $('ivPause').classList.toggle('on', s === 'paused');
+  ['ivSrc', 'ivDev', 'ivLang'].forEach(id => $(id).disabled = s !== 'idle');
+}
+async function ivWake(on) {                    // keep the screen awake while listening
+  try {
+    if (on && 'wakeLock' in navigator && !IV.wake) { IV.wake = await navigator.wakeLock.request('screen'); IV.wake.addEventListener('release', () => { IV.wake = null; }); }
+    else if (!on && IV.wake) { const w = IV.wake; IV.wake = null; await w.release(); }
+  } catch (e) {}
+}
+async function ivListDevices() {
+  try {
+    const sel = $('ivDev'), cur = sel.value || ivCfg().dev || '', devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default');
+    sel.innerHTML = '<option value="">Default microphone</option>' + devs.map((d, i) => `<option value="${ivEsc(d.deviceId)}">${ivEsc(d.label || 'Input ' + (i + 1))}</option>`).join('');
+    sel.value = devs.some(d => d.deviceId === cur) ? cur : '';
+  } catch (e) {}
+}
+function ivSrcChanged() {
+  const v = $('ivSrc').value; $('ivSrcHint').innerHTML = IV_HINTS[v] + (v === 'speech' && !IV_SR ? ' <b>Not available in this browser.</b>' : '');
+  $('ivDevRow').hidden = v !== 'cloud'; ivSet({ src: v }); if (v === 'cloud') ivListDevices();
+}
+
+/* ---- open / close and controls ---- */
+function interviewOpen() {
+  const c = ivCfg(); $('interview').classList.add('open');
+  $('ivUrl').value = c.url || ''; $('ivCode').value = c.code || ''; $('ivProfile').value = c.profile || IV_DEFAULT_PROFILE;
+  if (c.role) $('ivRole').value = c.role; if (c.src) $('ivSrc').value = c.src; if (c.lang) $('ivLang').value = c.lang;
+  $('ivAuto').checked = c.auto !== false; $('ivSize').value = c.size || 22; $('interview').style.setProperty('--ivfs', $('ivSize').value + 'px');
+  ivSrcChanged(); ivUi(); ivBusy(false);
+  if (!c.url) ivAlert('First time? Set up your AI backend (INTERVIEW_AI_SETUP.md), paste its address under “AI BACKEND”, then press START LISTENING.', '');
+}
+function interviewClose() { if (IV.ctl) IV.ctl.abort(); ivStopAll(); $('interview').classList.remove('open'); }
+$('interviewClose').addEventListener('click', interviewClose);
+$('ivStart').addEventListener('click', ivStart);
+$('ivStop').addEventListener('click', ivStopAll);
+$('ivPause').addEventListener('click', () => IV.state === 'paused' ? ivResume() : ivPause());
+$('ivLen').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; IV.len = b.dataset.l; $('ivLen').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); ivShow(false); });
+$('ivCopy').addEventListener('click', ivCopy);
+$('ivAnother').addEventListener('click', () => ivAsk('', 'another'));
+$('ivSimple').addEventListener('click', () => ivAsk('', 'simpler'));
+$('ivTech').addEventListener('click', () => ivAsk('', 'technical'));
+function ivManualAsk() { const v = ivFix($('ivManual').value); if (!v) return; $('ivManual').value = ''; const el = ivAddLine(v, 'typed'); ivAsk(v, 'force', [el]); }
+$('ivAskBtn').addEventListener('click', ivManualAsk);
+$('ivManual').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ivManualAsk(); } });
+$('ivAnswerLast').addEventListener('click', () => {
+  clearTimeout(IV.debT); const interim = ($('ivInterim').textContent || '').replace('transcribing…', '').trim();
+  const text = (IV.pending + ' ' + interim).trim() || IV.lines.slice(-2).map(l => l.text).join(' ');
+  const els = IV.pendingEls; IV.pending = ''; IV.pendingEls = [];
+  if (text) ivAsk(text, 'force', els); else ivAlert('Nothing has been said yet.', '');
+});
+$('ivClear').addEventListener('click', () => {
+  if (IV.hist.length && !confirm('Start a new session? The transcript and answers of this one are cleared.')) return;
+  if (IV.ctl) IV.ctl.abort(); IV.hist = []; IV.cur = null; IV.lines = []; IV.pending = ''; IV.pendingEls = []; IV.lastQ = '';
+  $('ivTx').innerHTML = '<div class="ivempty">Press START LISTENING — what is said appears here.</div>'; $('ivQ').textContent = 'Waiting for the interviewer\'s question…'; $('ivQ').classList.add('pending');
+  $('ivA').textContent = 'When a question is detected, a ready-to-say answer appears here.'; $('ivPts').innerHTML = ''; $('ivTerms').innerHTML = ''; $('ivCat').hidden = $('ivFollow').hidden = true; ivHistRender(); ivBusy(false);
+});
+$('ivRole').addEventListener('change', () => ivSet({ role: $('ivRole').value }));
+$('ivSrc').addEventListener('change', ivSrcChanged);
+$('ivDev').addEventListener('change', () => ivSet({ dev: $('ivDev').value }));
+$('ivLang').addEventListener('change', () => ivSet({ lang: $('ivLang').value }));
+$('ivAuto').addEventListener('change', () => ivSet({ auto: $('ivAuto').checked }));
+$('ivSize').addEventListener('input', () => { $('interview').style.setProperty('--ivfs', $('ivSize').value + 'px'); ivSet({ size: +$('ivSize').value }); });
+$('ivSaveCfg').addEventListener('click', () => {
+  let url = $('ivUrl').value.trim(); if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+  ivSet({ url: url.replace(/\/+$/, ''), code: $('ivCode').value.trim() }); $('ivUrl').value = url.replace(/\/+$/, '');
+  $('ivCfgMsg').textContent = url ? 'Saved on this device.' : 'Backend removed.'; if (url && !$('ivAlert').classList.contains('bad')) ivAlert('');
+});
+$('ivTest').addEventListener('click', async () => {
+  $('ivSaveCfg').click(); $('ivCfgMsg').textContent = 'Testing…';
+  try { const j = await ivPost('/ping', {}); $('ivCfgMsg').textContent = '✅ Connected · model ' + (j.model || '?'); ivAlert(''); }
+  catch (e) { $('ivCfgMsg').textContent = '❌ ' + (e.message === 'NO_BACKEND' ? 'Paste the backend address first' : /Failed to fetch|Load failed|NetworkError/i.test(e.message) ? 'Cannot reach it — check the address, and that ALLOWED_ORIGINS includes this site' : e.message); }
+});
+$('ivSaveProf').addEventListener('click', () => { ivSet({ profile: $('ivProfile').value.trim() }); const b = $('ivSaveProf'); b.textContent = '✓ Saved'; setTimeout(() => b.textContent = 'Save profile', 1400); });
+$('ivResetProf').addEventListener('click', () => { if (!confirm('Replace the profile text with the default?')) return; $('ivProfile').value = IV_DEFAULT_PROFILE; ivSet({ profile: '' }); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && IV.state === 'listening') ivWake(true); });
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => {
+  if (!$('interview').classList.contains('open')) return; ivListDevices();
+  if (IV.state !== 'idle' && IV.stream && !IV.stream.getAudioTracks().some(t => t.readyState === 'live')) ivLost();
+});
+
 
 function openHome(how) {
   ++loopId; mode = 'home';
-  snakePause(); spPause(); kartClose(); if ($('speed').classList.contains('open')) speedClose(); if ($('expiry').classList.contains('open')) expiryClose(); if ($('trader').classList.contains('open')) traderClose(); if ($('messages').classList.contains('open')) messagesClose(); if ($('camera').classList.contains('open')) cameraClose(); if ($('fence').classList.contains('open')) fenceClose(); if ($('books').classList.contains('open')) booksClose(); if ($('xray').classList.contains('open')) xrayClose();
+  snakePause(); spPause(); kartClose(); if ($('speed').classList.contains('open')) speedClose(); if ($('expiry').classList.contains('open')) expiryClose(); if ($('trader').classList.contains('open')) traderClose(); if ($('messages').classList.contains('open')) messagesClose(); if ($('camera').classList.contains('open')) cameraClose(); if ($('fence').classList.contains('open')) fenceClose(); if ($('books').classList.contains('open')) booksClose(); if ($('xray').classList.contains('open')) xrayClose(); if ($('interview').classList.contains('open')) interviewClose();
   $('space').classList.remove('open');
   $('ttt').classList.remove('open'); $('calc').classList.remove('open'); $('snake').classList.remove('open');
   const d = new Date(), h = d.getHours();
