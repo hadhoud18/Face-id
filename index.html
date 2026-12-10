@@ -550,11 +550,21 @@ function headPose(lm) {
 function bestDistance(desc) { let best = 9; for (const s of samples) best = Math.min(best, faceapi.euclideanDistance(desc, s)); return best; }
 
 /* ---------- Camera ---------- */
+const camLive = () => !!cam.srcObject && cam.srcObject.getVideoTracks().some(t => t.readyState === 'live');
+function stopCamera() { if (cam.srcObject) { cam.srcObject.getTracks().forEach(t => t.stop()); cam.srcObject = null; } }
 async function startCamera() {
-  if (cam.srcObject) return;
+  if (camLive()) { if (cam.paused) await cam.play().catch(() => {}); return; }
+  stopCamera();                                   // a stream that died while the phone was locked is thrown away
   cam.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
   await cam.play();
 }
+// iPhone suspends the camera (and sometimes the GPU) when the screen locks or the app goes to the background:
+// release it, and get a fresh camera when the app comes back
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden) { if (mode === 'lock') { ++loopId; stopCamera(); } return; }
+  if (mode === 'lock') lockScreen();
+});
+window.addEventListener('pageshow', e => { if (e.persisted && mode === 'lock') lockScreen(); });
 
 /* ---------- Enrollment ---------- */
 async function enroll() {
@@ -658,12 +668,18 @@ async function lockScreen() {
   $('lockIcon').classList.remove('unlocked');
   setMsg($('lkMsg'), 'Look at the screen to unlock');
   $('usePass').hidden = !hasPass();
-  if (!cam.srcObject && hasPass()) return passcode('unlock');
   show('sLock');
-  let hits = 0, misses = 0;
+  try { await startCamera(); } catch (e) { if (my === loopId && hasPass()) return passcode('unlock', 'Camera not available'); }
+  if (my !== loopId) return;
+  let hits = 0, misses = 0, errs = 0;
   while (mode === 'lock' && my === loopId) {
-    const r = await analyse().catch(() => null);
+    let r = null;
+    try { r = await analyse(); errs = 0; }
+    catch (e) {                                     // GPU lost after the phone was locked: fall back to the CPU
+      if (++errs >= 5) { errs = 0; await faceapi.tf.setBackend('cpu').catch(() => {}); await faceapi.tf.ready().catch(() => {}); }
+    }
     if (my !== loopId) return;
+    if (!r && (cam.paused || !camLive())) { await startCamera().catch(() => {}); }
     if (!r) { hits = 0; setMsg($('lkMsg'), 'Look at the screen to unlock'); await sleep(150); continue; }
     if (bestDistance(r.descriptor) < THRESHOLD) {
       if (++hits >= NEED_MATCHES) return unlock();
