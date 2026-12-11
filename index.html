@@ -216,6 +216,18 @@ h1{font-size:26px;font-weight:600;text-align:center}
 .camnone{grid-column:1/-1;text-align:center;color:#8e8e93;padding:40px 20px}
 #camViewMedia{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden}#camViewMedia img,#camViewMedia video{max-width:100%;max-height:100%}
 .camacts{display:flex;justify-content:space-around;padding:12px 0 calc(env(safe-area-inset-bottom) + 14px)}.camacts button{background:none;border:0;color:#0a84ff;font-size:16px}#camDelete{color:#ff453a}
+.twview{gap:8px;padding-left:10px;padding-right:10px;overflow-y:auto;justify-content:flex-start}.twview>*{width:100%;max-width:900px;flex:none}
+.twbar{background:#2e7d32;color:#fff;text-align:center;font:800 18px -apple-system,sans-serif;letter-spacing:1px;padding:8px;border-radius:12px}.twbar.dirty{background:#b8860b}.twbar.full{background:#c62828}
+.twstage{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9}#twCanvas{width:100%;height:100%;object-fit:contain;display:block;touch-action:manipulation}
+.twmsg{pointer-events:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000b;color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;text-align:center;max-width:80%}
+.twstats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.twstats div{background:#ffffff12;border-radius:12px;padding:7px;text-align:center}.twstats b{display:block;font-size:21px}.twstats span{font-size:10.5px;color:#ffffffa0}
+.twstats .f b{color:#34c759}.twstats .o b{color:#ff453a}.twstats .d b{color:#ffcc00}#twDay{font-size:12.5px;color:#ffffffc0;line-height:1.5;background:#ffffff0d;border-radius:12px;padding:8px 10px}
+.twctl{display:flex;gap:6px;flex-wrap:wrap}.twctl button{flex:1;min-width:30%;background:#ffffff1c;border:0;color:#fff;font:600 14px -apple-system,sans-serif;padding:10px 6px;border-radius:11px}.twctl button.on{background:#0a84ff}
+.twset{background:#ffffff0d;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:7px;font-size:13px;color:#ffffffcc}.twset label{display:flex;align-items:center;gap:8px}.twset input[type=range]{flex:1}.twset b{min-width:74px;text-align:right}
+.twh{font:600 13px -apple-system,sans-serif;color:#ffffffb0;margin-top:4px}#twCards{display:flex;flex-direction:column;gap:6px}.twcard{display:flex;align-items:center;gap:10px;background:#ffffff0f;border-radius:12px;padding:8px 10px;border-left:5px solid #34c759}
+.twcard.busy{border-color:#ff453a}.twcard.dirty{border-color:#ffcc00;background:#ffcc0018}.twcard>b{font-size:20px;width:26px;text-align:center}.twcard>div{flex:1;font-size:14px}.twcard em{font-style:normal;font-weight:700;margin-left:4px}.twcard small{display:block;font-size:11.5px;color:#ffffff90}
+.twcard button{background:#34c759;border:0;color:#000;font:700 13px -apple-system,sans-serif;padding:8px 10px;border-radius:10px}.twnone{font-size:13px;color:#ffffff80;padding:6px}
+#twLog{display:flex;flex-direction:column;gap:6px;padding-bottom:calc(env(safe-area-inset-bottom) + 16px)}.twev{display:flex;gap:10px;align-items:flex-start;background:#ffffff0d;border-radius:11px;padding:8px 10px;font-size:13.5px}.twev small{display:block;font-size:11px;color:#ffffff80}
 .fgview{gap:8px;padding-left:10px;padding-right:10px;overflow-y:auto;justify-content:flex-start}.fgview>*{width:100%;max-width:900px;flex:none}
 .fgbar{background:#2e7d32;color:#fff;text-align:center;font:800 20px -apple-system,sans-serif;letter-spacing:1px;padding:8px;border-radius:12px}.fgbar.on{background:#d32f2f;animation:fgblink .6s infinite alternate}@keyframes fgblink{to{background:#ff453a}}
 .fgstage{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9}#fgCanvas{width:100%;height:100%;object-fit:contain;display:block;touch-action:manipulation}
@@ -523,6 +535,24 @@ h1{font-size:26px;font-weight:600;text-align:center}
       <label><input type="checkbox" id="fgSound" checked> Alarm sound</label><label><input type="checkbox" id="fgNotify"> Notification</label></div>
     <div class="fgh">Alerts</div><div id="fgLog"></div>
     <input type="file" id="fgInput" accept="video/*" hidden><video id="fgVideo" playsinline muted></video>
+  </div>
+  <div class="appview twview" id="tables">
+    <div class="avbar"><span></span><b>Table AI</b><button id="tablesClose">Done</button></div>
+    <div class="twbar" id="twBar">DRAW YOUR TABLES</div>
+    <div class="twstage"><canvas id="twCanvas"></canvas><div class="twmsg" id="twMsg">Loading…</div></div>
+    <div class="twstats"><div class="f"><b id="twFreeN">0</b><span>free</span></div><div class="o"><b id="twBusyN">0</b><span>occupied</span></div><div class="d"><b id="twDirtyN">0</b><span>to clean</span></div><div><b id="twGuestsN">0</b><span>guests seated</span></div></div>
+    <div id="twDay"></div>
+    <div class="twctl"><button id="twCam">📷 Camera</button><button id="twVid">🎞️ CCTV video</button><button id="twCsvBtn">⬇️ Report</button><button id="twAdd">✏️ Add table</button><button id="twQueueBtn">🧍 Line zone</button><button id="twUndo">↩️ Undo</button><button id="twClear">✕ Clear all</button></div>
+    <div class="twh">Tables (tap ✓ Cleaned when staff has cleaned one)</div><div id="twCards"></div>
+    <div class="twset">
+      <label>Occupied after <input type="range" id="twSeat" min="2" max="60" value="5"><b id="twSeatV">5 s</b></label>
+      <label>Free after <input type="range" id="twFree" min="5" max="120" value="20"><b id="twFreeV">20 s</b></label>
+      <label>Cleaning alert <input type="range" id="twDirty" min="1" max="30" value="5"><b id="twDirtyV">5 min</b></label>
+      <label>Line alert <input type="range" id="twQmax" min="2" max="15" value="5"><b id="twQmaxV">5 people</b></label>
+      <label><input type="checkbox" id="twSound" checked> Alert sound</label>
+      <small>Works on this phone only: no video or faces are saved or sent anywhere.</small></div>
+    <div class="twh">Events</div><div id="twLog"></div>
+    <input type="file" id="twInput" accept="video/*" hidden><video id="twVideo" playsinline muted style="display:none"></video>
   </div>
   <div class="appview bkview" id="books">
     <div class="avbar"><span></span><b>Book Scan</b><button id="booksClose">Done</button></div>
@@ -869,13 +899,15 @@ ICONS['Auto Trader'] = I('linear-gradient(135deg,#0a2a4a,#04101e)',
   '<path d="M6 25l6-7 5 4 9-11" fill="none" stroke="#3ddc84" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 11h5v5" fill="none" stroke="#3ddc84" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="7" y="6" width="2" height="6" fill="#ff6961"/><rect x="11" y="8" width="2" height="5" fill="#3ddc84"/><path d="M6 28h22" stroke="#ffffff55" stroke-width="1.4"/>');
 ICONS['Fence Guard'] = I('linear-gradient(135deg,#1b5e20,#0b2410)',
   '<path d="M5 27V12M11 27V10M17 27V12M23 27V10M29 27V12M3 16h28M3 23h28" stroke="#9be7a1" stroke-width="1.8" stroke-linecap="round"/><circle cx="20" cy="6.5" r="2.2" fill="#ff453a"/><path d="M20 9l-1 6 4 3M19 12l-4 1M20 11l4-1M19 15l-3 4" stroke="#ff453a" stroke-width="1.8" stroke-linecap="round" fill="none"/>');
+ICONS['Table AI'] = I('linear-gradient(135deg,#0d3b66,#061a2e)',
+  '<rect x="4" y="6" width="26" height="17" rx="3" fill="none" stroke="#7fb8ff" stroke-width="1.8"/><ellipse cx="12" cy="15" rx="4.5" ry="2.6" fill="#34c759"/><ellipse cx="22.5" cy="15" rx="4.5" ry="2.6" fill="#ff453a"/><circle cx="26.5" cy="9.5" r="1.6" fill="#ff453a"/><path d="M13 27h8M17 23v4" stroke="#7fb8ff" stroke-width="1.8" stroke-linecap="round"/>');
 ICONS['Book Scan'] = I('linear-gradient(135deg,#7a3e12,#2b1405)',
   '<rect x="6" y="8" width="4" height="19" rx="1" fill="#ffb000"/><rect x="11" y="6" width="4" height="21" rx="1" fill="#5ac8fa"/><rect x="16" y="9" width="3.5" height="18" rx="1" fill="#ff6961"/><rect x="21" y="7" width="4" height="20" rx="1" transform="rotate(8 23 17)" fill="#3ddc84"/><path d="M4 28h26" stroke="#fff" stroke-width="1.6"/><rect x="10" y="5" width="6" height="23" rx="1.5" fill="none" stroke="#fff" stroke-width="1.4"/>');
 ICONS['X-Ray Mirror'] = I('linear-gradient(135deg,#0b1430,#000)',
   '<path d="M17 5c-5.5 0-9 3.8-9 9 0 3 1.2 5 3 6.3V24h12v-3.7c1.8-1.3 3-3.3 3-6.3 0-5.2-3.5-9-9-9z" fill="none" stroke="#dff1ff" stroke-width="1.8"/><ellipse cx="13.3" cy="14.5" rx="2.4" ry="2.1" fill="#dff1ff"/><ellipse cx="20.7" cy="14.5" rx="2.4" ry="2.1" fill="#dff1ff"/><path d="M16 19l1-2 1 2z" fill="#dff1ff"/><path d="M13 24v4M15.7 24v4M18.3 24v4M21 24v4" stroke="#dff1ff" stroke-width="1.4"/><circle cx="17" cy="16" r="13.5" fill="none" stroke="#5ac8fa66" stroke-width="1"/>');
 ICONS['Interview AI'] = I('linear-gradient(135deg,#2f6bff,#8a3ffc)',
   '<rect x="13" y="5" width="8" height="14" rx="4" fill="#fff"/><path d="M9.5 15a7.5 7.5 0 0 0 15 0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M17 22.5V27M13 27.5h8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M27.5 3.5l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1z" fill="#ffe27a"/>');
-const GRID = ['Tic-Tac-Toe','Calculator','Snake','Space Raid','Street Fury','Speed Cam','Expiry Scan','Auto Trader','Fence Guard','Book Scan','X-Ray Mirror','Interview AI','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
+const GRID = ['Tic-Tac-Toe','Calculator','Snake','Space Raid','Street Fury','Speed Cam','Expiry Scan','Auto Trader','Fence Guard','Table AI','Book Scan','X-Ray Mirror','Interview AI','Messages','Photos','Camera','Weather','Calendar','Clock','Notes','Wallet','Files','Passwords','Maps','Settings'];
 const DOCK = ['Phone','Safari','Mail','Music'];
 const appHtml = n => `<button class="app" data-app="${n}"><div class="icon" style="background:${ICONS[n].bg}"><svg viewBox="0 0 34 34">${ICONS[n].svg}</svg></div><span>${n}</span></button>`;
 $('grid').innerHTML = GRID.map(appHtml).join('');
@@ -901,6 +933,7 @@ $('sHome').addEventListener('click', e => {
   if (a.dataset.app === 'Camera') { cameraOpen(false); return; }
   if (a.dataset.app === 'Photos') { cameraOpen(true); return; }
   if (a.dataset.app === 'Fence Guard') { fenceOpen(); return; }
+  if (a.dataset.app === 'Table AI') { tableOpen(); return; }
   if (a.dataset.app === 'Book Scan') { booksOpen(); return; }
   if (a.dataset.app === 'X-Ray Mirror') { xrayOpen(); return; }
   if (a.dataset.app === 'Interview AI') { interviewOpen(); return; }
@@ -2016,7 +2049,7 @@ async function ctlStatus() {
   const c = trdCfg(); if (!c.gh) { $('ctlState').textContent = 'Robot status: add your GitHub token below'; $('ctlRuns').innerHTML = ''; return; }
   try {
     const [wf, runs] = await Promise.all([ghApi('/actions/workflows/' + GH_WF), ghApi('/actions/workflows/' + GH_WF + '/runs?per_page=6')]);
-    const on = wf.state === 'active'; $('ctlState').innerHTML = on ? '🟢 <b>Robot ACTIVE</b> — runs every 30 min' : '⏸ <b>Robot PAUSED</b> — no new trades (open trades keep their SL/TP)';
+    const on = wf.state === 'active'; $('ctlState').innerHTML = on ? '🟢 <b>Robot ACTIVE</b> — runs every 15 min (strategy A)' : '⏸ <b>Robot PAUSED</b> — no new trades (open trades keep their SL/TP)';
     $('ctlPause').textContent = on ? '⏸ Pause robot' : '▶ Resume robot'; $('ctlPause').dataset.on = on ? '1' : '';
     $('ctlRuns').innerHTML = (runs.workflow_runs || []).map(r => {
       const icon = r.status !== 'completed' ? '🟡' : r.conclusion === 'success' ? '✅' : r.conclusion === 'cancelled' ? '⚪' : '❌';
@@ -3073,7 +3106,7 @@ if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator
 
 function openHome(how) {
   ++loopId; mode = 'home';
-  snakePause(); spPause(); kartClose(); if ($('speed').classList.contains('open')) speedClose(); if ($('expiry').classList.contains('open')) expiryClose(); if ($('trader').classList.contains('open')) traderClose(); if ($('messages').classList.contains('open')) messagesClose(); if ($('camera').classList.contains('open')) cameraClose(); if ($('fence').classList.contains('open')) fenceClose(); if ($('books').classList.contains('open')) booksClose(); if ($('xray').classList.contains('open')) xrayClose(); if ($('interview').classList.contains('open')) interviewClose();
+  snakePause(); spPause(); kartClose(); if ($('speed').classList.contains('open')) speedClose(); if ($('expiry').classList.contains('open')) expiryClose(); if ($('trader').classList.contains('open')) traderClose(); if ($('messages').classList.contains('open')) messagesClose(); if ($('camera').classList.contains('open')) cameraClose(); if ($('fence').classList.contains('open')) fenceClose(); if ($('tables').classList.contains('open')) tableClose(); if ($('books').classList.contains('open')) booksClose(); if ($('xray').classList.contains('open')) xrayClose(); if ($('interview').classList.contains('open')) interviewClose();
   $('space').classList.remove('open');
   $('ttt').classList.remove('open'); $('calc').classList.remove('open'); $('snake').classList.remove('open');
   const d = new Date(), h = d.getHours();
@@ -3092,6 +3125,191 @@ $('enCancel').addEventListener('click', () => {
   if (samples.length) lockScreen();
   else { show('sStart'); setMsg($('startMsg'), 'Tap to set up Face ID'); $('startBtn').textContent = 'Set Up Face ID'; $('startBtn').hidden = false; }
 });
+
+
+/* ---------- Table AI: restaurant CCTV analysis (tables, guests, cleaning, queue) — everything stays on this phone ---------- */
+const TW = { model: null, src: null, stream: null, raf: 0, busy: false, dets: [], tables: [], queue: [], drawing: null, pts: [], log: [], day: null, lastT: 0, fps: 0, qHist: [], alerted: {} };
+const TW_KEY = 'tablewatch-v1';
+const twSet = () => ({ seat: +$('twSeat').value, free: +$('twFree').value, dirty: +$('twDirty').value, qmax: +$('twQmax').value, sound: $('twSound').checked });
+function twSave() { try { localStorage.setItem(TW_KEY, JSON.stringify({ tables: TW.tables.map(t => ({ pts: t.pts, visits: t.visits, sitTotal: t.sitTotal, waitTotal: t.waitTotal, cleans: t.cleans })), queue: TW.queue, log: TW.log.slice(0, 200), day: TW.day, peak: TW.peak || 0, guests: TW.guests || 0, set: twSet() })); } catch (e) {} }
+function twNewTable(pts) { return { pts, state: 'free', since: Date.now(), n: 0, onFor: 0, offFor: 0, visits: 0, sitTotal: 0, waitTotal: 0, cleans: 0, items: 0 }; }
+function twLoad() {
+  let d = {}; try { d = JSON.parse(localStorage.getItem(TW_KEY) || '{}'); } catch (e) {}
+  const today = new Date().toDateString(), sameDay = d.day === today;
+  TW.day = today; TW.queue = d.queue || []; TW.log = sameDay ? (d.log || []) : []; TW.peak = sameDay ? d.peak || 0 : 0; TW.guests = sameDay ? d.guests || 0 : 0;
+  TW.tables = (d.tables || []).map(t => Object.assign(twNewTable(t.pts), sameDay ? { visits: t.visits || 0, sitTotal: t.sitTotal || 0, waitTotal: t.waitTotal || 0, cleans: t.cleans || 0 } : {}));
+  if (d.set) { $('twSeat').value = d.set.seat; $('twFree').value = d.set.free; $('twDirty').value = d.set.dirty; $('twQmax').value = d.set.qmax; $('twSound').checked = d.set.sound; }
+  twSetLabels();
+}
+function twSetLabels() { const s = twSet(); $('twSeatV').textContent = s.seat + ' s'; $('twFreeV').textContent = s.free + ' s'; $('twDirtyV').textContent = s.dirty + ' min'; $('twQmaxV').textContent = s.qmax + ' people'; }
+const twMsg = t => { const m = $('twMsg'); m.textContent = t || ''; m.style.display = t ? '' : 'none'; };
+const twFmt = ms => { const s = Math.max(0, Math.round(ms / 1000)), m = Math.floor(s / 60); return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}:${String(s % 60).padStart(2, '0')}`; };
+async function twLoadModel() {
+  if (TW.model) return TW.model;
+  twMsg('Loading the AI… (first time ~5 MB)');
+  if (!window.tf) await spdLoadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
+  if (!window.cocoSsd) await spdLoadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
+  await tf.setBackend('webgl').catch(() => tf.setBackend('cpu')); await tf.ready();
+  TW.model = await cocoSsd.load({ base: 'lite_mobilenet_v2' }); twMsg(''); return TW.model;
+}
+async function tableOpen() {
+  $('tables').classList.add('open'); twLoad(); twCards(); twLogDraw(); twStats();
+  try { await twLoadModel(); } catch (e) { twMsg('Could not load the AI — check your internet connection'); return; }
+  if (!TW.src) twCamera();
+  if (!TW.tables.length) twMsg('Tap ✏️ Add table, then tap the corners of a table on the picture');
+}
+function tableClose() { twStop(); $('tables').classList.remove('open'); twSave(); }
+function twStop() {
+  cancelAnimationFrame(TW.raf); TW.raf = 0; if (TW.stream) { TW.stream.getTracks().forEach(t => t.stop()); TW.stream = null; }
+  const v = $('twVideo'); v.pause(); if (v.src && v.src.startsWith('blob:')) URL.revokeObjectURL(v.src); TW.src = null;
+}
+async function twCamera() {
+  twStop();
+  try { TW.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); }
+  catch (e) { twMsg('Camera blocked — allow camera access, or pick a CCTV video'); return; }
+  const v = $('twVideo'); v.srcObject = TW.stream; v.removeAttribute('src'); v.loop = false; await v.play().catch(() => {}); TW.src = 'camera'; twBegin();
+}
+function twFile(f) { twStop(); const v = $('twVideo'); v.srcObject = null; v.src = URL.createObjectURL(f); v.loop = true; v.onloadeddata = () => { v.play().catch(() => {}); TW.src = 'file'; twBegin(); }; }
+function twBegin() { TW.lastT = performance.now(); const loop = () => { TW.raf = requestAnimationFrame(loop); twFrame(); }; loop(); }
+function twFrame() {
+  const v = $('twVideo'), c = $('twCanvas'); if (!v.videoWidth) return;
+  if (c.width !== v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; }
+  const g = c.getContext('2d'); g.drawImage(v, 0, 0, c.width, c.height);
+  if (TW.model && !TW.busy && !v.paused) {
+    TW.busy = true; const t0 = performance.now();
+    TW.model.detect(v, 30, 0.35).then(d => { TW.dets = d; twUpdate(performance.now()); const dt = (performance.now() - t0) / 1000; TW.fps = TW.fps * 0.8 + 0.2 / Math.max(dt, 0.01); })
+      .catch(() => {}).finally(() => { TW.busy = false; });
+  }
+  twDraw(g, c.width, c.height);
+}
+function twInPoly(pts, x, y, W, H) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const xi = pts[i][0] * W, yi = pts[i][1] * H, xj = pts[j][0] * W, yj = pts[j][1] * H; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside; }
+  return inside;
+}
+// a person "sits at" a table when part of the lower half of their box (chair / lap / feet area) touches the table zone, grown by 15 %
+function twAtTable(t, b, W, H) {
+  const cx = t.pts.reduce((a, p) => a + p[0], 0) / t.pts.length, cy = t.pts.reduce((a, p) => a + p[1], 0) / t.pts.length;
+  const grown = t.pts.map(([x, y]) => [cx + (x - cx) * 1.15, cy + (y - cy) * 1.15]);
+  const [x, y, w, h] = b; let hit = 0, n = 0;
+  for (let i = 1; i <= 4; i++) for (let j = 2; j <= 5; j++) { n++; if (twInPoly(grown, x + w * i / 5, y + h * j / 6, W, H)) hit++; }
+  return hit / n >= 0.15;
+}
+function twEvent(icon, text) { TW.log.unshift({ t: Date.now(), icon, text }); TW.log = TW.log.slice(0, 200); twLogDraw(); }
+function twBeep(f) {
+  if (!twSet().sound) return;
+  try { const a = TW.ac || (TW.ac = new (window.AudioContext || window.webkitAudioContext)()), o = a.createOscillator(), g = a.createGain(); o.frequency.value = f || 880; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(0.25, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.5); o.start(); o.stop(a.currentTime + 0.5); } catch (e) {}
+}
+function twUpdate(now) {
+  const W = $('twCanvas').width, H = $('twCanvas').height, s = twSet(), dt = Math.min(2000, now - TW.lastT); TW.lastT = now;
+  const people = TW.dets.filter(d => d.class === 'person' && d.score > 0.4), items = TW.dets.filter(d => ['cup', 'bottle', 'bowl', 'wine glass', 'fork', 'knife', 'spoon', 'pizza', 'sandwich', 'cake', 'donut'].includes(d.class));
+  const used = new Set(); let seated = 0;
+  TW.tables.forEach((t, k) => {
+    const at = people.filter((p, i) => { if (used.has(i)) return false; const ok = twAtTable(t, p.bbox, W, H); if (ok) used.add(i); return ok; });
+    t.n = at.length; seated += at.length;
+    t.items = items.filter(d => twInPoly(t.pts, d.bbox[0] + d.bbox[2] / 2, d.bbox[1] + d.bbox[3] / 2, W, H)).length;
+    if (t.n > 0) { t.onFor += dt; t.offFor = 0; } else { t.offFor += dt; t.onFor = 0; }
+    const label = `Table ${k + 1}`;
+    if (t.state !== 'busy' && t.n > 0 && t.onFor >= s.seat * 1000) {
+      if (t.state === 'dirty') twEvent('⚠️', `${label}: new guests sat at a table that was not cleaned`);
+      t.state = 'busy'; t.since = Date.now() - t.onFor; t.visits++; t.maxN = t.n; TW.guests = (TW.guests || 0) + t.n;
+      twEvent('🔴', `${label} occupied · ${t.n} guest${t.n > 1 ? 's' : ''}`);
+    } else if (t.state === 'busy') {
+      if (t.n > (t.maxN || 0)) { TW.guests += t.n - t.maxN; t.maxN = t.n; }
+      if (t.offFor >= s.free * 1000) {
+        const sat = Date.now() - t.offFor - t.since; t.sitTotal += sat; t.state = 'dirty'; t.since = Date.now() - t.offFor;
+        twEvent('🟡', `${label} left after ${twFmt(sat)} · needs cleaning${t.items ? ` (${t.items} item${t.items > 1 ? 's' : ''} seen on it)` : ''}`); twBeep(660);
+      }
+    }
+    if (t.state === 'dirty' && Date.now() - t.since > s.dirty * 60000 && !TW.alerted['d' + k]) { TW.alerted['d' + k] = 1; twEvent('⏰', `${label} has waited ${s.dirty} min to be cleaned`); twBeep(990); }
+  });
+  TW.peak = Math.max(TW.peak || 0, seated);
+  // queue zone
+  let q = 0; if (TW.queue.length > 2) q = people.filter(p => twInPoly(TW.queue, p.bbox[0] + p.bbox[2] / 2, p.bbox[1] + p.bbox[3] * 0.9, W, H)).length;
+  TW.qNow = q; TW.qHist.push(q); if (TW.qHist.length > 15) TW.qHist.shift();
+  const qAvg = Math.round(TW.qHist.reduce((a, b) => a + b, 0) / TW.qHist.length);
+  if (TW.queue.length > 2 && qAvg >= s.qmax && !TW.alerted.q) { TW.alerted.q = 1; twEvent('🧍', `Line at the counter: ${qAvg} people waiting`); twBeep(1100); }
+  if (qAvg < s.qmax - 1) TW.alerted.q = 0;
+  TW.seated = seated; TW.people = people.length;
+  if (!TW.tick || now - TW.tick > 1000) { TW.tick = now; twStats(); twCards(); if (Math.random() < 0.05) twSave(); }
+}
+function twDraw(g, W, H) {
+  const sc = W / 640, col = { free: '#34c759', busy: '#ff453a', dirty: '#ffcc00' };
+  g.lineJoin = 'round';
+  TW.tables.forEach((t, k) => {
+    g.beginPath(); t.pts.forEach(([x, y], i) => i ? g.lineTo(x * W, y * H) : g.moveTo(x * W, y * H)); g.closePath();
+    g.fillStyle = col[t.state] + '55'; g.fill(); g.strokeStyle = col[t.state]; g.lineWidth = 3 * sc; g.stroke();
+    const cx = t.pts.reduce((a, p) => a + p[0], 0) / t.pts.length * W, cy = t.pts.reduce((a, p) => a + p[1], 0) / t.pts.length * H;
+    g.fillStyle = '#000c'; g.beginPath(); g.arc(cx, cy, 17 * sc, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `800 ${19 * sc}px -apple-system,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k + 1, cx, cy + sc);
+    if (t.state !== 'free') { const txt = (t.state === 'busy' ? `👥${t.n} ` : '🧽 ') + twFmt(Date.now() - t.since); g.font = `700 ${13 * sc}px -apple-system,sans-serif`; const w = g.measureText(txt).width + 12 * sc; g.fillStyle = col[t.state]; g.fillRect(cx - w / 2, cy + 21 * sc, w, 20 * sc); g.fillStyle = '#000'; g.fillText(txt, cx, cy + 31 * sc); }
+  });
+  if (TW.queue.length) { g.beginPath(); TW.queue.forEach(([x, y], i) => i ? g.lineTo(x * W, y * H) : g.moveTo(x * W, y * H)); if (TW.queue.length > 2) g.closePath(); g.fillStyle = '#0a84ff33'; g.fill(); g.strokeStyle = '#0a84ff'; g.setLineDash([8 * sc, 6 * sc]); g.lineWidth = 2.5 * sc; g.stroke(); g.setLineDash([]); }
+  for (const d of TW.dets) {
+    if (d.class !== 'person' || d.score < 0.4) continue; const [x, y, w, h] = d.bbox;
+    g.strokeStyle = '#ffffffd0'; g.lineWidth = 2 * sc; g.strokeRect(x, y, w, h);
+  }
+  if (TW.drawing) {
+    g.beginPath(); TW.pts.forEach(([x, y], i) => i ? g.lineTo(x * W, y * H) : g.moveTo(x * W, y * H)); g.strokeStyle = TW.drawing === 'queue' ? '#0a84ff' : '#fff'; g.lineWidth = 3 * sc; g.stroke();
+    TW.pts.forEach(([x, y]) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(x * W, y * H, 6 * sc, 0, 7); g.fill(); });
+  }
+  g.fillStyle = '#000a'; g.fillRect(8 * sc, 8 * sc, 92 * sc, 22 * sc); g.fillStyle = '#ff453a'; g.beginPath(); g.arc(20 * sc, 19 * sc, 5 * sc, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.font = `700 ${12 * sc}px -apple-system,sans-serif`; g.textAlign = 'left'; g.fillText(`AI LIVE ${TW.fps.toFixed(0)} fps`, 30 * sc, 20 * sc);
+}
+function twStats() {
+  const c = { free: 0, busy: 0, dirty: 0 }; TW.tables.forEach(t => c[t.state]++);
+  $('twFreeN').textContent = c.free; $('twBusyN').textContent = c.busy; $('twDirtyN').textContent = c.dirty; $('twGuestsN').textContent = TW.seated || 0;
+  const visits = TW.tables.reduce((a, t) => a + t.visits, 0), sit = TW.tables.reduce((a, t) => a + t.sitTotal, 0), done = TW.tables.reduce((a, t) => a + (t.visits - (t.state === 'busy' ? 1 : 0)), 0);
+  const cleans = TW.tables.reduce((a, t) => a + t.cleans, 0), wait = TW.tables.reduce((a, t) => a + t.waitTotal, 0);
+  $('twDay').innerHTML = `Today: <b>${visits}</b> table visit${visits === 1 ? '' : 's'} · <b>${TW.guests || 0}</b> guests · avg stay <b>${done ? twFmt(sit / done) : '—'}</b> · avg clean-up wait <b>${cleans ? twFmt(wait / cleans) : '—'}</b> · peak <b>${TW.peak || 0}</b> seated` + (TW.queue.length > 2 ? ` · line now <b>${TW.qNow || 0}</b>` : '');
+  const busy = c.busy + c.dirty, all = TW.tables.length;
+  $('twBar').textContent = !all ? 'DRAW YOUR TABLES' : c.dirty ? `${c.dirty} TABLE${c.dirty > 1 ? 'S' : ''} TO CLEAN` : `${c.free} OF ${all} TABLES FREE`;
+  $('twBar').className = 'twbar' + (c.dirty ? ' dirty' : busy === all && all ? ' full' : '');
+}
+function twCards() {
+  $('twCards').innerHTML = TW.tables.map((t, k) => {
+    const st = { free: 'Free', busy: `Occupied · ${t.n} guest${t.n === 1 ? '' : 's'}`, dirty: 'Needs cleaning' }[t.state], tm = t.state === 'free' ? '' : twFmt(Date.now() - t.since);
+    return `<div class="twcard ${t.state}"><b>${k + 1}</b><div><div>${st} ${tm ? `<em>${tm}</em>` : ''}</div><small>${t.visits} visit${t.visits === 1 ? '' : 's'} today${t.visits && t.sitTotal ? ` · avg stay ${twFmt(t.sitTotal / Math.max(1, t.visits - (t.state === 'busy' ? 1 : 0)))}` : ''}${t.items ? ` · ${t.items} item${t.items > 1 ? 's' : ''} on table` : ''}</small></div>${t.state === 'dirty' ? `<button data-clean="${k}">✓ Cleaned</button>` : ''}</div>`;
+  }).join('') || '<div class="twnone">No tables yet — tap ✏️ Add table and tap the corners of each table on the picture.</div>';
+}
+function twLogDraw() { $('twLog').innerHTML = TW.log.slice(0, 40).map(e => `<div class="twev"><span>${e.icon}</span><div>${trdEsc(e.text)}<small>${new Date(e.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small></div></div>`).join('') || '<div class="twnone">Events appear here: tables taken, freed, cleaned, and long lines.</div>'; }
+function twCsv() {
+  const rows = [['time', 'event'], ...TW.log.slice().reverse().map(e => [new Date(e.t).toLocaleString(), e.text])], tb = [['table', 'visits', 'avg stay (min)', 'cleanings', 'avg clean-up wait (min)'], ...TW.tables.map((t, k) => [k + 1, t.visits, t.visits ? (t.sitTotal / t.visits / 60000).toFixed(1) : '', t.cleans, t.cleans ? (t.waitTotal / t.cleans / 60000).toFixed(1) : ''])];
+  const csv = [...tb, [], ...rows].map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const f = new File([csv], `Table_AI_${new Date().toISOString().slice(0, 10)}.csv`, { type: 'text/csv' });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(() => {});
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); }
+}
+function twDrawMode(kind) {
+  const b = kind === 'queue' ? $('twQueueBtn') : $('twAdd');
+  if (TW.drawing === kind) {                                       // finish
+    if (TW.pts.length >= 3) { if (kind === 'queue') TW.queue = TW.pts; else TW.tables.push(twNewTable(TW.pts)); twEvent(kind === 'queue' ? '🧍' : '➕', kind === 'queue' ? 'Counter line zone saved' : `Table ${TW.tables.length} added`); }
+    TW.drawing = null; TW.pts = []; $('twAdd').textContent = '✏️ Add table'; $('twQueueBtn').textContent = '🧍 Line zone'; $('twAdd').classList.remove('on'); $('twQueueBtn').classList.remove('on');
+    twMsg(''); twSave(); twCards(); twStats(); return;
+  }
+  TW.drawing = kind; TW.pts = []; b.textContent = '✓ Done'; b.classList.add('on');
+  twMsg(kind === 'queue' ? 'Tap around the waiting area at the counter, then ✓ Done' : 'Tap the corners of ONE table, then ✓ Done'); setTimeout(() => { if (TW.drawing) twMsg(''); }, 3000);
+}
+$('twCanvas').addEventListener('pointerdown', e => {
+  if (!TW.drawing) return; const r = $('twCanvas').getBoundingClientRect(), c = $('twCanvas');
+  const s = Math.min(r.width / c.width, r.height / c.height), ox = (r.width - c.width * s) / 2, oy = (r.height - c.height * s) / 2;
+  const x = (e.clientX - r.left - ox) / (c.width * s), y = (e.clientY - r.top - oy) / (c.height * s);
+  if (x < 0 || x > 1 || y < 0 || y > 1) return; TW.pts.push([+x.toFixed(4), +y.toFixed(4)]); e.preventDefault();
+});
+$('twAdd').addEventListener('click', () => twDrawMode('table'));
+$('twQueueBtn').addEventListener('click', () => twDrawMode('queue'));
+$('twUndo').addEventListener('click', () => { if (TW.drawing) { TW.pts.pop(); return; } if (TW.tables.pop()) { twEvent('↩️', 'Last table removed'); twSave(); twCards(); twStats(); } });
+$('twClear').addEventListener('click', () => { if (!confirm('Remove all tables, the line zone and today’s log?')) return; TW.tables = []; TW.queue = []; TW.log = []; TW.guests = 0; TW.peak = 0; TW.alerted = {}; twSave(); twCards(); twStats(); twLogDraw(); });
+$('twCam').addEventListener('click', twCamera);
+$('twVid').addEventListener('click', () => $('twInput').click());
+$('twInput').addEventListener('change', e => { const f = e.target.files[0]; if (f) twFile(f); e.target.value = ''; });
+$('twCsvBtn').addEventListener('click', twCsv);
+$('twCards').addEventListener('click', e => {
+  const b = e.target.closest('[data-clean]'); if (!b) return; const k = +b.dataset.clean, t = TW.tables[k];
+  const w = Date.now() - t.since; t.waitTotal += w; t.cleans++; t.state = 'free'; t.since = Date.now(); TW.alerted['d' + k] = 0;
+  twEvent('🟢', `Table ${k + 1} cleaned after ${twFmt(w)}`); twSave(); twCards(); twStats();
+});
+['twSeat', 'twFree', 'twDirty', 'twQmax', 'twSound'].forEach(id => $(id).addEventListener('input', () => { twSetLabels(); twSave(); }));
+$('tablesClose').addEventListener('click', tableClose);
 
 /* ---------- Boot ---------- */
 async function begin() {
